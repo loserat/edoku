@@ -4,7 +4,7 @@ const {query}=require('../src/api/manufacturerLinkSchemas');
 const {readJson}=require('./jsonService');
 const {downloadResource}=require('./mcpDocumentSourceService');
 const {trustedPage,aliasFor}=require('./manufacturerSourcePolicy');
-const {pdfLinks,productFragment,pageEvidence,systemManualEvidence}=require('./manufacturerPageService');
+const {productPageLinks,pdfLinks,productFragment,pageEvidence,systemManualEvidence}=require('./manufacturerPageService');
 const {loadProjectWorkspace}=require('./projectWorkspaceService');
 const {createDocumentAssistantService}=require('./documentAssistantService');
 const store=require('./projectDataStoreService');
@@ -14,7 +14,7 @@ function compact(result) {
  if(encodedBytes(result)>6144||result.state==='found'&&!result.candidates.length)throw fault('Rechercheantwort zu groß; kürzere Produktadresse verwenden.',413,'RESPONSE_LIMIT');
  return result;
 }
-const POLICY='manufacturer_link_discovery_v1';
+const POLICY='manufacturer_link_discovery_v2';
 function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) {
  const assistant=createDocumentAssistantService(root);
  async function inspect(userId,projectId,jobId,input) {
@@ -51,13 +51,13 @@ function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) 
      const system=lists[0].leistungsbereich==='Brandschutzabschottungen'&&args.category==='Bedienungsanleitungen'?systemManualEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ}):null;
      if(!direct.matched&&!direct.familyTarget&&!alias?.matched&&!system)return null;
      const manual=/anleitung|manual|instruction|montage|installation|operating/i.test(link.label);
-     const sheet=/datenblatt|datasheet|data.sheet|pdf_datasheets|pro-doc-dat/i.test(link.label+' '+link.sourceUrl);
+     const sheet=/datenblatt|datasheet|data.sheet|pdf_datasheets|pro-doc-dat|produktinfo|product.info/i.test(link.label+' '+link.sourceUrl);
      // Guides can be general product attachments; the existing verifier remains binding.
      if(args.category==='Bedienungsanleitungen'&&!manual)return null;
      return {...link,kind:manual?'manual':sheet?'datasheet':'unclassified',binding:system?'system_component':direct.familyTarget||direct.matched&&!direct.documentModel?'product_article':'confirmed_article_alias',rank:args.category==='Datenblätter'?(sheet?0:manual?2:1):0};
     }).filter(Boolean).sort((a,b)=>a.rank-b.rank||a.sourceUrl.localeCompare(b.sourceUrl));
     const selected=args.category==='Datenblätter'&&candidates.some(c=>c.kind==='datasheet')?candidates.filter(c=>c.kind==='datasheet'):candidates;
-    return compact({...base,state:selected.length?'found':'not_found',reason:selected.length?null:'no_bound_pdf_link',candidateCount:selected.length,moreCandidates:selected.length>3,candidates:selected.slice(0,3).map(({rank,...link})=>link),nextStep:'Exakten Kandidaten mit dieser Herstellerseite an edoku_propose_document übergeben; bestehende Artikel-/Variantenprüfung und manuelle Einzelfreigabe bleiben erforderlich.'});
+    return compact({...base,state:selected.length?'found':'not_found',reason:selected.length?null:'no_bound_pdf_link',productPages:selected.length?[]:productPageLinks(html,page.finalUrl,row.typ),candidateCount:selected.length,moreCandidates:selected.length>3,candidates:selected.slice(0,3).map(({rank,...link})=>link),nextStep:'Exakten Kandidaten mit dieser Herstellerseite an edoku_propose_document übergeben; bestehende Artikel-/Variantenprüfung und manuelle Einzelfreigabe bleiben erforderlich.'});
    } catch(error) {
     if(error.apiCode)throw error;
     return compact({...base,state:'blocked',reason:error.code?.startsWith('SOURCE_')?error.code:'manufacturer_link_fetch_failed',candidates:[]});

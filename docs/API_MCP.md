@@ -2,7 +2,7 @@
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.16.0**, MCP **3.17.0**: **69 REST-Operationen, 58 MCP-Werkzeuge (22 Lesen / 36 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.17.0**, MCP **3.18.0**: **69 REST-Operationen, 58 MCP-Werkzeuge (22 Lesen / 36 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
 
 ## Einstieg
 
@@ -32,7 +32,7 @@ Projektbezogene Materialausschlüsse vor Übernahme und Recherche berücksichtig
 
 ## Fortschritt und eindeutige Wartegründe
 
-Aufgabenvertrag **2.6** ergänzt `progress` in `edoku_next_action` und in den Statusantworten. `data` zählt erforderliche Projekt-/Geräteangaben, Materialquelle/-zuordnung und belegte Voraussetzungen; `documents` zählt freigegebene Datenblätter und weitere geltende Pflichtunterlagen. Ausgenommene Materialien und historische Muster begründen keine neue Pflicht. Vorschläge zählen erst nach echter manueller Freigabe als erledigt. `review.pending` nennt alle offenen Dateientscheidungen.
+Aufgabenvertrag **2.7** enthält `progress` in `edoku_next_action` und in den Statusantworten. `data` zählt erforderliche Projekt-/Geräteangaben, Materialquelle/-zuordnung und belegte Voraussetzungen; `documents` zählt freigegebene Datenblätter und weitere geltende Pflichtunterlagen. Ausgenommene Materialien und historische Muster begründen keine neue Pflicht. Vorschläge zählen erst nach echter manueller Freigabe als erledigt. `review.pending` nennt alle offenen Dateientscheidungen.
 
 Der Gesamtwert gewichtet Angaben und Originalunterlagen zu gleichen Teilen, sofern Originale erforderlich sind; sonst zählt der Angabenstand. Ohne vollständige Angaben, notwendige Belege und abgeschlossene Dateiprüfung bleiben 100 Prozent ausgeschlossen. Nicht erfüllte Pflichten werden durch Rundung nicht versteckt. Die Zähler folgen dem aktuellen Umfang und können bei neuen Artikeln oder Anforderungen sinken. Erzeugte PDFs, Deckblätter und Inhaltsverzeichnisse zählen ausdrücklich nicht (`exportAffectsProgress=false`). Technische Ausgabe und fachliche Abnahme bleiben separate Statusangaben.
 
@@ -129,3 +129,11 @@ Kompakte Produktprüfungen liefern zusätzlich `verification.resolution`: Zustä
 OBO-PLM-Datenblätter mit getrennten Beschriftungs-/Wertespalten werden nur bei bestätigter Herstellerverknüpfung und Artikelbindung geprüft. Die ausdrücklichen Millimeterwerte der identischen Artikelnummer müssen zur gespeicherten B/H/L-Folge und zum Stammdatenwert passen. Keine willkürliche Vertauschung, Toleranzannahme oder Datenänderung zur Umgehung. Die V10-Regel öffnet ausschließlich den passenden älteren V9-Maßbefund erneut; aktuelle oder fremde Sperren bleiben bestehen. Testpositionen erzeugen keine bestätigten Einbaudaten. Neue Dateien benötigen weiterhin manuelle GUI-Einzelfreigabe.
 
 Bei gezielter Wiederaufnahme bleiben gespeicherte Originalquellen in der berechneten Sicht erhalten (`search.outcome=retry`). Der Arbeitsplan liefert `RETRY_DATASHEET_CHECK`, `reuseOriginal=true`, bis zu zwei kurze `priorSources` und den gezielten Detailabruf. Der Agent prüft das bereits gefundene Original erneut, statt dessen Suche zu wiederholen. Die gespeicherten Recherchebelege werden dabei nicht umgeschrieben.
+
+## Gezielte Wiederaufnahme nach korrigierter Herstellerprüfung
+
+`REFRESH_MANUFACTURER_LINKS` fordert mit einem vollständigen `call` einmal `edoku_find_manufacturer_documents` für den gespeicherten Herstellerartikel auf. Aktuelle veröffentlichte PDF-Links verwenden; eine alte unbestätigte Downloadadresse nicht blind wiederholen. Ohne passenden PDF-Link kann die Suche bis zu zwei `productPages` liefern: ausschließlich verlinkte HTTPS-Produktseiten desselben Ursprungs, deren URL und Beschriftung die exakte Zielkennung enthalten. Kein automatisches Gleichsetzen von Vorgänger und Nachfolger, keine Ausführung von Herstellerskripten.
+
+Die berechnete Artikelsicht kann `search.outcome=retry` mit `retryKind=manufacturer_links` zurückgeben. Nur passende V10-Befunde werden durch die V11-Korrektur einmal wiederaufgenommen. Nichtfunde, unbestätigte Varianten, fremde Quellen und HTTP-Sperren werden nicht pauschal geöffnet. Originalbefunde und Freigaben bleiben gespeichert; ein neuer V11-Fehler benötigt neue Evidenz. Nach der neuen Prüfung den konkreten `verification.resolution.code` als `blockerCode` sichern, statt jede Ursache mit `VERIFICATION_BLOCKED` zu verdecken.
+
+Ein expliziter gespeicherter Fehlercode hat Vorrang vor allgemeinen Texten. `PDF_LINK_UNCONFIRMED` ist zunächst vom Agenten anhand aktueller veröffentlichter Links zu bearbeiten. `SOURCE_UNREACHABLE` bleibt ein Quellenproblem. Eine tatsächlich fehlgeschlagene PDF-Texterkennung bleibt technisch zu klären. Neue Dateien weiterhin nur als Vorschlag zur manuellen Einzelprüfung.

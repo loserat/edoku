@@ -11,8 +11,22 @@ const {assertSafePath}=require('./pathService');
 const {resolveDeviceReferences,referenceKey}=require('./deviceDocumentService');
 const store=require('./projectDataStoreService');
 const {fault}=require('../src/api/validation');
-const POLICY='manufacturer_pdf_article_variant_v10';
+const POLICY='manufacturer_pdf_article_variant_v11';
+function retrySourceAfterPolicyChange(record,target){
+ if(record.outcome!=='blocked'||record.verificationPolicy!=='manufacturer_pdf_article_variant_v10')return false;
+ const reason=String(record.reason||'');
+ const link=record.blockerCode==='PDF_LINK_UNCONFIRMED'||/pdf_not_linked_by_manufacturer|PDF-Link ließ sich in der Herstellerseite nicht bestätigen|Originaldatei konnte der Produktseite nicht als verlinktes PDF zugeordnet/i.test(reason);
+ const legacyRead=record.blockerCode==='VERIFICATION_BLOCKED'&&/Quelle bzw[.] (?:den|der) PDF-Text (?:nicht abschließend prüfen|konnte nicht bestätigt)/i.test(reason);
+ return (link||legacyRead)&&! /variant|Variantenbezug|PROPOSAL_CONFLICT|dimension|Maßkonflikt/i.test(reason)
+  && (record.sources||[]).some(url=>trustedPage(target.manufacturer,url)&&!new URL(url).pathname.toLowerCase().endsWith('.pdf'));
+}
 function retryAfterPolicyChange(record,target){
+ if(retrySourceAfterPolicyChange(record,target))return true;
+ if(record.outcome==='blocked'&&record.verificationPolicy==='manufacturer_pdf_article_variant_v10'){
+  const brand=String(target.manufacturer||'').toLowerCase().replace(/[^a-z]/g,'');
+  return ['eaton','mersen'].includes(brand)&&/article_not_confirmed|Artikelidentität nicht|ARTICLE_UNCONFIRMED/i.test([record.reason,record.blockerCode].join(' '))&&! /variant|dimension|conflict|SOURCE_|manufacturer_|pdf_not_linked/i.test(record.reason||'');
+ }
+
  if(record.outcome==='blocked'&&record.verificationPolicy==='manufacturer_pdf_article_variant_v9'){
   const brand=String(target.manufacturer||'').toLowerCase().replace(/[^a-z]/g,'');
   const issue=[record.reason,record.blockerCode,record.evidence?.sourceQuote].filter(Boolean).join(' ');
@@ -144,4 +158,4 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
  }
  return {check,targets,blocked,technical};
 }
-module.exports={createProductDocumentVerificationService,extractPdf,pageContent,linkedPdf,compactVerification,POLICY,retryAfterPolicyChange};
+module.exports={createProductDocumentVerificationService,extractPdf,pageContent,linkedPdf,compactVerification,POLICY,retryAfterPolicyChange,retrySourceAfterPolicyChange};

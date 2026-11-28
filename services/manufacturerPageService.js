@@ -16,7 +16,7 @@ function projectPageHtml(html){
    if(key==='class'){const tokens=value.split(/\s+/).filter(t=>/^(?:active|table-product-item|cms-col-ds-orderno|cart-variant__[a-z-]+)$/.test(t));return tokens.length?[[key,tokens.join(' ')]]:[];}
    if(key==='id')return value==='leafletProductContainer'?[[key,value]]:[];
    if(key==='data-mage-init')return data.id==='leafletProductContainer'?[[key,value]]:[];
-   return ['href','download-link','title','name'].includes(key)?[[key,value]]:[];
+   return ['href','download-link','title','name','data-dlcat-name','data-dl-title','data-download-type','data-file-name'].includes(key)?[[key,value]]:[];
   });
   const escape=value=>value.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   return `<${name}${kept.map(([key,value])=>` ${key}="${escape(value)}"`).join('')}>`;
@@ -33,7 +33,7 @@ function canonical(value){const u=new URL(value);u.hash='';u.searchParams.delete
 function pdfEndpoint(u){
  if(u.pathname.toLowerCase().endsWith('.pdf'))return true;
  if(u.hostname==='api.katalog.gira.de')return /^\/api\/datasheet\/getPDF\/[a-z]{2}_[A-Z]{2}\/\d{6}$/.test(u.pathname)&&!u.search;
- if(/(^|\.)fraenkische\.com$/i.test(u.hostname))return /^\/(?:[a-z]{2}(?:-[A-Z]{2})?)\/download\/(?:pro-doc-dat|produktdatenblatt)-[a-z0-9-]+$/i.test(u.pathname)&&u.searchParams.get('mode')==='file';
+ if(/(^|\.)fraenkische\.com$/i.test(u.hostname))return /^\/(?:index\.php\/)?(?:[a-z]{2}(?:-[A-Z]{2})?)\/download\/(?:pro-doc-dat|produktdatenblatt)-[a-z0-9-]+$/i.test(u.pathname)&&u.searchParams.get('mode')==='file';
  if(/(^|\.)ledvance\.com$/i.test(u.hostname))return /^\/[a-z]{2}(?:-[a-z]{2})?\/product-datasheet\/\d+\/\d+$/i.test(u.pathname);
  if(/(^|\.)eltropa\.de$/i.test(u.hostname))return /^\/Produkt\/\d+\/export-to-pdf\/\d+$/.test(u.pathname);
  if(/(^|\.)hensel-electric\.(?:de|com)$/i.test(u.hostname))return /^\/[a-z]{2}-[a-z]{2}\/produkt\/\d+\/datasheet$/i.test(u.pathname);
@@ -77,12 +77,26 @@ function pdfLinks(html,pageUrl) {
    if(!raw)continue;
    const u=originalPdfUrl(raw,base);
    if(u.protocol!=='https:'||u.username||u.password||(u.port&&u.port!=='443')||!pdfEndpoint(u)||u.href.length>2000)continue;
-   const label=decode(d.title||d.name||m[0].replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g,' ')).replace(/\s+/g,' ').trim().slice(0,120)||(/\/api\/datasheet\/getPDF\//.test(u.pathname)?'Hersteller-Datenblatt':'');
+   const label=decode(d.title||d['data-dlcat-name']||d.name||d['data-download-type']||m[0].replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g,' ')).replace(/\s+/g,' ').trim().slice(0,120)||(/\/api\/datasheet\/getPDF\//.test(u.pathname)?'Hersteller-Datenblatt':'');
    links.set(canonical(u.href),{sourceUrl:u.href,label});
    if(links.size>=100)break;
   } catch {}
  }
  return [...links.values()];
+}
+function productPageLinks(html,pageUrl,model){
+ const result=new Map(),base=new URL(pageUrl);
+ for(const match of cleanHtml(html).matchAll(/<a\b(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/a\s*>/gi)){
+  const d=attrs(match[0].match(/^<(?:[^<>"']|"[^"]*"|'[^']*')*>/)?.[0]||'');
+  const label=pageContent(match[0]).trim();
+  if(!hasIdentifier(label,model)||label.length>160)continue;
+  try{
+   const url=new URL(d.href,base);url.hash='';
+   if(url.origin!==base.origin||url.protocol!=='https:'||url.username||url.password||url.href===base.href||url.href.length>2000||pdfEndpoint(url)||!hasIdentifier(decode(url.pathname).replace(/[_.\/]/g,' '),model))continue;
+   result.set(url.href,{manufacturerPageUrl:url.href,label});if(result.size===2)break;
+  }catch{}
+ }
+ return [...result.values()];
 }
 function productFragment(html,pageUrl){
  for(const tag of cleanHtml(html).matchAll(/<div\b[^>]*>/gi)){
@@ -156,4 +170,4 @@ function systemManualEvidence({html,pageUrl,sourceUrl,model}){
   ||!/montageanleitung|installation\s+(?:manual|instructions)/i.test(link.label)||!hasIdentifier(link.label,heading))return null;
  return {systemModel:heading,pageArticleConfirmed:true};
 }
-module.exports={pdfLinks,decode,cleanHtml,projectPageHtml,pageContent,linkedPdf,productFragment,pageEvidence,systemManualEvidence};
+module.exports={productPageLinks,pdfLinks,decode,cleanHtml,projectPageHtml,pageContent,linkedPdf,productFragment,pageEvidence,systemManualEvidence};

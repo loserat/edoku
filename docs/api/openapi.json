@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "edoku Integrations-API",
-    "version": "3.16.0",
+    "version": "3.17.0",
     "description": "Benutzergebundene Projektdaten, belegte Chatantworten, interne Projekttextentwürfe mit Exportstandard intern, versionierte Kapitelentwürfe mit verpflichtender GUI-Einzelfreigabe und dauerhafte PDF-/ZIP-Aufträge. Projektänderungen benötigen If-Match und SQLite; Chatantworten/Ablösungen die zuletzt gelesene Auftragsversion. Anlage und Kapitelvorbereitung benötigen Idempotency-Key. Ein technischer Export ersetzt keine fachliche Freigabe."
   },
   "servers": [
@@ -3667,6 +3667,10 @@
                                     "properties": {
                                       "outcome": {
                                         "type": "string"
+                                      },
+                                      "retryKind": {
+                                        "type": "string",
+                                        "const": "manufacturer_links"
                                       },
                                       "reason": {
                                         "type": "string"

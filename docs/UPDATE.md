@@ -116,3 +116,7 @@ Temporäre Prüfkopien erst nach Sicherung ihrer Nachweise und vollständiger Ar
 ## 0.3.3-beta.3
 
 Keine neue Datenmigration oder Schlüsseländerung. Die Fortschrittsanzeige wird aus dem vorhandenen Bestand neu berechnet und ist deshalb nicht direkt mit dem früheren, teilweise PDF-basierten Prozentwert vergleichbar. Bestehende Dateien, Freigaben und Recherchebefunde bleiben erhalten. Alte Formular-Standardtexte werden nur für die Darstellung/erneute Erzeugung aktualisiert; individuelle Texte bleiben unverändert. Vorhandene Erklärungs-PDFs werden nicht automatisch neu geschrieben. API 3.16.0 / MCP 3.17.0 behalten 58 Werkzeuge; Clientverbindung nach tatsächlicher Serveraktualisierung neu laden.
+
+## 0.3.3-beta.4
+
+Keine Datenmigration oder Zugangsänderung. API 3.17.0/MCP 3.18.0 behalten 58 Werkzeuge. Vor Online-Aktivierung Sicherung und separaten Wiederherstellungsstart prüfen. Passende historische V10-Prüfsperren werden ausschließlich berechnet wieder bearbeitbar; gespeicherte Belege/Freigaben bleiben unverändert. Ein neuer V11-Fehler löst keine automatische Wiederholung aus. Dateien weiterhin ausschließlich manuell einzeln freigeben.

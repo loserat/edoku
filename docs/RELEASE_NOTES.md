@@ -1,5 +1,15 @@
 # Release Notes
 
+## 0.3.3-beta.4 – 28.11.2026
+
+- Hersteller-Linkprüfung erkennt veröffentlichte Fränkische-Datenblätter auch mit `/index.php/`. Hager-Downloadkennzeichnungen bleiben bei der begrenzten HTML-Aufbereitung erhalten; Produktinfoblätter werden vor allgemeinen Anlagen einsortiert.
+- Bei fehlenden passenden PDF-Links liefert die kompakte Suche höchstens zwei ausdrücklich veröffentlichte Produktseiten für exakt die gesuchte Artikelkennung und denselben Ursprung. Ein kompatibler Vorgänger wird nicht zur gleichen Artikelnummer erklärt.
+- Original-PDF-Prüfung erkennt die explizite Kennzeichnung „CATALOG NUMBER“ beziehungsweise „CATALOGUE NUMBER“. Hersteller-, Artikel- und Variantenprüfung bleiben verbindlich.
+- Folgeplan ergänzt `REFRESH_MANUFACTURER_LINKS` mit einem gezielten Aufruf. Ausschließlich passende alte V10-Link-/Lesesperren und die behobene Katalognummernerkennung werden einmal berechnet wieder bearbeitbar. Originalbefunde bleiben erhalten; ein erneuter V11-Blocker startet keine Wiederholungsschleife.
+- Konkrete Fehlercodes haben Vorrang vor allgemeinen Fehlertexten. Fehlende verlinkte Originale, Zeitüberschreitungen und HTML statt PDF sind Quellenprobleme; eine echte technische PDF-Lesesperre bleibt getrennt.
+
+Software **0.3.3-beta.4**, HTTP-API **3.17.0**, MCP **3.18.0**, Aufgabenvertrag **2.7**, Produktprüfung **V11**. Weiterhin **69 REST-Operationen / 58 MCP-Werkzeuge**. Keine neue Abhängigkeit, Datenmigration oder Berechtigung. Keine automatische Dateiübernahme, Bestätigung von Einbaudaten oder Freigabe. Test und Online-Aktivierung getrennt nachweisen.
+
 ## 0.3.3-beta.3 – 28.11.2026
 
 - Dokumentationsfortschritt aus benötigten Angaben und freigegebenen Originalunterlagen berechnen. Beide Teile bleiben getrennt sichtbar; erzeugte Deckblätter, Listen und Inhaltsverzeichnisse erhöhen den inhaltlichen Stand nicht. Die Übersicht-Navigation erhält einen schmalen Farbbalken ohne sichtbare Prozentzahl.

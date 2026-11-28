@@ -114,7 +114,7 @@ function createDatasheetCoverageService(root) {
         const uncoveredReferences = remaining.filter(ref => !pendingRefs.has(referenceKey(ref)));
         const record = records.findLast(value => value.articleId === group.id);
         const reopened = record && require('./productDocumentVerificationService').retryAfterPolicyChange(record,group);
-        const search = record ? { outcome: reopened ? 'retry' : record.outcome, reason: record.reason, sources: record.sources, recordedAt: record.recordedAt,...(record.blockerCode?{blockerCode:record.blockerCode}:{}) } : null;
+        const search = record ? { outcome: reopened ? 'retry' : record.outcome, ...(reopened&&require('./productDocumentVerificationService').retrySourceAfterPolicyChange(record,group)?{retryKind:'manufacturer_links'}:{}), reason: record.reason, sources: record.sources, recordedAt: record.recordedAt,...(record.blockerCode?{blockerCode:record.blockerCode}:{}) } : null;
         const status = !normalize(group.manufacturer) || !normalize(group.model) ? 'needs_identity'
           : !remaining.length ? 'approved'
           : !uncoveredReferences.length ? 'pending'

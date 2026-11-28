@@ -8,7 +8,7 @@ function attach(task,{projectId,jobId,etag}) {
   else if (task.target?.kind === 'article') task.contextRead = {tool:'edoku_datasheet_coverage',arguments:{projectId,articleId:task.target.articleId,limit:1}};
   else if (task.target?.kind === 'device') task.contextRead = {tool:'edoku_get_device_list',arguments:{projectId,listId:task.target.listId,position:task.target.position,limit:1}};
   else if (task.questionId) task.contextRead = {tool:'edoku_get_documentation_job',arguments:{...scope,section:'questions',entryId:task.questionId,limit:1}};
-  if (['RESEARCH_DATASHEET','RETRY_DATASHEET_CHECK'].includes(task.code)) task.requiredInputs = ['manufacturerPageUrl','sourceUrl'];
+  if (['RESEARCH_DATASHEET','RETRY_DATASHEET_CHECK','REFRESH_MANUFACTURER_LINKS'].includes(task.code)) task.requiredInputs = ['manufacturerPageUrl','sourceUrl'];
   return task;
 }
 module.exports = {attach};

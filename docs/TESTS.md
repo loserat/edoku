@@ -70,3 +70,7 @@ Die Referenzprüfung umfasst gültige Anker, alte/aktuelle Doppelbezüge, mehrer
 `documentation-progress.test.js` prüft getrennte Daten-/Originalzähler, Unabhängigkeit von generierten PDFs, Rundung unter 100 bei offenen Pflichten, offene Fakten sowie einen echten API-/MCP-Ablauf mit gleichzeitigem technischen Blocker und Dateivorschlag. Ein unabhängiger weiterer Artikel muss wieder `continue` liefern; Geräte und Dateientscheidungen bleiben unverändert. `navigation-progress.test.js` prüft Anmeldung, Projektgrenzen, Dashboardgleichheit und unmittelbare Revisionsänderungen.
 
 `declaration-pdf.test.js` prüft Standard-/Individualtexte, wiederholtes Zusammenführen, mehrere Leistungsbereiche, fehlende Angaben, erhaltene Vorgängerdateien und vollständige mehrseitige Inhalte. PDF-Seiten zusätzlich visuell mit künstlichen Daten prüfen. Keine echten Projektdateien für Tests freigeben oder neu erzeugen.
+
+## Herstellerprüfung V11
+
+`online-verification-v11.test.js` prüft veröffentlichte Fränkische-Indexpfade, erhaltene Downloadlabels, exakte verlinkte Produktseiten ohne Vorgänger-Gleichsetzung, englische Katalognummern und negative Hersteller-/Variantenfälle. Ein echter API-/MCP-Test belegt den gezielten Link-Folgeaufruf, unveränderte Geräte/Dateien und erhaltene ursprüngliche Recherchebelege. Ein erneut gespeicherter V11-Blocker darf keine Wiederholungsschleife erzeugen. Reale Originalquellen zusätzlich getrennt vom Projekt nachprüfen, keine Testfreigaben im Bestand erzeugen.

@@ -42,3 +42,11 @@ Bei OBO PLM D … FS kann der Stammdatenblock die Maßfolge B × H × L ohne unm
 Ein unlesbares Tabellenlayout wird als technische Lesesperre ausgegeben, ein abweichender Zahlenwert als Passungskonflikt. Die kompakte `resolution` nennt den zuständigen Bearbeiter und den nächsten Schritt. Die Prüfung darf nicht durch gelöschte Maße, fingierte Feldwerte oder eine Dateifreigabe umgangen werden. Nur ältere passende V9-Sperren werden gezielt wieder bearbeitbar. Produktprüfung ist keine Einbaubestätigung.
 
 Bei gezielter Wiederaufnahme bleiben gespeicherte Originalquellen in der berechneten Sicht erhalten (`search.outcome=retry`). Der Arbeitsplan liefert `RETRY_DATASHEET_CHECK`, `reuseOriginal=true`, bis zu zwei kurze `priorSources` und den gezielten Detailabruf. Der Agent prüft das bereits gefundene Original erneut, statt dessen Suche zu wiederholen. Die gespeicherten Recherchebelege werden dabei nicht umgeschrieben.
+
+## V11: Katalognummern und aktuelle Original-Links
+
+Explizite PDF-Angaben „CATALOG NUMBER“, „CATALOGUE NUMBER“ und „Catalog No.“ zählen als Artikelkennzeichnung. Eine freie Erwähnung in einer Zubehörliste, ein anderer Artikel, ein anderer Hersteller oder eine nicht bestätigte Variante reichen weiterhin nicht.
+
+Fränkische-Downloads mit veröffentlichtem `/index.php/`-Pfad und `mode=file` werden erkannt; es werden keine Downloadadressen konstruiert. Hager-Downloadkategorien und Produktinfoblätter unterstützen die Vorauswahl, ersetzen aber keine PDF-Prüfung. Genau bezeichnete verlinkte Produktseiten können eine veraltete Herstellerseite ersetzen; bloße Kompatibilität bestätigt keinen identischen Artikel.
+
+Alte passende V10-Link-/Lesesperren werden einmal zum aktuellen Linkabruf angeboten. Nach erneuter Sperre nicht unverändert wiederholen. Die behobene Katalognummernerkennung öffnet nur entsprechende alte Eaton-/Mersen-Identitätsbefunde. Die berechnete Wiederaufnahme verändert keine gespeicherten Recherchebelege, Geräte oder Dateientscheidungen. [MCP-Folgeplan](API_MCP.md#gezielte-wiederaufnahme-nach-korrigierter-herstellerprüfung).
