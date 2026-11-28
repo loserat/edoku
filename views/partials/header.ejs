@@ -23,8 +23,8 @@
         { href: "/export", label: "Export", icon: "export", sections: ["export"] }
       ];
     %>
-    <% navigation.filter((item) => !item.hidden).forEach((item) => { const selected = item.sections.includes(active); %>
-      <a class="<%= selected ? "active" : "" %>" href="<%= item.href %>" title="<%= item.label %>" <%- selected ? 'aria-current="page"' : '' %>><%- include("icon", { name: item.icon }) %><span><%= item.label %></span></a>
+    <% navigation.filter((item) => !item.hidden).forEach((item) => { const selected = item.sections.includes(active); const overview = item.href === '/dashboard'; const progress = overview && typeof stats !== 'undefined' && Number.isFinite(stats?.completion?.percent) ? Math.max(0, Math.min(100, stats.completion.percent)) : null; %>
+      <a class="<%= [selected ? 'active' : '', overview ? 'nav-progress-link' : ''].filter(Boolean).join(' ') %>" href="<%= item.href %>" title="<%= item.label %>" <%- selected ? 'aria-current="page"' : '' %>><%- include("icon", { name: item.icon }) %><span><%= item.label %></span><% if (overview && typeof currentProjectId === 'string' && currentProjectId) { %><span class="nav-project-progress" data-nav-progress data-project-id="<%= currentProjectId %>" role="progressbar" aria-label="Erfassungsstand der Dokumentation" aria-valuemin="0" aria-valuemax="100" <%- progress === null ? 'hidden' : 'aria-valuenow="' + progress + '"' %>><span class="nav-project-progress-fill" style="width: <%= progress ?? 0 %>%"></span></span><% } %></a>
     <% }) %>
   </nav>
   <div class="header-actions">
@@ -58,3 +58,4 @@
     </a>
   </div>
 </header>
+<script src="/js/navigation-progress.js" defer></script>

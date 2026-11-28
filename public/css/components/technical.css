@@ -61,6 +61,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary)
 .nav a.active { background: var(--ui-selected); border-color: color-mix(in srgb, var(--accent) 16%, var(--line)); color: var(--accent-dark); box-shadow: none; }
 .nav a:hover { background: var(--surface-muted); color: var(--text); }
 .nav a span { clip: auto; clip-path: none; height: auto; position: static; width: auto; }
+.nav .nav-progress-link { position: relative; }
+.nav .nav-project-progress { position: absolute; left: 11px; right: 11px; bottom: 3px; height: 3px; width: auto; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--muted) 15%, transparent); pointer-events: none; }
+.nav .nav-project-progress[hidden] { display: none; }
+.nav .nav-project-progress-fill { display: block; position: static; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5789e4, #29b7c7 55%, #45b97c); }
 .header-actions { justify-self: end; margin-left: 0; gap: 7px; }
 .header-icon-link, .header-icon-button, .theme-toggle { border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; height: 34px; width: 34px; min-height: 34px; color: var(--muted); }
 .header-icon-link:hover, .header-icon-button:hover, .theme-toggle:hover { border-color: var(--line); background: var(--surface-muted); color: var(--text); }
@@ -465,3 +469,15 @@ button:disabled, .button-link[aria-disabled="true"] { opacity: .5; cursor: not-a
   text-underline-offset: 3px;
 }
 .measurement-tool-hint a .icon { height: 14px; width: 14px; }
+
+.documentation-progress-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.documentation-progress-parts > div { display: grid; grid-template-columns: 1fr auto; gap: .5rem; min-width: 0; }
+.documentation-progress-parts progress { grid-column: 1 / -1; width: 100%; height: .4rem; accent-color: var(--accent, #367ed8); }
+.documentation-progress-parts p { grid-column: 1 / -1; margin: 0; }
+.assistant-input-progress { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius, 12px); }
+@media (max-width: 520px) { .documentation-progress-parts { grid-template-columns: 1fr; } }

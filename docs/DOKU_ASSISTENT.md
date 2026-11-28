@@ -51,3 +51,7 @@ Fehlt die Systemangabe, bleibt die Aufgabe sichtbar und edoku fragt gezielt dana
 ### Fehlende Angabe oder technischer Fehler?
 
 Der Assistent gibt dem Agenten ein konkretes Feldziel, den bekannten Stand und die passende Quelle vor. Bestehende Antworten zuerst nutzen, Herstellerdaten nachschlagen, verbleibende Benutzerfragen bündeln. Eine nicht lesbare PDF-Maßtabelle ist eine technische Sperre; belegte Maße müssen deshalb nicht erneut eingegeben werden. Abweichende Originalangaben bleiben dagegen zu klären. Testpositionen bestätigen keinen Einbau. Jede Datei weiterhin einzeln sichten und freigeben.
+
+## Angaben, Originale und Ausgabe
+
+In der Übersicht sind Angaben und freigegebene Unterlagen getrennt gezählt. Die PDF-Ausgabe ist ein eigener Schritt. Erzeugte Dateien erhöhen den inhaltlichen Fortschritt nicht. Technische Prüfsperren sind als solche gekennzeichnet; eine Benutzerantwort ersetzt keine Softwarekorrektur. Der Agent meldet konkrete Blocker mit Zuständigkeit, statt allein auf eine offene Dateifreigabe zu verweisen. Andere bearbeitbare Artikel werden weiter bearbeitet. [Berechnung und MCP-Folgeplan](API_MCP.md#fortschritt-und-eindeutige-wartegründe).

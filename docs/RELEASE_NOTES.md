@@ -1,5 +1,14 @@
 # Release Notes
 
+## 0.3.3-beta.3 – 28.11.2026
+
+- Dokumentationsfortschritt aus benötigten Angaben und freigegebenen Originalunterlagen berechnen. Beide Teile bleiben getrennt sichtbar; erzeugte Deckblätter, Listen und Inhaltsverzeichnisse erhöhen den inhaltlichen Stand nicht. Die Übersicht-Navigation erhält einen schmalen Farbbalken ohne sichtbare Prozentzahl.
+- API/MCP-Folgeplan ergänzt kompakte Fortschrittszähler und unterscheidet technische Sperren, fehlende Quellen, Rückfragen und Dateiprüfung. Ein konkreter Blocker mit zuständigem Bearbeiter und gezieltem Detailabruf bleibt sichtbar, auch wenn Dateien auf Einzelprüfung warten. Unabhängige Aufgaben und bestätigte Fakten behalten Vorrang; keine Wiederholung bekannter Fehler ohne neue Belege.
+- Erklärungs-PDFs mit klaren Abschnitten für Projekt/Firma, Leistungsumfang, technische Grundlagen, Ausführung und Unterzeichnung. Mehrere Leistungsbereiche und eigene Texte bleiben erhalten; fehlende Angaben sichtbar. Keine automatische Bestätigung von Messungen, Inbetriebnahme oder Unterschriften. Dokumentarten werden nicht mehr als Normen ausgegeben.
+- Alte Standardtexte ausschließlich beim Lesen aktualisieren. Eigene Textbausteine und ausgeschaltete Formulare erhalten; gespeicherte Projektdateien nicht automatisch neu erzeugen.
+
+Software **0.3.3-beta.3**, HTTP-API **3.16.0**, MCP **3.17.0**, Aufgabenvertrag **2.6**. Weiterhin **69 REST-Operationen und 58 MCP-Werkzeuge**. Keine neue Abhängigkeit oder Datenmigration, keine erweiterten Zugänge. Jede neue Datei bleibt bis zur manuellen GUI-Einzelprüfung ein Vorschlag. Quellprüfung und tatsächliche Aktivierung sind getrennte Schritte.
+
 ## 0.3.3-beta.2 – 28.11.2026
 
 Der direkte Remote-MCP liefert den vollständigen Werkzeugkatalog schon beim ersten `tools/list`-Abruf. Damit erhalten auch Clients ohne Katalog-Folgeseiten alle 58 Werkzeuge im erlaubten Schreibmodus beziehungsweise 22 Lesewerkzeuge. Der vollständige Metadatenkatalog ist auf 128 KiB begrenzt; bei Überschreitung meldet edoku einen Fehler statt eines unvollständigen Katalogs. Bereits begonnene Cursor-Abrufe bleiben kompatibel. Der lokale Adapter behält seine kleinen Katalogseiten; Projekt- und Werkzeugantworten bleiben unverändert kompakt.

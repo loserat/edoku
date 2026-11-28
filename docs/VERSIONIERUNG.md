@@ -2,11 +2,12 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.3.3-beta.2` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
-| HTTP-API | `3.15.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
-| MCP-Server | `3.16.1` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
+| Anwendung | `0.3.3-beta.3` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| HTTP-API | `3.16.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
+| MCP-Server | `3.17.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 69 REST-Operationen / 58 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
-| Aufgabenvertrag | `2.5` | `services/documentationWorkflowService.js` |
+| Aufgabenvertrag | `2.6` | `services/documentationWorkflowService.js` |
+| Fortschritt | `documentation_inputs_v1` | `services/documentationProgressService.js` |
 | Produktprüfung | `manufacturer_pdf_article_variant_v10` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |

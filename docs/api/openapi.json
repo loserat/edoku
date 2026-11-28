@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "edoku Integrations-API",
-    "version": "3.15.0",
+    "version": "3.16.0",
     "description": "Benutzergebundene Projektdaten, belegte Chatantworten, interne Projekttextentwürfe mit Exportstandard intern, versionierte Kapitelentwürfe mit verpflichtender GUI-Einzelfreigabe und dauerhafte PDF-/ZIP-Aufträge. Projektänderungen benötigen If-Match und SQLite; Chatantworten/Ablösungen die zuletzt gelesene Auftragsversion. Anlage und Kapitelvorbereitung benötigen Idempotency-Key. Ein technischer Export ersetzt keine fachliche Freigabe."
   },
   "servers": [
@@ -5230,7 +5230,7 @@
       "get": {
         "operationId": "getNextDocumentationAction",
         "summary": "getNextDocumentationAction",
-        "description": "Erforderliche Rechte: projects:read, devices:read, documents:read, assistant:read.",
+        "description": "Erforderliche Rechte: projects:read, devices:read, documents:read, assistant:read. Kompakter Folgeplan mit progress für benötigte Daten und freigegebene Unterlagen (ohne generierte PDFs). execution.stopReason trennt technische/Quellblocker von manueller Dateiprüfung; blockers.next liefert einen gezielten Detailabruf. Aufgabenvertrag 2.6.",
         "security": [
           {
             "bearerAuth": []
@@ -14853,6 +14853,210 @@
                         {
                           "type": "object",
                           "properties": {
+                            "progress": {
+                              "type": "object",
+                              "properties": {
+                                "policy": {
+                                  "type": "string",
+                                  "const": "documentation_inputs_v1"
+                                },
+                                "percent": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                "complete": {
+                                  "type": "boolean"
+                                },
+                                "data": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "done": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "missing": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "complete": {
+                                      "type": "boolean"
+                                    },
+                                    "percent": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "done",
+                                    "missing",
+                                    "complete",
+                                    "percent"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "documents": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "done": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "missing": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "complete": {
+                                      "type": "boolean"
+                                    },
+                                    "percent": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    "pending": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "done",
+                                    "missing",
+                                    "complete",
+                                    "percent",
+                                    "pending"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "review": {
+                                  "type": "object",
+                                  "properties": {
+                                    "pending": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "complete": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "pending",
+                                    "complete"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "done": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "missing": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "checks": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "total": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "done": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "missing": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "complete": {
+                                        "type": "boolean"
+                                      },
+                                      "percent": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "data",
+                                          "documents"
+                                        ]
+                                      },
+                                      "applicable": {
+                                        "type": "boolean"
+                                      },
+                                      "hint": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "total",
+                                      "done",
+                                      "missing",
+                                      "complete",
+                                      "percent",
+                                      "id",
+                                      "label",
+                                      "kind",
+                                      "applicable",
+                                      "hint"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "policy",
+                                "percent",
+                                "complete",
+                                "data",
+                                "documents",
+                                "review",
+                                "total",
+                                "done",
+                                "missing",
+                                "checks"
+                              ],
+                              "additionalProperties": false
+                            },
                             "projectId": {
                               "type": "string",
                               "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
@@ -15575,6 +15779,133 @@
                                 "unsupported",
                                 "blocked",
                                 "complete"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "progress": {
+                              "type": "object",
+                              "properties": {
+                                "policy": {
+                                  "type": "string",
+                                  "const": "documentation_inputs_v1"
+                                },
+                                "percent": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                "complete": {
+                                  "type": "boolean"
+                                },
+                                "data": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "done": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "missing": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "complete": {
+                                      "type": "boolean"
+                                    },
+                                    "percent": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "done",
+                                    "missing",
+                                    "complete",
+                                    "percent"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "documents": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "done": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "missing": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "complete": {
+                                      "type": "boolean"
+                                    },
+                                    "percent": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    "pending": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "done",
+                                    "missing",
+                                    "complete",
+                                    "percent",
+                                    "pending"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "review": {
+                                  "type": "object",
+                                  "properties": {
+                                    "pending": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "complete": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "pending",
+                                    "complete"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "exportAffectsProgress": {
+                                  "type": "boolean",
+                                  "const": false
+                                }
+                              },
+                              "required": [
+                                "policy",
+                                "percent",
+                                "complete",
+                                "data",
+                                "documents",
+                                "review",
+                                "exportAffectsProgress"
                               ],
                               "additionalProperties": false
                             },
@@ -46748,6 +47079,210 @@
                                       "readiness": {
                                         "type": "object",
                                         "properties": {
+                                          "progress": {
+                                            "type": "object",
+                                            "properties": {
+                                              "policy": {
+                                                "type": "string",
+                                                "const": "documentation_inputs_v1"
+                                              },
+                                              "percent": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 100
+                                              },
+                                              "complete": {
+                                                "type": "boolean"
+                                              },
+                                              "data": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "total": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "done": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "missing": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "complete": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "percent": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 100
+                                                  }
+                                                },
+                                                "required": [
+                                                  "total",
+                                                  "done",
+                                                  "missing",
+                                                  "complete",
+                                                  "percent"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              "documents": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "total": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "done": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "missing": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "complete": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "percent": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 100
+                                                  },
+                                                  "pending": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  }
+                                                },
+                                                "required": [
+                                                  "total",
+                                                  "done",
+                                                  "missing",
+                                                  "complete",
+                                                  "percent",
+                                                  "pending"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              "review": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "pending": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "complete": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "pending",
+                                                  "complete"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              "total": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "done": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "missing": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "checks": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "total": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "done": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "missing": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "complete": {
+                                                      "type": "boolean"
+                                                    },
+                                                    "percent": {
+                                                      "type": "integer",
+                                                      "minimum": 0,
+                                                      "maximum": 100
+                                                    },
+                                                    "id": {
+                                                      "type": "string"
+                                                    },
+                                                    "label": {
+                                                      "type": "string"
+                                                    },
+                                                    "kind": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "data",
+                                                        "documents"
+                                                      ]
+                                                    },
+                                                    "applicable": {
+                                                      "type": "boolean"
+                                                    },
+                                                    "hint": {
+                                                      "type": "string"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "total",
+                                                    "done",
+                                                    "missing",
+                                                    "complete",
+                                                    "percent",
+                                                    "id",
+                                                    "label",
+                                                    "kind",
+                                                    "applicable",
+                                                    "hint"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "policy",
+                                              "percent",
+                                              "complete",
+                                              "data",
+                                              "documents",
+                                              "review",
+                                              "total",
+                                              "done",
+                                              "missing",
+                                              "checks"
+                                            ],
+                                            "additionalProperties": false
+                                          },
                                           "projectId": {
                                             "type": "string",
                                             "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
@@ -48405,6 +48940,210 @@
                                 "readiness": {
                                   "type": "object",
                                   "properties": {
+                                    "progress": {
+                                      "type": "object",
+                                      "properties": {
+                                        "policy": {
+                                          "type": "string",
+                                          "const": "documentation_inputs_v1"
+                                        },
+                                        "percent": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 100
+                                        },
+                                        "complete": {
+                                          "type": "boolean"
+                                        },
+                                        "data": {
+                                          "type": "object",
+                                          "properties": {
+                                            "total": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "done": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "missing": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            },
+                                            "percent": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 100
+                                            }
+                                          },
+                                          "required": [
+                                            "total",
+                                            "done",
+                                            "missing",
+                                            "complete",
+                                            "percent"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "documents": {
+                                          "type": "object",
+                                          "properties": {
+                                            "total": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "done": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "missing": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            },
+                                            "percent": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 100
+                                            },
+                                            "pending": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": [
+                                            "total",
+                                            "done",
+                                            "missing",
+                                            "complete",
+                                            "percent",
+                                            "pending"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "review": {
+                                          "type": "object",
+                                          "properties": {
+                                            "pending": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "pending",
+                                            "complete"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "total": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "done": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "missing": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "checks": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "total": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "done": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "missing": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "complete": {
+                                                "type": "boolean"
+                                              },
+                                              "percent": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 100
+                                              },
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "label": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "data",
+                                                  "documents"
+                                                ]
+                                              },
+                                              "applicable": {
+                                                "type": "boolean"
+                                              },
+                                              "hint": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "total",
+                                              "done",
+                                              "missing",
+                                              "complete",
+                                              "percent",
+                                              "id",
+                                              "label",
+                                              "kind",
+                                              "applicable",
+                                              "hint"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "policy",
+                                        "percent",
+                                        "complete",
+                                        "data",
+                                        "documents",
+                                        "review",
+                                        "total",
+                                        "done",
+                                        "missing",
+                                        "checks"
+                                      ],
+                                      "additionalProperties": false
+                                    },
                                     "projectId": {
                                       "type": "string",
                                       "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
@@ -50006,6 +50745,210 @@
                                 "readiness": {
                                   "type": "object",
                                   "properties": {
+                                    "progress": {
+                                      "type": "object",
+                                      "properties": {
+                                        "policy": {
+                                          "type": "string",
+                                          "const": "documentation_inputs_v1"
+                                        },
+                                        "percent": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 100
+                                        },
+                                        "complete": {
+                                          "type": "boolean"
+                                        },
+                                        "data": {
+                                          "type": "object",
+                                          "properties": {
+                                            "total": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "done": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "missing": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            },
+                                            "percent": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 100
+                                            }
+                                          },
+                                          "required": [
+                                            "total",
+                                            "done",
+                                            "missing",
+                                            "complete",
+                                            "percent"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "documents": {
+                                          "type": "object",
+                                          "properties": {
+                                            "total": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "done": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "missing": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            },
+                                            "percent": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 100
+                                            },
+                                            "pending": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": [
+                                            "total",
+                                            "done",
+                                            "missing",
+                                            "complete",
+                                            "percent",
+                                            "pending"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "review": {
+                                          "type": "object",
+                                          "properties": {
+                                            "pending": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "pending",
+                                            "complete"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "total": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "done": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "missing": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "checks": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "total": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "done": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "missing": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "complete": {
+                                                "type": "boolean"
+                                              },
+                                              "percent": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 100
+                                              },
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "label": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "data",
+                                                  "documents"
+                                                ]
+                                              },
+                                              "applicable": {
+                                                "type": "boolean"
+                                              },
+                                              "hint": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "total",
+                                              "done",
+                                              "missing",
+                                              "complete",
+                                              "percent",
+                                              "id",
+                                              "label",
+                                              "kind",
+                                              "applicable",
+                                              "hint"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "policy",
+                                        "percent",
+                                        "complete",
+                                        "data",
+                                        "documents",
+                                        "review",
+                                        "total",
+                                        "done",
+                                        "missing",
+                                        "checks"
+                                      ],
+                                      "additionalProperties": false
+                                    },
                                     "projectId": {
                                       "type": "string",
                                       "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
@@ -51632,6 +52575,210 @@
                                 "readiness": {
                                   "type": "object",
                                   "properties": {
+                                    "progress": {
+                                      "type": "object",
+                                      "properties": {
+                                        "policy": {
+                                          "type": "string",
+                                          "const": "documentation_inputs_v1"
+                                        },
+                                        "percent": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 100
+                                        },
+                                        "complete": {
+                                          "type": "boolean"
+                                        },
+                                        "data": {
+                                          "type": "object",
+                                          "properties": {
+                                            "total": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "done": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "missing": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            },
+                                            "percent": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 100
+                                            }
+                                          },
+                                          "required": [
+                                            "total",
+                                            "done",
+                                            "missing",
+                                            "complete",
+                                            "percent"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "documents": {
+                                          "type": "object",
+                                          "properties": {
+                                            "total": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "done": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "missing": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            },
+                                            "percent": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 100
+                                            },
+                                            "pending": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": [
+                                            "total",
+                                            "done",
+                                            "missing",
+                                            "complete",
+                                            "percent",
+                                            "pending"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "review": {
+                                          "type": "object",
+                                          "properties": {
+                                            "pending": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "pending",
+                                            "complete"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "total": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "done": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "missing": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "checks": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "total": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "done": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "missing": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "complete": {
+                                                "type": "boolean"
+                                              },
+                                              "percent": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 100
+                                              },
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "label": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "data",
+                                                  "documents"
+                                                ]
+                                              },
+                                              "applicable": {
+                                                "type": "boolean"
+                                              },
+                                              "hint": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "total",
+                                              "done",
+                                              "missing",
+                                              "complete",
+                                              "percent",
+                                              "id",
+                                              "label",
+                                              "kind",
+                                              "applicable",
+                                              "hint"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "policy",
+                                        "percent",
+                                        "complete",
+                                        "data",
+                                        "documents",
+                                        "review",
+                                        "total",
+                                        "done",
+                                        "missing",
+                                        "checks"
+                                      ],
+                                      "additionalProperties": false
+                                    },
                                     "projectId": {
                                       "type": "string",
                                       "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
@@ -53258,6 +54405,210 @@
                                 "readiness": {
                                   "type": "object",
                                   "properties": {
+                                    "progress": {
+                                      "type": "object",
+                                      "properties": {
+                                        "policy": {
+                                          "type": "string",
+                                          "const": "documentation_inputs_v1"
+                                        },
+                                        "percent": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 100
+                                        },
+                                        "complete": {
+                                          "type": "boolean"
+                                        },
+                                        "data": {
+                                          "type": "object",
+                                          "properties": {
+                                            "total": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "done": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "missing": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            },
+                                            "percent": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 100
+                                            }
+                                          },
+                                          "required": [
+                                            "total",
+                                            "done",
+                                            "missing",
+                                            "complete",
+                                            "percent"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "documents": {
+                                          "type": "object",
+                                          "properties": {
+                                            "total": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "done": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "missing": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            },
+                                            "percent": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 100
+                                            },
+                                            "pending": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": [
+                                            "total",
+                                            "done",
+                                            "missing",
+                                            "complete",
+                                            "percent",
+                                            "pending"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "review": {
+                                          "type": "object",
+                                          "properties": {
+                                            "pending": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "complete": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "pending",
+                                            "complete"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "total": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "done": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "missing": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "checks": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "total": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "done": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "missing": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "complete": {
+                                                "type": "boolean"
+                                              },
+                                              "percent": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 100
+                                              },
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "label": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "data",
+                                                  "documents"
+                                                ]
+                                              },
+                                              "applicable": {
+                                                "type": "boolean"
+                                              },
+                                              "hint": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "total",
+                                              "done",
+                                              "missing",
+                                              "complete",
+                                              "percent",
+                                              "id",
+                                              "label",
+                                              "kind",
+                                              "applicable",
+                                              "hint"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "policy",
+                                        "percent",
+                                        "complete",
+                                        "data",
+                                        "documents",
+                                        "review",
+                                        "total",
+                                        "done",
+                                        "missing",
+                                        "checks"
+                                      ],
+                                      "additionalProperties": false
+                                    },
                                     "projectId": {
                                       "type": "string",
                                       "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"

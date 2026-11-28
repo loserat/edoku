@@ -41,7 +41,7 @@ async function sha256File(file, expectedBytes, { maxBytes = 15 * 1024 * 1024 } =
 
 function createDocumentationReadinessService(root, { db = connection() } = {}) {
   const assistant = createDocumentAssistantService(root, { db });
-  async function inspect(userId, projectId, { assistantJobId = null, data: workspace, datasheetCoverage } = {}) {
+  async function inspect(userId, projectId, { assistantJobId = null, data: workspace, datasheetCoverage, includeExport = true } = {}) {
     return store.withProjectDataTransaction(async () => {
       const data = workspace || await loadProjectWorkspace(root, userId, projectId);
       const revision = store.projectDataRevision(root, userId, projectId);
@@ -179,21 +179,28 @@ function createDocumentationReadinessService(root, { db = connection() } = {}) {
           if (!fulfilledBy) add("REQUIRED_DOCUMENT_MISSING", `${job.id}:${requirement.id}`, `Freigegebene Unterlage fehlt: ${requirement.title}.`, { jobId: job.id, requirementId: requirement.id, category: requirement.category });
         }
       }
+      const progressFacts = new Map();
       for (const job of jobs) {
         const knowledge = buildKnowledge(data, job, { requirements: requirements.filter(row => row.jobId === job.id) });
+        const factIds = new Set(knowledge.dependencies.filter(node => !requirements.some(row => row.jobId === job.id && row.id === node.requirementId && (row.applicable === false || row.scope === 'internal'))).flatMap(node => node.dependsOn));
+        for (const fact of knowledge.facts.filter(fact => factIds.has(fact.id))) progressFacts.set(`${job.id}:${fact.id}`, fact);
         for (const node of knowledge.dependencies.filter(node => node.requirementId && !node.ready && !requirements.some(row=>row.jobId===job.id&&row.id===node.requirementId&&row.scope==='internal'))) add('FACT_DEPENDENCY_MISSING', `${job.id}:${node.requirementId}`, `Bestätigte Voraussetzungen fehlen: ${node.title}.`, { jobId: job.id, requirementId: node.requirementId, missingFacts: node.missingFacts });
       }
-      const entries = await buildExportliste(root, data.projekt, data.matrix, data.files.exportliste, data.projektSysteme, data.anhaenge, data.geraetelisten, data.leistungsbereiche, { persist: false, brandschutz: data.brandschutz });
+      const entries = includeExport ? await buildExportliste(root, data.projekt, data.matrix, data.files.exportliste, data.projektSysteme, data.anhaenge, data.geraetelisten, data.leistungsbereiche, { persist: false, brandschutz: data.brandschutz }) : [];
       const exportSummary = summarizeExportEntries(entries);
-      for (const warning of entries.flatMap(entry => entry.photoWarnings || [])) add("PHOTO_SOURCE_MISSING", warning.id || warning.relativePath, warning.message || "Ein benötigtes Brandschutzfoto fehlt.");
+      const photoService = require('./brandschutzPhotoService');
+      const photoWarnings = includeExport ? entries.flatMap(entry => entry.photoWarnings || []) : photoService.brandschutzPhotosRelevant(data.matrix, data.leistungsbereiche) ? await photoService.inspectBrandschutzPhotos(root, data.projekt, data.brandschutz) : [];
+      for (const warning of photoWarnings) add("PHOTO_SOURCE_MISSING", warning.id || warning.relativePath, warning.message || "Ein benötigtes Brandschutzfoto fehlt.");
       const missingOutputs = entries.filter(entry => entry.requiresFile !== false && entry.status !== "vorhanden").map(entry => ({ id: entry.id, title: entry.titel, status: entry.status, required: Boolean(entry.pflicht), reason: entry.fehler || "Noch nicht erzeugt oder Quelle nicht vorhanden." }));
       const hasExports = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='documentation_exports'").get();
-      const latest = hasExports && revision ? db.prepare("SELECT id,result FROM documentation_exports WHERE user_id=? AND project_id=? AND state='succeeded' AND input_revision=? AND (? IS NULL OR assistant_job_id=?) ORDER BY updated_at DESC,id DESC LIMIT 1").get(userId, projectId, revision, assistantJobId, assistantJobId) : null;
+      const latest = includeExport && hasExports && revision ? db.prepare("SELECT id,result FROM documentation_exports WHERE user_id=? AND project_id=? AND state='succeeded' AND input_revision=? AND (? IS NULL OR assistant_job_id=?) ORDER BY updated_at DESC,id DESC LIMIT 1").get(userId, projectId, revision, assistantJobId, assistantJobId) : null;
       const latestResult = latest ? JSON.parse(latest.result) : null;
       const currentSourcesInvalid = entries.some(entry => entry.attachmentId && entry.status !== "vorhanden");
       const currentExport = latestResult?.summary?.complete && !currentSourcesInvalid ? latestResult.summary : exportSummary;
       datasheetCoverage ||= await createDatasheetCoverageService(root).inspect(userId, projectId, { data });
+      const progress = require('./documentationProgressService').buildProgress(data, { coverage: datasheetCoverage.summary, issues, requirements, pendingFiles: pending.length, facts: [...progressFacts.values()] });
       return {
+        progress,
         projectId, revision: revision || null, canGenerate: issues.length === 0 && pending.length === 0,
         inputComplete: issues.length === 0, reviewComplete: pending.length === 0,
         technicalExportComplete: issues.length === 0 && pending.length === 0 && currentExport.complete,

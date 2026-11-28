@@ -20,14 +20,21 @@ function classify(search) {
   const [,code,kind,owner,resumeWhen] = rule || [null,'VERIFICATION_BLOCKED','technical','maintainer','Konkreten Prüfbefund beheben oder neue belegte Quelle liefern.'];
   return {code,kind,owner,resumeWhen,repeatWithoutNewEvidence:false,...(kind==='technical'?{askUser:false,missingFields:[]}: {})};
 }
-function summarize(items) {
+function summarize(items, projectId) {
   const groups = new Map();
   for (const item of items) {
     const key = item.code;
     if (!groups.has(key)) groups.set(key,{code:key,kind:item.kind,owner:item.owner,resumeWhen:item.resumeWhen,count:0});
     groups.get(key).count++;
   }
-  return {total:items.length,groups:[...groups.values()].slice(0,3),groupCount:groups.size,
+  const counts = { technical: 0, sources: 0, identity: 0, references: 0 };
+  const groupKey = item => ['technical','configuration'].includes(item.kind) ? 'technical' : item.kind === 'identity' ? 'identity' : item.kind === 'reference' ? 'references' : 'sources';
+  for (const item of items) counts[groupKey(item)]++;
+  const first = items.find(item => groupKey(item) === 'technical') || items[0];
+  const read = first?.articleId ? {tool:'edoku_datasheet_coverage',arguments:{projectId,articleId:first.articleId,limit:1}}
+    : first?.attachmentId ? {tool:'edoku_documentation_status',arguments:{projectId,section:'issues',limit:1}} : null;
+  return {total:items.length,counts,groups:[...groups.values()].sort((a,b) => Number(['technical','configuration'].includes(b.kind)) - Number(['technical','configuration'].includes(a.kind))).slice(0,3),groupCount:groups.size,
+    ...(first ? { next: {code:first.code,owner:first.owner,...(read ? {contextRead:read} : {})} } : {}),
     details:{tool:'edoku_datasheet_coverage',status:'open',limit:3},repeatWithoutNewEvidence:false};
 }
 function verificationResolution(report) {

@@ -638,10 +638,19 @@ app.use((req,res,next) => {
 });
 
 // * INFO: Dashboard: fasst Projektfortschritt, fehlende Angaben und nächste Schritte zusammen.
+const navigationProgressCache = new Map();
 app.get("/dashboard", requireAuth, async (req, res, next) => {
   try {
+    const progressKey = JSON.stringify([req.user.id, res.locals.currentProjectId]);
+    const revision = res.locals.projectDataRevision;
+    const cached = navigationProgressCache.get(progressKey);
+    if (req.query.view === 'progress' && revision && cached?.revision === revision && Date.now() - cached.updatedAt < 5000) {
+      res.set('Cache-Control', 'no-store');
+      return res.json({ projectId: res.locals.currentProjectId, percent: cached.percent });
+    }
     const data = await loadCurrent(req);
-    data.exportliste = await currentExportEntries(data);
+    const assessment = await require('./services/documentationReadinessService').createDocumentationReadinessService(ROOT_DIR).inspect(req.user.id, res.locals.currentProjectId, { data, includeExport: false });
+    if (req.query.view !== 'progress') data.exportliste = await currentExportEntries(data);
     const stats = buildDashboardStats({
       projekt: data.projekt,
       leistungsbereiche: data.leistungsbereiche,
@@ -650,8 +659,16 @@ app.get("/dashboard", requireAuth, async (req, res, next) => {
       brandschutz: data.brandschutz,
       exportliste: data.exportliste,
       projektSysteme: data.projektSysteme,
-      anhaenge: data.anhaenge
+      anhaenge: data.anhaenge,
+      progress: assessment.progress
     });
+    navigationProgressCache.delete(progressKey);
+    navigationProgressCache.set(progressKey, { revision, percent: stats.completion.percent, updatedAt: Date.now() });
+    if (navigationProgressCache.size > 128) navigationProgressCache.delete(navigationProgressCache.keys().next().value);
+    if (req.query.view === 'progress') {
+      res.set('Cache-Control', 'no-store');
+      return res.json({ projectId: res.locals.currentProjectId, percent: stats.completion.percent });
+    }
     res.render("dashboard", { active: "dashboard", stats });
   } catch (error) {
     next(error);

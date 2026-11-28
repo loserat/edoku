@@ -1,5 +1,6 @@
 // * INFO: Default-Layouts und Textbausteine für generierte Formulare.
 // * INFO: Gespeicherte Konfigurationen können diese Werte überschreiben.
+const { updateStandardText, upgradeDeclarationTemplate } = require('./declarationTextService');
 const DEFAULT_FORM_TEMPLATES = {
   konformitaet: {
     name: "Konformitätserklärung",
@@ -220,6 +221,12 @@ function normalizeLeistungsbereichFormulare(value = {}, fallbackTexte = {}) {
       .filter(([leistungsbereich]) => leistungsbereich));
   }
 
+  const named = Object.entries(value || {}).filter(([, entry]) => entry && typeof entry === 'object' && ('text' in entry || 'erzeugen' in entry));
+  if (named.length) return Object.fromEntries(named.map(([area, entry]) => [area, {
+    erzeugen: entry.erzeugen === undefined ? true : checkbox(entry.erzeugen),
+    text: String(entry.text || '').trim()
+  }]));
+
   return Object.fromEntries(
     Object.entries(fallbackTexte || {}).map(([leistungsbereich, text]) => [
       leistungsbereich,
@@ -233,16 +240,14 @@ function mergeFormTemplates(templates = {}) {
   return Object.fromEntries(
     Object.entries(DEFAULT_FORM_TEMPLATES).map(([key, defaults]) => {
       const existing = templates[key] || {};
-      return [
-        key,
-        {
+      const merged = {
           ...defaults,
           ...existing,
           leistungsbereichTexte: normalizeLeistungsbereichTexte(existing.leistungsbereichTexte || {}),
           leistungsbereichFormulare: normalizeLeistungsbereichFormulare(existing.leistungsbereichFormulare || {}, existing.leistungsbereichTexte || {}),
           textVarianten: mergeTextVarianten(defaults.textVarianten || {}, existing.textVarianten || {})
-        }
-      ];
+      };
+      return [key, key === 'konformitaet' ? upgradeDeclarationTemplate(merged) : merged];
     })
   );
 }
@@ -305,19 +310,29 @@ function textForKonformitaet(template, leistungsbereich) {
   const formText = leistungsbereiche
     .map((entry) => leistungsbereichFormulare[entry] && leistungsbereichFormulare[entry].text)
     .find((text) => String(text || "").trim());
-  if (formText) return formText;
+  if (formText) return updateStandardText(formText);
 
   const leistungsbereichTexte = normalizeLeistungsbereichTexte(template.leistungsbereichTexte || {});
   const customText = leistungsbereiche
     .map((entry) => leistungsbereichTexte[entry])
     .find((text) => String(text || "").trim());
-  if (customText) return customText;
+  if (customText) return updateStandardText(customText);
 
   const variants = template.textVarianten || {};
   const match = Object.values(variants).find((variant) => {
     return (variant.match || []).some((entry) => leistungsbereiche.includes(entry));
   });
-  return (match && match.text) || (variants.default && variants.default.text) || template.bodyText || "";
+  return updateStandardText((match && match.text) || (variants.default && variants.default.text) || template.bodyText || "");
+}
+
+function statementsForKonformitaet(template, leistungsbereiche) {
+  const grouped = new Map();
+  for (const area of [...new Set(leistungsbereiche.filter(Boolean))]) {
+    const text = textForKonformitaet(template, area);
+    if (!grouped.has(text)) grouped.set(text, { text, areas: [] });
+    grouped.get(text).areas.push(area);
+  }
+  return grouped.size ? [...grouped.values()] : [{ text: textForKonformitaet(template, []), areas: [] }];
 }
 
 // * INFO: Prüft, ob ein Formular für die angegebenen Leistungsbereiche erzeugt werden soll.
@@ -338,6 +353,7 @@ function templateTitle(template, fallbackTitle) {
 }
 
 module.exports = {
+  statementsForKonformitaet,
   DEFAULT_FORM_TEMPLATES,
   mergeFormTemplates,
   normalizePostedFormTemplates,

@@ -112,3 +112,7 @@ Gemeinsam verwendete alte Ausgaben unter `output/projekte/` bleiben separat hist
 `backups/`, private Inhalte von `storage/`/`output/`, `intern/` und `.env` gehören nicht nach GitHub. Ignore-Regeln entfernen bereits versionierte Dateien nicht automatisch. Vor einem Commit die tatsächlich ausgewählten Dateien prüfen; lokale Änderungen an `config/` sind nicht automatisch veröffentlichbare Vorlagen.
 
 Temporäre Prüfkopien erst nach Sicherung ihrer Nachweise und vollständiger Archivprüfung entfernen. Projekte, Quellen, ZIPs, Sicherungen und historische Bestände erhalten. Keine pauschale Löschung von Docker-Datenträgern oder Runtime-Ordnern. Ein kleineres Nachweisarchiv beweist keinen sofortigen entsprechenden Zuwachs des physisch freien Mac-Speicherplatzes.
+
+## 0.3.3-beta.3
+
+Keine neue Datenmigration oder Schlüsseländerung. Die Fortschrittsanzeige wird aus dem vorhandenen Bestand neu berechnet und ist deshalb nicht direkt mit dem früheren, teilweise PDF-basierten Prozentwert vergleichbar. Bestehende Dateien, Freigaben und Recherchebefunde bleiben erhalten. Alte Formular-Standardtexte werden nur für die Darstellung/erneute Erzeugung aktualisiert; individuelle Texte bleiben unverändert. Vorhandene Erklärungs-PDFs werden nicht automatisch neu geschrieben. API 3.16.0 / MCP 3.17.0 behalten 58 Werkzeuge; Clientverbindung nach tatsächlicher Serveraktualisierung neu laden.

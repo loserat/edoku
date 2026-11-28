@@ -324,3 +324,9 @@ Die Selbstregistrierung ist standardmäßig geschlossen. Sie wird nicht für die
 - Benötigte Ausgaben gesichert beziehungsweise übergeben.
 
 [Zurück zur Projektübersicht im README](../README.md) · [Weitere Dokumentation](README.md)
+
+## Dokumentationsstand und Erklärungen
+
+Die Übersicht und der Doku-Assistent trennen den Stand der Angaben von freigegebenen Unterlagen. Der schmale Farbbalken im Menü „Übersicht“ zeigt den daraus berechneten Dokumentationsstand ohne sichtbare Prozentzahl. Das Erzeugen von PDFs erhöht diesen Stand nicht. Neue Anforderungen können den Wert wieder verringern; 100 Prozent sind keine fachliche Anlagenabnahme.
+
+Erklärungen aus Leistungsbereichen enthalten fünf Abschnitte: Projekt und Firma, eigener Leistungsumfang, technische Grundlagen, Erklärung zur Ausführung und Unterzeichnung. Fehlende Angaben bleiben sichtbar. Eigene Texte und ausgeschaltete Bereichsformulare werden erhalten. Messungen, Inbetriebnahme, Unterschriften und Freigaben werden nicht automatisch bestätigt. Neue Texte erscheinen bei der nächsten bewussten Formularerzeugung im Export; vorhandene PDFs bleiben erhalten.

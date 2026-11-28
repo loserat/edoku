@@ -2,7 +2,7 @@
 
 Automatisch erzeugt mit `npm run docs:api`. Nicht von Hand bearbeiten. `npm run docs:check` erkennt Abweichungen. Diese Referenz beschreibt den Quellstand. [Versionsschema](../VERSIONIERUNG.md) und [Prüfverfahren](../TESTS.md) ergänzen den Vertrag.
 
-OpenAPI **3.15.0** · MCP **3.16.1** · **69 HTTP-Operationen** · **22 Lese- / 36 Schreibwerkzeuge**.
+OpenAPI **3.16.0** · MCP **3.17.0** · **69 HTTP-Operationen** · **22 Lese- / 36 Schreibwerkzeuge**.
 
 ## HTTP-Vertrag
 
@@ -69,7 +69,7 @@ Alle Pfade beginnen mit `/api/v1`. Rechte sind zusätzlich zur Benutzer-/Projekt
 | DELETE | `/projects/{projectId}/internal-documents/{attachmentId}` | projects:write; ausschließlich interne Assistenten-Projekttexte. | Projekt-ETag | `removeInternalProjectDocument` |
 | GET | `/projects/{projectId}/material-import` | projects:read, devices:read. Gezielte Materialzeilen, Quelle oder Entscheidungsbeleg. section=decision benötigt zusätzlich assistant:read und rowId. | — | `getMaterialImport` |
 | POST | `/projects/{projectId}/material-import` | projects:write, devices:read. Materialquelle und Zuordnung belegt führen. Manuelle Umfangsausnahmen und ihre Wiederaufnahme benötigen zusätzlich assistant:read sowie eine gespeicherte aktuelle Benutzerantwort zum genauen Zeilenziel. Keine Geräte-/Dateilöschung oder Freigabe. | Projekt-ETag | `recordMaterialImport` |
-| GET | `/projects/{projectId}/next-action` | projects:read, devices:read, documents:read, assistant:read. | — | `getNextDocumentationAction` |
+| GET | `/projects/{projectId}/next-action` | projects:read, devices:read, documents:read, assistant:read. Kompakter Folgeplan mit progress für benötigte Daten und freigegebene Unterlagen (ohne generierte PDFs). execution.stopReason trennt technische/Quellblocker von manueller Dateiprüfung; blockers.next liefert einen gezielten Detailabruf. Aufgabenvertrag 2.6. | — | `getNextDocumentationAction` |
 | POST | `/projects/{projectId}/research` | projects:write, devices:write, devices:read. | Projekt-ETag | `recordProductResearch` |
 | POST | `/projects/{projectId}/reset` | projects:write, devices:write, documents:read, assistant:write, exports:write. | Projekt-ETag, Wiederholungsschlüssel | `resetProject` |
 | GET | `/projects/{projectId}/reset-preview` | projects:read, devices:read, documents:read, assistant:read, exports:read. | — | `previewProjectReset` |

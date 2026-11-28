@@ -2,7 +2,7 @@
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.15.0**, MCP **3.16.1**: **69 REST-Operationen, 58 MCP-Werkzeuge (22 Lesen / 36 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.16.0**, MCP **3.17.0**: **69 REST-Operationen, 58 MCP-Werkzeuge (22 Lesen / 36 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
 
 ## Einstieg
 
@@ -29,6 +29,16 @@ Der Agent beginnt mit `edoku_next_action` im standardmäßig kompakten Modus. ed
 Materialquelle und Artikelzuordnung getrennt belegen. Zuerst gespeicherte Fakten, vorhandene Geräte und freigegebene Unterlagen nutzen. Neue Chatentscheidungen über `edoku_record_chat_decision` mit tatsächlichem Benutzerbeleg speichern; Vermutungen, Einbaudaten oder Freigaben nicht erfinden. Details nur gezielt nach Abschnitt/Ziel und in kleinen Seiten abrufen. Unveränderte große Antworten nicht wiederholt laden.
 
 Projektbezogene Materialausschlüsse vor Übernahme und Recherche berücksichtigen. Quellenfehler und bekannte Blocker ohne neue Anhaltspunkte nicht wiederholt prüfen. Mehrdeutige Artikel offenlassen und unabhängige Aufgaben fortsetzen.
+
+## Fortschritt und eindeutige Wartegründe
+
+Aufgabenvertrag **2.6** ergänzt `progress` in `edoku_next_action` und in den Statusantworten. `data` zählt erforderliche Projekt-/Geräteangaben, Materialquelle/-zuordnung und belegte Voraussetzungen; `documents` zählt freigegebene Datenblätter und weitere geltende Pflichtunterlagen. Ausgenommene Materialien und historische Muster begründen keine neue Pflicht. Vorschläge zählen erst nach echter manueller Freigabe als erledigt. `review.pending` nennt alle offenen Dateientscheidungen.
+
+Der Gesamtwert gewichtet Angaben und Originalunterlagen zu gleichen Teilen, sofern Originale erforderlich sind; sonst zählt der Angabenstand. Ohne vollständige Angaben, notwendige Belege und abgeschlossene Dateiprüfung bleiben 100 Prozent ausgeschlossen. Nicht erfüllte Pflichten werden durch Rundung nicht versteckt. Die Zähler folgen dem aktuellen Umfang und können bei neuen Artikeln oder Anforderungen sinken. Erzeugte PDFs, Deckblätter und Inhaltsverzeichnisse zählen ausdrücklich nicht (`exportAffectsProgress=false`). Technische Ausgabe und fachliche Abnahme bleiben separate Statusangaben.
+
+`blockers.counts` unterscheidet Technik, Quellen, Identität und Bezüge; `blockers.next` liefert einen konkreten gezielten Detailabruf, technische Ursachen zuerst. Sind keine unabhängigen Aufgaben oder echten Rückfragen mehr übrig, nennt `execution.stopReason` `technical_blockers` oder `source_blockers` und `nextAction.code=REPORT_BLOCKERS` die Zuständigkeit. Eine gleichzeitig wartende Dateifreigabe verdeckt diese Ursachen nicht. Einmal konkret berichten; im Doku-Lauf keinen Softwareumbau beginnen. Nur mit neuer belegter Quelle/Artikelinformation oder tatsächlich behobener Prüfsperre über den bestehenden Recherchevorgang `outcome=retry` wiederaufnehmen. Eine unveränderte Fehlerquelle nicht in Schleife erneut prüfen. Offene Dateien bleiben separat in der GUI prüfbar.
+
+Bei `continue` die unabhängige Folgeaufgabe ohne erneute Weiter-Erlaubnis bearbeiten. Die aktualisierte `continuation` eines Schreibaufrufs verwenden; nur bei `refresh_required`, Versionskonflikt oder neuer Änderung kompakt nachlesen. Bei unverändertem Checkpoint keine Vollabrufe oder künstliche neue Recherche starten.
 
 ## Materialausnahmen mit Benutzerbeleg
 

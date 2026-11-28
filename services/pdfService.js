@@ -8,7 +8,8 @@ const { createProjectFolder, fileSafeName, resolveProjectSource } = require("./p
 const { normalizeBrandschutz } = require("./brandschutzService");
 const { DEVICE_LIST_PDF_VERSION, deviceListFieldsForLeistungsbereich, normalizeGeraetelisten } = require("./geraetelistenService");
 const { getLeistungsbereichConfig, selectedHerstellerConfig } = require("./systemService");
-const { formEnabledForLeistungsbereiche, mergeFormTemplates, templateTitle, textForKonformitaet } = require("./formTemplateService");
+const { formEnabledForLeistungsbereiche, mergeFormTemplates, templateTitle, statementsForKonformitaet } = require("./formTemplateService");
+const { writeDeclaration } = require('./declarationPdfService');
 const { resolveCreatorLogo, resolveProjectLogo } = require("./logoService");
 const { buildDocumentationPlan, filterExportGeraetelisten } = require("./documentationPlanService");
 const { pdfBrandIcon } = require('./brandingAssetService');
@@ -512,6 +513,7 @@ async function writePdf(filePath, title, writer, options = {}) {
 
 // * INFO: Ermittelt Normen aus Projekt-Systemauswahl oder Systemdefaults.
 function selectedSystemNormen(leistungsbereich, leistungsbereiche, systeme, projektSysteme = []) {
+  const legacyNormen = values => (Array.isArray(values) ? values : []).filter(value => typeof value === 'string' && /\b(?:DIN|VDE|EN|ISO|IEC|VDI|VdS|DGUV|ASR|TRBS|ETA|abZ|aBG)(?:[\s/-]+[A-Z]+)*[\s/-]*\d/i.test(value));
   const entries = Array.isArray(leistungsbereich) ? leistungsbereich : [leistungsbereich];
   const normen = entries.flatMap((entryLeistungsbereich) => {
     const matching=(projektSysteme||[]).filter(entry=>entry.leistungsbereich===entryLeistungsbereich);
@@ -521,18 +523,18 @@ function selectedSystemNormen(leistungsbereich, leistungsbereiche, systeme, proj
         if(entry.normen?.length)return entry.normen;
         const config=getLeistungsbereichConfig(systeme,entryLeistungsbereich);
         const maker=(config?.hersteller||[]).find(item=>item.name===entry.hersteller);
-        return maker?.normen||entry.dokumentarten||[];
+        return maker?.normen||legacyNormen(entry.dokumentarten);
       });
     }
 
     if (systeme && Array.isArray(systeme.leistungsbereiche)) {
       const configEntry = getLeistungsbereichConfig(systeme, entryLeistungsbereich);
       const hersteller = selectedHerstellerConfig(configEntry || {}, projektSelection ? projektSelection.hersteller : "");
-      return hersteller.normen || hersteller.dokumentarten || [];
+      return hersteller.normen || legacyNormen(hersteller.dokumentarten);
     }
 
     if (projektSelection && projektSelection.dokumentarten) {
-      return projektSelection.dokumentarten;
+      return legacyNormen(projektSelection.dokumentarten);
     }
 
     const selectedId = (leistungsbereiche.systemAuswahl || {})[entryLeistungsbereich];
@@ -542,7 +544,7 @@ function selectedSystemNormen(leistungsbereich, leistungsbereiche, systeme, proj
     return system ? system.normen || [] : [];
   });
 
-  return [...new Set(normen.filter(Boolean))];
+  return [...new Set(normen.filter(value => typeof value === 'string' && value.trim()).map(value => value.trim()))];
 }
 
 const ANLAGENBESCHREIBUNG_TEXTE = {
@@ -925,37 +927,18 @@ async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche,
   for (const entry of konformitaet) {
     const displayKapitel = entry.displayKapitel || entry.kapitel;
     const filePath = path.join(paths.generatedPath, `${String(displayKapitel).replaceAll(".", "_")}_${fileSafeName(entry.titel)}.pdf`);
-    const entryLeistungsbereiche = [
+    const template = templates.konformitaet;
+    const entryLeistungsbereiche = [...new Set([
       entry.leistungsbereich,
       ...(Array.isArray(entry.leistungsbereiche) ? entry.leistungsbereiche : [])
-    ].filter(Boolean);
+    ].filter(Boolean))].filter(area => formEnabledForLeistungsbereiche(template, area));
     const normen = selectedSystemNormen(entryLeistungsbereiche, leistungsbereiche, systeme, projektSysteme);
-    const template = templates.konformitaet;
-    if (!formEnabledForLeistungsbereiche(template, entryLeistungsbereiche)) continue;
+    if (!entryLeistungsbereiche.length && (entry.leistungsbereich || entry.leistungsbereiche?.length)) continue;
     const title = templateTitle(template, entry.titel);
     await writePdf(filePath, title, (doc) => {
-      doc.fontSize(template.fontSizeBody);
-      writeConfirmationDocument(doc, projekt, rootDir, systemSettings, template, title, {
-        subject: "Konformitätserklärung"
-      });
-      if (template.showLeistungsbereich) {
-        doc.font("Helvetica-Bold").text(`Leistungsbereich: ${entryLeistungsbereiche.join(", ")}`);
-        doc.moveDown(template.spacing);
-      }
-      if (template.showNormen) {
-        doc.font("Helvetica-Bold").text("Normen / Grundlagen:");
-        doc.font("Helvetica").text(normen.length ? normen.join(", ") : template.normenFallback);
-        doc.moveDown(template.spacing);
-      }
-      writeConfirmationBody(doc, textForKonformitaet(template, entryLeistungsbereiche), {
-        fontSize: template.fontSizeBody
-      });
-      if (projekt.ortDatum) {
-        doc.moveDown();
-        doc.text(projekt.ortDatum);
-      }
-      if (template.showSignature) writeSignature(doc, template.signatureLabel);
-      if (template.showFooter) writeFooter(doc, projekt);
+      writeDeclaration(doc, { project: projekt, template, title, areas: entryLeistungsbereiche, norms: normen,
+        statements: statementsForKonformitaet(template, entryLeistungsbereiche),
+        drawLogo: options => writeProjectLogo(doc, projekt, rootDir, systemSettings, options) });
     }, { ...template, systemSettings, documentId: entry.id, chapter: displayKapitel });
     generated.push(filePath);
   }

@@ -41,6 +41,7 @@ function readinessView(status, query, jobVersion = null) {
     inactiveRequirements: status.requirements.filter(row => row.applicable === false).length, missingOutputs: status.export.missingOutputs.length };
   const { missingOutputs, ...exportSummary } = status.export;
   const base = { ...pick(status, ['projectId', 'revision', 'canGenerate', 'inputComplete', 'reviewComplete', 'technicalExportComplete', 'professionalApproval', 'firestopDocumentation', 'datasheets']),
+    progress: require('./documentationProgressService').compactProgress(status.progress),
     assistantJobId: query.assistantJobId || null, jobVersion, view: query.view, section: query.section, counts,
     issueCounts: status.issues.reduce((counts, row) => ({ ...counts, [row.code]: (counts[row.code] || 0) + 1 }), {}),
     export: { ...exportSummary, missingOutputCount: missingOutputs.length } };

@@ -9,7 +9,7 @@ function clampPercent(value) {
 }
 
 // * INFO: Verdichtet alle Projektbereiche zu Dashboard-Kennzahlen, Fortschritt und Workflow.
-function buildDashboardStats({ projekt, leistungsbereiche, matrix, geraetelisten, brandschutz, exportliste, projektSysteme, anhaenge = [] }) {
+function buildDashboardStats({ projekt, leistungsbereiche, matrix, geraetelisten, brandschutz, exportliste, projektSysteme, anhaenge = [], progress }) {
   const aktiveLeistungsbereiche = leistungsbereiche.aktiv || [];
   const dokumente = Array.isArray(matrix) ? matrix : [];
   const listen = normalizeGeraetelisten(geraetelisten);
@@ -27,7 +27,7 @@ function buildDashboardStats({ projekt, leistungsbereiche, matrix, geraetelisten
 
   const projectFields = ["projektname", "projektnummer", "auftraggeber", "liegenschaft", "baumassnahme"];
   const projectComplete = projectFields.filter((field) => String(projekt[field] || "").trim()).length;
-  const activeLists = filterExportGeraetelisten(listen, leistungsbereiche);
+  const activeLists = filterExportGeraetelisten(listen, leistungsbereiche, projekt);
   const filledLists = activeLists.filter(isGeraetelisteComplete);
   const exportReady = exportCount.present > 0;
   const activeBrandschutz = aktiveLeistungsbereiche.includes("Brandschutzabschottungen") ? brandschutzEintraege.filter((entry) => entry.aktiv) : [];
@@ -40,61 +40,7 @@ function buildDashboardStats({ projekt, leistungsbereiche, matrix, geraetelisten
   const missingProjectFields = projectFields.length - projectComplete;
   const requiredDocumentsCount = pflichtDokumente.length || 0;
 
-  const completionChecks = [
-    ...(!aktiveLeistungsbereiche.includes("Brandschutzabschottungen") && photoWarnings.length ? [{ label: "Brandschutzfotos", total: 1, missing: 1, hint: `${photoWarnings.length} Fotoverweis(e) fehlerhaft` }] : []),
-    {
-      label: "Projektstammdaten",
-      total: projectFields.length,
-      missing: missingProjectFields,
-      hint: `${missingProjectFields} Pflichtfelder offen`
-    },
-    {
-      label: "Leistungsbereiche",
-      total: 1,
-      missing: aktiveLeistungsbereiche.length ? 0 : 1,
-      hint: aktiveLeistungsbereiche.length ? `${aktiveLeistungsbereiche.length} aktiv` : "keine Auswahl"
-    },
-    {
-      label: "Pflichtdokumente",
-      total: requiredDocumentsCount,
-      informational: true,
-      missing: missingRequiredExport,
-      hint: `${missingRequiredExport} fehlen`
-    },
-    {
-      label: "Gerätelisten",
-      total: activeLists.length,
-      missing: missingListContent,
-      hint: activeLists.length ? `${filledLists.length}/${activeLists.length} gefüllt` : "Nicht für Export gewählt"
-    },
-    {
-      label: "Brandschutz",
-      total: aktiveLeistungsbereiche.includes("Brandschutzabschottungen") ? Math.max(1, activeBrandschutz.length) : 0,
-      missing: aktiveLeistungsbereiche.includes("Brandschutzabschottungen") && !activeBrandschutz.length ? 1 : missingBrandschutz,
-      hint: !aktiveLeistungsbereiche.includes("Brandschutzabschottungen") ? "Nicht ausgewählt" : `${missingBrandschutz || (!activeBrandschutz.length ? 1 : 0)} unvollständig`
-    },
-    {
-      label: "Exportdateien",
-      total: exportCount.files,
-      missing: missingExportFiles,
-      hint: `${missingExportFiles} fehlen`
-    }
-  ].map((check) => {
-    const missing = Math.max(0, Math.min(check.total, check.missing));
-    const done = Math.max(0, check.total - missing);
-    return {
-      ...check,
-      missing,
-      done,
-      applicable: check.total > 0,
-      percent: check.total ? clampPercent((done / check.total) * 100) : 0
-    };
-  });
-
-  const countedChecks = completionChecks.filter((check) => !check.informational);
-  const completionTotal = countedChecks.reduce((sum, check) => sum + check.total, 0);
-  const completionDone = countedChecks.reduce((sum, check) => sum + check.done, 0);
-  const completionMissing = countedChecks.reduce((sum, check) => sum + check.missing, 0);
+  const completion = progress || require('./documentationProgressService').buildProgress({ projekt, leistungsbereiche, matrix, geraetelisten, brandschutz, anhaenge }, { issues: photoWarnings.map(warning => ({...warning, code:'PHOTO_SOURCE_MISSING'})) });
 
   const workflow = [
     {
@@ -147,6 +93,14 @@ function buildDashboardStats({ projekt, leistungsbereiche, matrix, geraetelisten
     },
     {
       nr: 7,
+      titel: "Angaben und Unterlagen vervollständigen",
+      beschreibung: completion.review.pending ? `${completion.review.pending} Dateien einzeln prüfen. Weitere Quellen und Prüfsperren im Doku-Assistenten bearbeiten.` : "Offene Angaben, Herstellerunterlagen und konkrete Prüfsperren im Doku-Assistenten bearbeiten.",
+      href: "/assistent",
+      status: completion.complete ? "fertig" : completion.done ? "in-arbeit" : "offen",
+      kennzahl: `${completion.data.missing} Angaben · ${completion.documents.missing} Unterlagen offen`
+    },
+    {
+      nr: 8,
       titel: "Export vorbereiten",
       beschreibung: "PDFs erzeugen, Exportliste prüfen und final vorbereiten.",
       href: "/export",
@@ -192,13 +146,7 @@ function buildDashboardStats({ projekt, leistungsbereiche, matrix, geraetelisten
       vorhanden: exportCount.present,
       fehlt: missingExportFiles
     },
-    completion: {
-      percent: clampPercent((completionDone / completionTotal) * 100),
-      done: completionDone,
-      missing: completionMissing,
-      total: completionTotal,
-      checks: completionChecks
-    },
+    completion,
     workflow,
     nextStep
   };

@@ -17,7 +17,7 @@ function candidate(task) {
   const question = task.question || { id, prompt: task.title.slice(0,1000), required: task.required !== false, stage: task.stage || 'project', context: (task.context || 'Tatsächliche fehlende Projektangabe; keine Herstellerdaten oder Ausführung erfinden.').slice(0,500), targets };
   return { taskId: task.id, topic, signature, registered: task.code === 'ANSWER_IN_CHAT', question };
 }
-function build({ agent, user, state, pendingFiles = 0 }) {
+function build({ agent, user, state, pendingFiles = 0, blockers = [] }) {
   const priority = task => questionTask(task) ? 99
     : task.code === 'CREATE_JOB' ? 0 : task.code === 'DEFINE_FIRESTOP_REQUIREMENTS' ? 1
     : ['STRUCTURE_EXISTING_INFORMATION','APPLY_CONFIRMED_FACT','APPLY_USER_ANSWER','APPLY_MATERIAL_ANSWER'].includes(task.code) ? 2
@@ -34,7 +34,7 @@ function build({ agent, user, state, pendingFiles = 0 }) {
     if (!seen.has(signature)) { seen.add(signature); questions.push(item); }
   }
   const terminal = ['closed','technically_complete'].includes(state);
-  const action = terminal ? 'complete' : independentTasks ? 'continue' : questions.length ? 'ask_batch' : state === 'inspect_scope' ? 'inspect_scope' : 'wait';
+  const action = terminal ? 'complete' : independentTasks ? 'continue' : questions.length ? 'ask_batch' : blockers.length ? 'wait' : state === 'inspect_scope' ? 'inspect_scope' : 'wait';
   let questionBatch = null;
   if (action === 'ask_batch') {
     const topic = questions[0].topic, items = [];
@@ -48,7 +48,7 @@ function build({ agent, user, state, pendingFiles = 0 }) {
     questionBatch = { topic, items, remaining: questions.length - items.length, tool: 'edoku_ask_question', maxQuestions: 3 };
   }
   return { policy: POLICY, action, independentTasks, questions: questions.length, pendingFiles,
-    questionBatch, stopReason: action === 'continue' ? null : action === 'ask_batch' ? 'user_answers' : terminal ? state : action === 'inspect_scope' ? 'scope' : pendingFiles ? 'manual_file_review' : 'external_sources',
+    questionBatch, stopReason: action === 'continue' ? null : action === 'ask_batch' ? 'user_answers' : terminal ? state : blockers.some(row => ['technical','configuration'].includes(row.kind)) ? 'technical_blockers' : blockers.length ? 'source_blockers' : action === 'inspect_scope' ? 'scope' : pendingFiles ? 'manual_file_review' : 'external_sources',
     onUnchanged: 'do_not_repeat_without_new_evidence', budget: 'honor_user_limit_and_checkpoint_before_exhaustion' };
 }
 module.exports = { POLICY, build, questionTask };

@@ -30,7 +30,12 @@
           <div class="completion-bar" role="progressbar" aria-label="Erfassungsstand" aria-valuenow="<%= stats.completion.percent %>" aria-valuemin="0" aria-valuemax="100">
             <span style="width: <%= stats.completion.percent %>%"></span>
           </div>
-          <p class="completion-note">Erfassungsstand nach hinterlegten Angaben; die fachliche Prüfung erfolgt separat.</p>
+          <p class="completion-note">Angaben und freigegebene Unterlagen zählen. PDF-Erzeugung und fachliche Abnahme bleiben separat.</p>
+          <div class="documentation-progress-parts">
+            <% [['Angaben', stats.completion.data], ['Unterlagen', stats.completion.documents]].forEach(([label, part]) => { %>
+              <div><span><%= label %></span><strong><%= part.done %> / <%= part.total %></strong><progress max="100" value="<%= part.percent %>" aria-label="<%= label %>"></progress></div>
+            <% }) %>
+          </div>
           <div class="completion-checks">
             <% stats.completion.checks.forEach((check) => { %>
               <div class="<%= check.missing ? "warning" : "success" %>">
