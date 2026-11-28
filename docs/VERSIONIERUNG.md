@@ -2,9 +2,9 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.3.3-beta.1` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.3.3-beta.2` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.15.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
-| MCP-Server | `3.16.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
+| MCP-Server | `3.16.1` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 69 REST-Operationen / 58 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
 | Aufgabenvertrag | `2.5` | `services/documentationWorkflowService.js` |
 | Produktprüfung | `manufacturer_pdf_article_variant_v10` | `services/productDocumentVerificationService.js` |

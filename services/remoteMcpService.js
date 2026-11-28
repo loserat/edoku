@@ -35,7 +35,7 @@ function createRemoteMcpHandler({ tokens, settings, apiBaseUrl, publicOrigin = p
       const writable = req.query.access === 'write' && configuration.allowWrites && auth.user.role !== 'viewer' && auth.token.scopes.some(scope=>scope.endsWith(':write'));
       // Re-check revocation, roles and server write policy at the internal API on every tool call.
       // No local document root: remote callers cannot read server-side file paths.
-      handler = createMcpHandler(()=>createMcpServer({baseUrl:api.origin,token:match[1],allowWrites:writable,documentRoot:'',responseMode:'structured',allowLocalFiles:false,trackToolCall}),{legacy:'stateless',maxRequestBodySize:MAX_BODY_BYTES,maxSubscriptions:0});
+      handler = createMcpHandler(()=>createMcpServer({baseUrl:api.origin,token:match[1],allowWrites:writable,documentRoot:'',responseMode:'structured',allowLocalFiles:false,catalogMode:'complete',trackToolCall}),{legacy:'stateless',maxRequestBodySize:MAX_BODY_BYTES,maxSubscriptions:0});
       const serve = toNodeHandler({fetch:async (...args)=>{
         let payload; try { payload=await args[0].clone().json(); } catch {}
         if(Array.isArray(payload)) return Response.json({jsonrpc:'2.0',id:null,error:{code:-32600,message:'MCP-Batches werden nicht unterstützt.'}},{status:400,headers:{'Cache-Control':'no-store'}});

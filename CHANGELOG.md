@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3-beta.2 – 28.11.2026
+
+Der direkte Remote-MCP liefert den vollständigen Werkzeugkatalog schon beim ersten `tools/list`-Abruf. Damit erhalten auch Clients ohne Katalog-Folgeseiten alle 58 Werkzeuge im erlaubten Schreibmodus beziehungsweise 22 Lesewerkzeuge. Der vollständige Metadatenkatalog ist auf 128 KiB begrenzt; bei Überschreitung meldet edoku einen Fehler statt eines unvollständigen Katalogs. Bereits begonnene Cursor-Abrufe bleiben kompatibel. Der lokale Adapter behält seine kleinen Katalogseiten; Projekt- und Werkzeugantworten bleiben unverändert kompakt.
+
+Software **0.3.3-beta.2**, HTTP-API unverändert **3.15.0**, MCP **3.16.1**. Keine neuen Werkzeuge, Rechte oder Abhängigkeiten, keine Datenmigration. Bestehende Schlüssel, Projektgrenzen und manuelle GUI-Einzelfreigaben bleiben erhalten. Quellprüfung und tatsächliche Online-Aktivierung werden getrennt nachgewiesen.
+
 ## 0.3.3-beta.1 – 27.11.2026
 
 Optionaler direkter Remote-MCP-Zugang unter `/mcp` für HTTPS-VPS: bestehende Bearer-Schlüssel, frische Instanz je Anfrage, Host-/Origin-Prüfung, begrenzte Einzelanfragen und getrennte Benutzerzugriffe. Standardmäßig ausgeschaltet; Aktivierung durch Systemadmin. Nur Lesen als Default, Schreibmodus zusätzlich über `?access=write` sowie bestehende Rechte. GUI ergänzt Remote-Einrichtung, URL und Aktivierungsstatus.

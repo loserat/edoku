@@ -7,6 +7,8 @@ Automatisierte Prüfungen verwenden künstliche Projekte oder getrennte Kopien. 
 
 `npm run test:remote-mcp` prüft mit künstlichen Konten den echten HTTP-Transport: Default aus, HTTPS-/Proxy-/Host-/Origin-Prüfung, reine Bearer-Anmeldung, ungültige und abgelaufene/widerrufene Schlüssel, Rollenwechsel, beide SDK-Protokollwege, 22/58 Werkzeuge, Rechte-/Projektgrenzen, ETags, lokale Dateipfadsperre, Bodylimit und verbotene Batches. Lang laufende und abgebrochene Aufrufe bleiben bis Arbeitsende begrenzt. GUI-Tests prüfen Adminschalter und erhaltene Schlüssel; bestehende API-/Assistententests sichern weiterhin die manuelle Einzelprüfung.
 
+Der Katalogtest prüft ab MCP 3.16.1 bereits den ersten Remote-Abruf auf 58 beziehungsweise 22 eindeutige Werkzeuge ohne Folgeseiten, unveränderte Schemas gegenüber STDIO, die Grenze von 128 KiB, bestehende Cursor und weiterhin kleine lokale Seiten. Zusätzlich im tatsächlichen Codex-Client den vollständigen Online-Katalog prüfen; ein Testhelfer, der Folgeseiten automatisch zusammenführt, reicht dafür nicht.
+
 HTTPS-Terminierung wird im Integrationstest durch einen vertrauten Testproxy nachgebildet. Das ersetzt keine Zertifikats-/Proxy-/Verbindungsprüfung auf dem Ziel-VPS. Browserprüfung der Remote-Konfiguration und tatsächlicher Online-Rollout werden getrennt nachgewiesen.
 
 ## Nachweis zur Versionsanhebung 0.3.1

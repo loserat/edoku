@@ -3,6 +3,7 @@ const {fixture,mcpClient}=require('./helpers/integrationFixture');
 const {createRemoteMcpHandler,MAX_BODY_BYTES}=require('../services/remoteMcpService');
 const {PROTOCOL_VERSION_META_KEY,CLIENT_CAPABILITIES_META_KEY}=require('@modelcontextprotocol/server');
 const {createIntegrationSettingsService}=require('../services/integrationSettingsService');
+const {MCP_VERSION}=require('../services/interfaceVersions');
 const tls={Host:'edoku.test','X-Forwarded-Proto':'https'};
 const init={protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'remote-test',version:'1'}};
 const message=(method,params={},id=1)=>({jsonrpc:'2.0',id,method,params});
@@ -37,7 +38,7 @@ test('Remote-MCP: auslieferungssicher, HTTPS/Bearer, Protokoll, Benutzergrenzen 
    const r=await remote(f,message('initialize',init),{headers:{Origin:'https://edoku.test'}});assert.equal(r.status,200,r.text);assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(r.headers.has('mcp-session-id'),false);
   });
   await t.test('Legacy und modernes MCP initialisieren ohne gemeinsame Sitzung',async()=>{
-   const r=await remote(f,message('initialize',init));assert.equal(r.data.result.serverInfo.version,'3.16.0');assert.ok(r.data.result.capabilities.tools);
+   const r=await remote(f,message('initialize',init));assert.equal(r.data.result.serverInfo.version,MCP_VERSION);assert.ok(r.data.result.capabilities.tools);
    const notification=await remote(f,{jsonrpc:'2.0',method:'notifications/initialized'});assert.equal(notification.status,202);
    const modern=await remote(f,message('server/discover',{_meta:{[PROTOCOL_VERSION_META_KEY]:'2026-07-28',[CLIENT_CAPABILITIES_META_KEY]:{}}}),{headers:{'MCP-Protocol-Version':'2026-07-28','Mcp-Method':'server/discover'}});assert.equal(modern.status,200,modern.text);assert.ok(modern.data.result,modern.text);
    for(const body of ['{','[]',JSON.stringify([message('tools/list')])]){const bad=await remote(f,null,{body});assert.ok(bad.status>=400||bad.data?.error,bad.text);}
@@ -50,6 +51,28 @@ test('Remote-MCP: auslieferungssicher, HTTPS/Bearer, Protokoll, Benutzergrenzen 
    const limited=f.makeToken('alice',{scopes:['projects:read'],projectIds:['same']});assert.equal((await list(f,{route:'/mcp?access=write',token:limited.token})).length,22);
    await settings.save({...(await settings.read()),allowWrites:false});assert.equal((await list(f,{route:'/mcp?access=write'})).length,22);
    await settings.save({...(await settings.read()),allowWrites:true});
+  });
+  await t.test('Direkte Clients erhalten den vollständigen begrenzten Katalog im ersten Abruf',async()=>{
+   const first=await remote(f,message('tools/list'),{route:'/mcp?access=write'});
+   assert.equal(first.status,200,first.text);assert.equal(first.data.result.tools.length,58);
+   assert.equal(first.data.result.nextCursor,undefined);assert.ok(Buffer.byteLength(JSON.stringify(first.data.result))<=128*1024);
+   const names=first.data.result.tools.map(tool=>tool.name);assert.equal(new Set(names).size,58);
+   for(const name of ['edoku_next_action','edoku_identity','edoku_propose_document','edoku_repair_document_references'])assert.ok(names.includes(name),name);
+   assert.ok(!names.some(name=>/approve|freigeben/i.test(name)));
+   const read=await remote(f,message('tools/list'));assert.equal(read.data.result.tools.length,22);assert.equal(read.data.result.nextCursor,undefined);
+   const local=mcpClient(f.base,f.key.token,true);
+   try {
+    await local.initialize();const page=await local.rawRpc('tools/list',{});
+    assert.ok(page.result.nextCursor);assert.ok(Buffer.byteLength(JSON.stringify(page))<8192);
+    const all=(await local.rpc('tools/list',{})).result.tools;
+    assert.deepEqual(first.data.result.tools,all,'Werkzeuge und Schemas bleiben identisch zum lokalen Adapter');
+    const continued=await remote(f,message('tools/list',{cursor:page.result.nextCursor}),{route:'/mcp?access=write'});
+    assert.equal(continued.status,200,continued.text);assert.ok(continued.data.result.tools.length>0);
+    assert.equal(continued.data.result.tools[0].name,all[page.result.tools.length].name);
+    assert.ok(Buffer.byteLength(JSON.stringify(continued.data.result))<8192);
+   } finally {await local.close();}
+   const invalid=await remote(f,message('tools/list',{cursor:'bad'}),{route:'/mcp?access=write'});assert.ok(invalid.data.error);
+   const identity=await call(f,'edoku_identity');assert.equal(value(identity).data.userId,'alice');assert.ok(Buffer.byteLength(identity.text)<8192);
   });
   await t.test('Benutzer, Projektgrenzen und Schlüsselstatus werden je Anfrage neu geprüft',async()=>{
    const bob=f.makeToken('bob');const identities=await Promise.all([call(f,'edoku_identity'),call(f,'edoku_identity',{}, {token:bob.token})]);assert.deepEqual(identities.map(r=>value(r).data.userId),['alice','bob']);

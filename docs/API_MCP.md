@@ -2,7 +2,7 @@
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.15.0**, MCP **3.16.0**: **69 REST-Operationen, 58 MCP-Werkzeuge (22 Lesen / 36 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.15.0**, MCP **3.16.1**: **69 REST-Operationen, 58 MCP-Werkzeuge (22 Lesen / 36 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
 
 ## Einstieg
 
@@ -17,6 +17,8 @@ Die GUI bietet einen Einrichtungsassistenten für Node-/Docker-Start und direkte
 `POST /mcp` verwendet Streamable HTTP mit frischer MCP-Instanz je Anfrage, einschließlich zustandsloser 2025-Kompatibilität. Aktivierung nur durch Systemadmin, standardmäßig aus. HTTPS, feste öffentliche `APP_ORIGIN`, passende Host-/Origin-Header und ein aktiver API-Schlüssel sind Pflicht. Cookies sind kein Zugang. Ohne Parameter nur Lesen; `?access=write` bietet Schreibwerkzeuge zusätzlich an, sofern Server, Kontorolle und Schlüsselrechte passen. Jede Fachoperation prüft Rechte und Projektgrenzen erneut über die interne API. Keine neuen Freigaberechte.
 
 Höchstens 256 KiB pro Anfrage, keine Kompression oder JSON-RPC-Batches. Höchstens acht gleichzeitige Anfragen insgesamt und zwei je Benutzer; abgebrochene Aufrufe belegen ihren Platz bis zum Ende der Werkzeugarbeit. GET/DELETE/OPTIONS liefern 405 (nach Authentifizierung), keine dauerhaften Sitzungen oder Hintergrund-Abonnements. API-Fehler und veraltete Versionen dürfen nicht durch blindes Wiederholen von Schreibaufrufen übergangen werden.
+
+Der erste Remote-Abruf von `tools/list` liefert den vollständigen Metadatenkatalog mit einer festen Grenze von 128 KiB (58 Werkzeuge im erlaubten Schreibmodus, sonst 22). Ein zu großer Katalog scheitert ausdrücklich mit `TOOL_CATALOG_LIMIT`, statt Funktionen still auszulassen. Clients brauchen dafür keine Folgeseiten. Bereits erhaltene gültige Cursor bleiben klein paginiert nutzbar. Der lokale STDIO-Katalog und die kompakten Projekt-/Werkzeugantworten behalten ihre bisherigen Größenlimits.
 
 Hersteller-PDFs weiterhin über Produktseite und verlinkte Original-PDF-Adresse prüfen/vorschlagen. Remote-Aufrufe mit `filePath` werden abgewiesen; der Server gibt keinen lokalen Dateiordner frei. Kein allgemeiner Remote-Dateiupload und kein OAuth. Client muss URL und Bearer-Header unterstützen. [Einrichtung und Proxy](CODEX_DOCKER_MCP.md#remote-mcp-auf-dem-vps).
 

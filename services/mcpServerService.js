@@ -11,8 +11,9 @@ const { input: documentWorkInput, states: documentWorkStates } = require('../src
 const crypto = require("node:crypto");
 const { jobInput, jobUpdate, documentInput, answerInput, replacementsInput, withdrawalInput, prepareDocumentInput, requirementCorrection } = require("../src/api/assistantSchemas");
 
-function createMcpServer({ baseUrl, token, allowWrites = false, documentRoot = "", fetchImpl = fetch, responseMode = "structured", allowLocalFiles = true, trackToolCall = work => work() }) {
+function createMcpServer({ baseUrl, token, allowWrites = false, documentRoot = "", fetchImpl = fetch, responseMode = "structured", allowLocalFiles = true, catalogMode = "paged", trackToolCall = work => work() }) {
   if(!['structured','text'].includes(responseMode)) throw new Error('EDOKU_MCP_RESPONSE_MODE muss structured oder text sein.');
+  if(!['paged','complete'].includes(catalogMode)) throw new Error('MCP-Katalogmodus ungültig.');
   const base = new URL(baseUrl);
   if (base.username || base.password || base.search || base.hash || !["", "/"].includes(base.pathname)) throw new Error("EDOKU_API_URL muss die Serveradresse ohne Zugangsdaten, Pfad oder Parameter sein.");
   if (base.protocol !== "https:" && !(base.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(base.hostname))) throw new Error("Für entfernte edoku-Server ist HTTPS erforderlich.");
@@ -168,6 +169,13 @@ function createMcpServer({ baseUrl, token, allowWrites = false, documentRoot = "
   const catalogVersion=crypto.createHash('sha256').update(JSON.stringify(catalog)).digest('hex').slice(0,16);
   server.server.setRequestHandler('tools/list', request=>{
     const cursor=request.params?.cursor;let offset=0;
+    // Some direct HTTP clients only discover the first page. Catalog metadata is
+    // bounded separately from compact project/tool results; never truncate tools.
+    if(catalogMode==='complete'&&!cursor) {
+      const result={tools:catalog};
+      if(Buffer.byteLength(JSON.stringify(result))>128*1024)throw new Error('TOOL_CATALOG_LIMIT');
+      return result;
+    }
     if(cursor) {if(cursor.length>80)throw new Error('CURSOR_INVALID');const match=/^([a-f0-9]{16}):([0-9]+)$/.exec(cursor);if(!match||match[1]!==catalogVersion)throw new Error('CURSOR_INVALID: Werkzeugkatalog neu lesen.');offset=Number(match[2]);if(offset>=catalog.length)throw new Error('CURSOR_INVALID');}
     const tools=[];
     while(offset+tools.length<catalog.length) {const next=catalog[offset+tools.length];if(Buffer.byteLength(JSON.stringify({tools:[...tools,next]}))>7168)break;tools.push(next);}
