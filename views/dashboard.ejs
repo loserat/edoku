@@ -23,7 +23,7 @@
             <div>
               <p class="eyebrow">Dokumentationsstand</p>
               <h2><%= stats.projekt.projektname %></h2>
-              <p><%= stats.completion.missing %> von <%= stats.completion.total %> Angaben oder Nachweisen sind noch offen.</p>
+              <p><%= stats.completion.data.missing ? stats.completion.data.missing + " Angaben offen" : "Angaben vollständig" %> · <%= stats.completion.documents.missing ? stats.completion.documents.missing + " Unterlagen offen" : "Unterlagen vollständig" %></p>
             </div>
             <strong><%= stats.completion.percent %><span>%</span></strong>
           </div>
@@ -36,8 +36,9 @@
               <div><span><%= label %></span><strong><%= part.done %> / <%= part.total %></strong><progress max="100" value="<%= part.percent %>" aria-label="<%= label %>"></progress></div>
             <% }) %>
           </div>
+          <details class="completion-details"><summary>Details zum Stand</summary>
           <div class="completion-checks">
-            <% stats.completion.checks.forEach((check) => { %>
+            <% stats.completion.checks.filter(check => check.applicable).forEach((check) => { %>
               <div class="<%= check.missing ? "warning" : "success" %>">
                 <span><%= check.label %></span>
                 <strong><% if (check.applicable) { %><%= check.percent %><small>%</small><% } else { %>-<% } %></strong>
@@ -45,6 +46,7 @@
               </div>
             <% }) %>
           </div>
+          </details>
         </section>
         <section class="next-step-panel">
           <div class="next-step-top"><span class="step-symbol"><%- include("partials/icon", { name: "arrow-right" }) %></span><span class="eyebrow">Als Nächstes</span><span class="step-count">Schritt <%= stats.nextStep.nr %> / <%= stats.workflow.length %></span></div>
