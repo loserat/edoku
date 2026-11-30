@@ -12,7 +12,7 @@ test('Benötigte Daten/Originale zählen getrennt; PDF-Erzeugung ist kein inhalt
   const d = data(), coverage = { articles:119, approved:51, pending:0 };
   const p = buildProgress(d,{coverage});
   assert.equal(p.data.percent,100); assert.equal(p.documents.done,51); assert.equal(p.documents.total,119);
-  assert.equal(p.percent,72); assert.equal(p.complete,false);
+  assert.equal(p.percent,71); assert.equal(p.complete,false);
   const stats=buildDashboardStats({...d,progress:p});
   assert.equal(stats.workflow.find(step=>step.nr===7).href,'/assistent');
   assert.notEqual(stats.workflow.find(step=>step.nr===7).status,'fertig');

@@ -100,7 +100,10 @@ function createDocumentationReadinessService(root, { db = connection() } = {}) {
           firestopMissing++;
           add('FIRESTOP_REQUIREMENT_MISSING', `${job.id}:${rule.definition.id}`, `Brandschutz-Pflichtunterlage fehlt: ${rule.definition.title}.`, { jobId: job.id, definition: rule.definition });
         }
-        for (const question of job.questions) if (question.required && !present(question.answer) && !question.obsolete && require('./materialImportService').questionRelevant(data,question)) add("ANSWER_REQUIRED", `${job.id}:${question.id}`, question.prompt, { jobId: job.id, questionId: question.id });
+        for (const original of job.questions) {
+          const question = require('./questionResolutionService').project(data, job, original);
+          if (question?.required) add("ANSWER_REQUIRED", `${job.id}:${question.id}`, question.prompt, { jobId: job.id, questionId: question.id, targets: question.targets || [] });
+        }
         for (const document of job.documents) if (document.state === "pending") pending.push({ jobId: job.id, proposalId: document.id, title: document.title });
         for (const document of job.documents.filter(item => item.state === "approved")) {
           const attachment = data.anhaenge.find(item => item.id === document.attachmentId);

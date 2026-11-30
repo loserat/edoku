@@ -54,6 +54,54 @@ const ORDNER_RUECKEN_FORMATS = {
   breit: { alias: "61x192-r" }
 };
 
+// Gemeinsame Inhaltsflächen für Vorschau und tatsächlichen Druck.
+function binderLabelLayout(width, height, crosswise, withLogo) {
+  const w=crosswise?height:width,h=crosswise?width:height,pad=12,large=w>150;
+  if(crosswise)return {width:w,height:h,angle:90,logo:withLogo?{x:-w/2+pad,y:-h/2+18,width:w-2*pad,height:50}:null,
+    heading:{x:-w/2+pad,y:-h/2+(withLogo?90:35),width:w-2*pad,height:12,size:6.5},
+    title:{x:-w/2+pad,y:-h/2+(withLogo?118:65),width:w-2*pad,height:110,size:large?16:12},
+    details:{x:-w/2+pad,y:-h/2+250,width:w-2*pad,height:120,size:large?9:8},
+    number:{x:-w/2+pad,y:h/2-85,width:w-2*pad,height:35,size:large?13:10},
+    format:{x:-w/2+pad,y:h/2-25,width:w-2*pad,height:12,size:5.5}};
+  const x=-w/2+pad,available=w-2*pad,tall=h>150;
+  return {width:w,height:h,angle:180,logo:withLogo?{x:-40,y:-h/2+(tall?12:6),width:80,height:tall?32:18}:null,
+    heading:{x,y:-h/2+(withLogo?(tall?51:28):12),width:available,height:tall?10:8,size:tall?6.5:5.5},
+    title:{x,y:-h/2+(withLogo?(tall?74:44):30),width:available,height:withLogo?(tall?44:16):(tall?45:24),size:withLogo?(tall?16:11):(tall?18:14)},
+    details:{x,y:-h/2+(withLogo?(tall?125:66):(tall?86:60)),width:available,height:withLogo?(tall?14:10):(tall?35:18),size:tall?9:6.5},
+    number:{x,y:h/2-25,width:available,height:tall?14:11,size:tall?8:7},
+    format:{x,y:h/2-11,width:available,height:8,size:5.5}};
+}
+
+// Die GUI nutzt dieselben Bogenpositionen wie der PDF-Export, ohne sie verändern zu können.
+function getOrdnerRueckenLayouts() {
+  return Object.entries(ORDNER_RUECKEN_FORMATS).filter(([, format]) => format.positions).map(([key, format]) => ({
+    key, label: format.label, rowsPerPage: format.rowsPerPage,
+    pageWidth: 210 * MM_TO_PT, pageHeight: 297 * MM_TO_PT,
+    positions: format.positions.map(position => ({ ...position })),
+    labelLayouts: Object.fromEntries(['laengs','quer'].map(direction=>[direction,Object.fromEntries([true,false].map(logo=>[logo?'mitLogo':'ohneLogo',binderLabelLayout(format.positions[0].width,format.positions[0].height,direction==='quer',logo)]))]))
+  }));
+}
+
+// Ausgelassene Felder gehören nur zum aktuellen Druckauftrag, nicht zu den Vorlagen.
+function getOrdnerRueckenPrintPlan(options = {}) {
+  const formatKey = normalizeOrdnerRueckenFormatKey(options.format);
+  const format = ORDNER_RUECKEN_FORMATS[formatKey];
+  const count = Math.max(1, Math.min(999, Math.trunc(Number(options.ordnerAnzahl) || 1)));
+  let skipped = options.ausgelasseneFelder ?? [];
+  try { if (typeof skipped === 'string') skipped = JSON.parse(skipped); }
+  catch { skipped = null; }
+  if (!Array.isArray(skipped) || skipped.length > 999 || skipped.some(slot => !Number.isInteger(slot) || slot < 0 || slot > 1997)) {
+    const error = new Error('Die Druckfeldauswahl ist ungültig. Bitte die Ordnerrücken-Ansicht neu öffnen.');
+    error.status = 400; throw error;
+  }
+  const excluded = new Set(skipped), placements = [];
+  for (let slot = 0; placements.length < count; slot++) {
+    if (excluded.has(slot)) continue;
+    placements.push({ index: placements.length, sheet: Math.floor(slot / format.rowsPerPage), row: slot % format.rowsPerPage });
+  }
+  return { formatKey, count, placements, sheets: placements.at(-1).sheet + 1 };
+}
+
 // * INFO: Vollversionen koennen das sichtbare edoku/nickgm-Branding zentral deaktivieren.
 function isBrandingEnabled(systemSettings = {}) {
   return !systemSettings.lizenz || systemSettings.lizenz.brandingAktiv !== false;
@@ -820,85 +868,48 @@ function normalizeOrdnerRueckenPrintOptions(options = {}) {
   };
 }
 
-function drawOrdnerRueckenLabel(doc, projekt, index, count, x, y, width, height, formatLabel, options = {}) {
-  const print = normalizeOrdnerRueckenPrintOptions(options);
-  const title = projekt.projektname || "Bestandsdokumentation Elektro";
-  const number = projekt.projektnummer || "";
-  const client = projekt.auftraggeber || "";
-  const property = projekt.liegenschaft || "";
-  const measure = projekt.baumassnahme || "";
-  const label = count > 1 ? `Ordner ${index + 1} / ${count}` : "Dokumentationsordner";
-  const projectDetails = [
-    print.showProjektnummer ? number : "",
-    print.showAuftraggeber ? client : "",
-    print.showLiegenschaft ? property : "",
-    print.showBaumassnahme ? measure : ""
-  ].filter(Boolean);
-  const mainTitle = print.showProjektname ? title : (number || client || property || "Dokumentation");
-  const centerX = x + width / 2;
-  const centerY = y + height / 2;
-  const readableWidth = Math.max(80, width - 54);
-  const titleSize = height > 150 ? 18 : 14;
-  const detailSize = height > 150 ? 9.5 : 7.5;
-  const labelSize = height > 150 ? 7.5 : 6.5;
-
-  doc.save();
-  doc.strokeColor("#cbd5e1").lineWidth(0.7).rect(x, y, width, height).stroke();
-
-  // * INFO: Avery-Bögen liegen quer auf A4. Der Inhalt wird gedreht, damit er im Ordner lesbar sitzt.
-  doc.save();
-  doc.translate(centerX, centerY);
-  doc.rotate(180);
-  doc.fillColor("#111827").font("Helvetica-Bold").fontSize(titleSize).text(mainTitle, -readableWidth / 2, -height / 2 + 11, {
-    width: readableWidth,
-    align: "center",
-    ellipsis: true
-  });
-
-  if (projectDetails.length) {
-    doc.fillColor("#374151").font("Helvetica").fontSize(detailSize).text(projectDetails.join(" | "), -readableWidth / 2, -height / 2 + (height > 150 ? 38 : 31), {
-      width: readableWidth,
-      align: "center",
-      ellipsis: true
-    });
+function drawOrdnerRueckenLabel(doc, projekt, index, count, x, y, width, height, formatLabel, options = {}, rootDir, systemSettings = {}) {
+  const print=normalizeOrdnerRueckenPrintOptions(options);
+  let withLogo=false;
+  if(options.showLogo!==false&&systemSettings.ersteller?.logoPfad) {
+    try {doc.openImage(resolveCreatorLogo(path.join(rootDir,'storage'),systemSettings.ersteller.logoPfad));withLogo=true;}catch { /* Ohne druckbares Firmenlogo den Platz für Text nutzen. */ }
   }
-
-  if (print.showOrdnernummer) {
-    doc.fillColor("#111827").font("Helvetica-Bold").fontSize(labelSize).text(label, -readableWidth / 2, height / 2 - 26, {
-      width: readableWidth,
-      align: "center",
-      ellipsis: true
-    });
-  }
-  if (print.showFormatHint) {
-    doc.fillColor("#6b7280").font("Helvetica").fontSize(5.5).text(formatLabel, -readableWidth / 2, height / 2 - 13, {
-      width: readableWidth,
-      align: "center",
-      ellipsis: true
-    });
-  }
-  doc.restore();
+  const layout=binderLabelLayout(width,height,options.textausrichtung==='quer',withLogo);
+  const details=[print.showProjektnummer?projekt.projektnummer:'',print.showAuftraggeber?projekt.auftraggeber:'',print.showLiegenschaft?projekt.liegenschaft:'',print.showBaumassnahme?projekt.baumassnahme:''].filter(Boolean);
+  const title=print.showProjektname?(projekt.projektname||'Bestandsdokumentation Elektro'):(projekt.projektnummer||projekt.auftraggeber||projekt.liegenschaft||'Dokumentation');
+  const text=(region,value,bold=false,color='#111827')=>{
+    doc.fillColor(color).font(bold?'Helvetica-Bold':'Helvetica').fontSize(region.size).text(value,region.x,region.y,{width:region.width,height:region.height,align:'center',ellipsis:true,lineGap:2});
+  };
+  doc.save();doc.rect(x,y,width,height).clip();
+  doc.translate(x+width/2,y+height/2).rotate(layout.angle);
+  if(layout.logo)writeProjectLogo(doc,projekt,rootDir,systemSettings,{...layout.logo,centerInBox:true});
+  text(layout.heading,'DOKUMENTATION',false,'#64748b');
+  doc.strokeColor('#cbd5e1').lineWidth(0.6).moveTo(layout.heading.x,layout.heading.y+layout.heading.height+5).lineTo(layout.heading.x+layout.heading.width,layout.heading.y+layout.heading.height+5).stroke();
+  text(layout.title,title,true);
+  text(layout.details,details.join(options.textausrichtung==='quer'?'\n\n':' | '),false,'#475569');
+  if(print.showOrdnernummer)text(layout.number,count>1?`Ordner ${index+1} / ${count}`:'Dokumentationsordner',true);
+  if(print.showFormatHint)text(layout.format,formatLabel,false,'#64748b');
   doc.restore();
 }
 
 // * INFO: Generiert separat druckbare Ordnerrücken für Dokumentationsordner.
 async function generateOrdnerruecken(rootDir, projekt, systemSettings = {}, options = {}) {
+  const plan = getOrdnerRueckenPrintPlan(options);
   const paths = await createProjectFolder(rootDir, projekt);
   const generatedDir = path.join(paths.generatedPath, "Ordnerruecken");
   await clearGeneratedPdfs(generatedDir, rootDir);
-  const formatKey = normalizeOrdnerRueckenFormatKey(options.format);
+  const formatKey = plan.formatKey;
   const format = ORDNER_RUECKEN_FORMATS[formatKey] || ORDNER_RUECKEN_FORMATS["61x192-r"];
-  const count = Math.max(1, Math.min(999, Number(options.ordnerAnzahl) || 1));
+  const count = plan.count;
   const filePath = path.join(generatedDir, `Ordnerruecken_Avery_Zweckform_${formatKey.toUpperCase()}_${count}x.pdf`);
 
   await writePdf(filePath, "Ordnerrücken", (doc) => {
     const positions = format.positions || ORDNER_RUECKEN_FORMATS["61x192-r"].positions;
-    const perPage = positions.length;
-
-    for (let index = 0; index < count; index += 1) {
-      if (index > 0 && index % perPage === 0) doc.addPage();
-      const position = positions[index % perPage];
-      drawOrdnerRueckenLabel(doc, projekt, index, count, position.x, position.y, position.width, position.height, format.label, options);
+    let currentSheet = 0;
+    for (const { index, sheet, row } of plan.placements) {
+      while (currentSheet < sheet) { doc.addPage(); currentSheet++; }
+      const position = positions[row];
+      drawOrdnerRueckenLabel(doc, projekt, index, count, position.x, position.y, position.width, position.height, format.label, options, rootDir, systemSettings);
     }
   }, {
     size: "A4",
@@ -1365,6 +1376,8 @@ async function generateBrandschutzPdf(rootDir, projekt, brandschutz, systemSetti
 }
 
 module.exports = {
+  getOrdnerRueckenPrintPlan,
+  getOrdnerRueckenLayouts,
   buildInhaltsverzeichnisEntries,
   generateBrandschutzPdf,
   generateDeckblaetter,

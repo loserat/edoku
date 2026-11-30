@@ -4,6 +4,12 @@ document.addEventListener('DOMContentLoaded', () => {
   let dirty = false;
   function show(content, trigger) {
     opener = trigger; dirty = false;
+    const settings = trigger?.dataset.workDetail === 'assistant-settings';
+    const review = content instanceof HTMLIFrameElement;
+    drawer.classList.toggle('assistant-settings-dialog', settings);
+    drawer.classList.toggle('assistant-review-dialog', review);
+    drawer.setAttribute('aria-label', settings ? 'Einstellungen' : review ? 'Datei einzeln prüfen' : 'Aufgabe bearbeiten');
+    drawer.querySelector('.assistant-drawer-bar strong').textContent = settings ? 'Einstellungen' : review ? 'Datei prüfen' : 'Details';
     const slot = drawer.querySelector('[data-drawer-content]'); slot.replaceChildren(content);
     drawer.showModal(); drawer.querySelector('[data-close-drawer]').focus();
   }
@@ -24,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let refreshSequence=0;
   async function refreshWorkspace() {
     const target=document.querySelector('[data-workspace-content]');if(!target)return;
-    const sequence=++refreshSequence,url=new URL(location.href),search=target.querySelector('[data-work-search]')?.value||'',fileSearch=target.querySelector('[data-file-search]')?.value||'';
+    const sequence=++refreshSequence,url=new URL(location.href),search=target.querySelector('[data-work-search]')?.value||'',fileSearch=target.querySelector('[data-file-search]')?.value||'',listScroll=target.querySelector('.assistant-task-list')?.scrollTop||0;
     url.searchParams.set('fragment','workspace');
     try {
       const response=await fetch(url,{credentials:'same-origin',redirect:'error',headers:{Accept:'application/json'}}),value=await response.json();
@@ -36,6 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const files=target.querySelector('[data-file-search]');if(files){files.value=fileSearch;files.dispatchEvent(new Event('input',{bubbles:true}));}
       if(updates){updates.dataset.updatedAt=value.viewVersion;updates.hidden=true;}
       apply();
+      const list=target.querySelector('.assistant-task-list');if(list)list.scrollTop=listScroll;
     } catch {
       const updates=document.querySelector('[data-assistant-updates]');
       if(updates){updates.hidden=false;updates.querySelector('[data-assistant-update-text]').textContent='Entscheidung gespeichert. Die Übersicht bitte über „Neuen Stand laden“ aktualisieren.';}
@@ -67,7 +74,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const count = rows.filter(row => !row.hidden).length;
     const empty = document.querySelector('[data-work-empty]'); if (empty) empty.hidden = count > 0;
     document.querySelectorAll('nav [data-work-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.workFilter === filter)));
+    document.querySelectorAll('[data-work-filter-select]').forEach(select=>{select.value=filter;});
   }
   document.addEventListener('click',event=>{const button=event.target.closest('[data-work-filter]');if(!button)return;filter=button.dataset.workFilter;const url=new URL(location.href);url.searchParams.set('aufgaben',filter);history.replaceState(null,'',url);apply();});
+  document.addEventListener('change',event=>{if(!event.target.matches('[data-work-filter-select]'))return;filter=event.target.value;const url=new URL(location.href);url.searchParams.set('aufgaben',filter);history.replaceState(null,'',url);apply();});
   document.addEventListener('input',event=>{if(event.target.matches('[data-work-search]'))apply();});apply();
 });

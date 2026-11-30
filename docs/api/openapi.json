@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "edoku Integrations-API",
-    "version": "3.17.0",
+    "version": "3.20.0",
     "description": "Benutzergebundene Projektdaten, belegte Chatantworten, interne Projekttextentwürfe mit Exportstandard intern, versionierte Kapitelentwürfe mit verpflichtender GUI-Einzelfreigabe und dauerhafte PDF-/ZIP-Aufträge. Projektänderungen benötigen If-Match und SQLite; Chatantworten/Ablösungen die zuletzt gelesene Auftragsversion. Anlage und Kapitelvorbereitung benötigen Idempotency-Key. Ein technischer Export ersetzt keine fachliche Freigabe."
   },
   "servers": [
@@ -3660,11 +3660,69 @@
                                 ],
                                 "additionalProperties": false
                               },
+                              "recovery": {
+                                "type": "object",
+                                "properties": {
+                                  "policy": {
+                                    "type": "string",
+                                    "const": "article_evidence_review_v1"
+                                  },
+                                  "fingerprint": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "source_discovery",
+                                      "identity_evidence"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "available",
+                                      "exhausted"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "policy",
+                                  "fingerprint",
+                                  "kind",
+                                  "state"
+                                ],
+                                "additionalProperties": false
+                              },
                               "search": {
                                 "anyOf": [
                                   {
                                     "type": "object",
                                     "properties": {
+                                      "review": {
+                                        "type": "object",
+                                        "properties": {
+                                          "reason": {
+                                            "type": "string"
+                                          },
+                                          "sources": {
+                                            "maxItems": 2,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "recordedAt": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "reason",
+                                          "sources",
+                                          "recordedAt"
+                                        ],
+                                        "additionalProperties": false
+                                      },
                                       "outcome": {
                                         "type": "string"
                                       },
@@ -4482,8 +4540,14 @@
                       "not_found",
                       "needs_identity",
                       "blocked",
-                      "retry"
+                      "retry",
+                      "reviewed"
                     ]
+                  },
+                  "reviewOf": {
+                    "description": "Nur bei reviewed: Fingerprint aus recovery. Belegabgleich ohne neue Quelle abschließen; ursprünglicher Blocker bleibt erhalten.",
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
                   },
                   "blockerCode": {
                     "type": "string",
@@ -4500,7 +4564,8 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "maxLength": 2000
+                      "maxLength": 2000,
+                      "format": "uri"
                     }
                   },
                   "evidence": {
@@ -5234,7 +5299,7 @@
       "get": {
         "operationId": "getNextDocumentationAction",
         "summary": "getNextDocumentationAction",
-        "description": "Erforderliche Rechte: projects:read, devices:read, documents:read, assistant:read. Kompakter Folgeplan mit progress für benötigte Daten und freigegebene Unterlagen (ohne generierte PDFs). execution.stopReason trennt technische/Quellblocker von manueller Dateiprüfung; blockers.next liefert einen gezielten Detailabruf. Aufgabenvertrag 2.6.",
+        "description": "Erforderliche Rechte: projects:read, devices:read, documents:read, assistant:read. Kompakter Folgeplan mit progress für benötigte Daten und freigegebene Unterlagen (ohne generierte PDFs). execution.stopReason trennt technische/Quellblocker von manueller Dateiprüfung; blockers.next liefert einen gezielten Detailabruf. Aufgabenvertrag 2.8 mit einmaligem Belegabgleich über recovery und quellengestütztem Wiederaufnehmen.",
         "security": [
           {
             "bearerAuth": []
@@ -13224,6 +13289,7 @@
                       "Bedienungsanleitungen",
                       "Datenblätter",
                       "Fotos",
+                      "Brandschottungsfotos",
                       "Pläne"
                     ]
                   },
@@ -14862,7 +14928,7 @@
                               "properties": {
                                 "policy": {
                                   "type": "string",
-                                  "const": "documentation_inputs_v1"
+                                  "const": "documentation_inputs_v2"
                                 },
                                 "percent": {
                                   "type": "integer",
@@ -15306,7 +15372,8 @@
                                       "Messprotokolle",
                                       "Bedienungsanleitungen",
                                       "Datenblätter",
-                                      "Fotos"
+                                      "Fotos",
+                                      "Brandschottungsfotos"
                                     ]
                                   },
                                   "device": {
@@ -15791,7 +15858,7 @@
                               "properties": {
                                 "policy": {
                                   "type": "string",
-                                  "const": "documentation_inputs_v1"
+                                  "const": "documentation_inputs_v2"
                                 },
                                 "percent": {
                                   "type": "integer",
@@ -15966,6 +16033,11 @@
                                   "minimum": 0,
                                   "maximum": 9007199254740991
                                 },
+                                "suggestedQuestions": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
                                 "pendingDocuments": {
                                   "type": "integer",
                                   "minimum": 0,
@@ -16000,6 +16072,7 @@
                               "required": [
                                 "issues",
                                 "questions",
+                                "suggestedQuestions",
                                 "pendingDocuments",
                                 "requirements",
                                 "fulfilledRequirements",
@@ -32625,7 +32698,8 @@
                             "Messprotokolle",
                             "Bedienungsanleitungen",
                             "Datenblätter",
-                            "Fotos"
+                            "Fotos",
+                            "Brandschottungsfotos"
                           ]
                         },
                         "device": {
@@ -32954,7 +33028,8 @@
                                   "Messprotokolle",
                                   "Bedienungsanleitungen",
                                   "Datenblätter",
-                                  "Fotos"
+                                  "Fotos",
+                                  "Brandschottungsfotos"
                                 ]
                               },
                               "device": {
@@ -33212,7 +33287,8 @@
                                   "Messprotokolle",
                                   "Bedienungsanleitungen",
                                   "Datenblätter",
-                                  "Fotos"
+                                  "Fotos",
+                                  "Brandschottungsfotos"
                                 ],
                                 "description": "Passende Kategorie nach dem Dokumentinhalt wählen: technische Produktdaten als Datenblätter, Bedienungs-/Montageanleitungen als Bedienungsanleitungen. Wird in der Einzelprüfung vorausgewählt und zur Vorsortierung verwendet; der Benutzer kann sie korrigieren."
                               },
@@ -35097,6 +35173,14 @@
                               "type": "string",
                               "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                             },
+                            "intent": {
+                              "description": "Fehlender Wert oder ausdrückliche Bestätigungsfrage.",
+                              "type": "string",
+                              "enum": [
+                                "missing_information",
+                                "confirmation"
+                              ]
+                            },
                             "prompt": {
                               "type": "string",
                               "minLength": 1,
@@ -35414,7 +35498,8 @@
                             "Messprotokolle",
                             "Bedienungsanleitungen",
                             "Datenblätter",
-                            "Fotos"
+                            "Fotos",
+                            "Brandschottungsfotos"
                           ]
                         },
                         "device": {
@@ -37094,7 +37179,7 @@
       "post": {
         "operationId": "recordUserAnswers",
         "summary": "recordUserAnswers",
-        "description": "Erforderliche Rechte: assistant:write.",
+        "description": "Erforderliche Rechte: assistant:write. Ohne Prefer vollständiger Auftrag; mit return=next-action kompakter bestätigter Speicherbeleg und optionale continuation.",
         "security": [
           {
             "bearerAuth": []
@@ -37282,219 +37367,163 @@
                       "const": true
                     },
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                        },
-                        "projectId": {
-                          "type": "string",
-                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                        },
-                        "instruction": {
-                          "type": "string"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": [
-                            "queued",
-                            "working",
-                            "needs_info",
-                            "review",
-                            "closed"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "questions": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                              },
-                              "prompt": {
-                                "type": "string"
-                              },
-                              "required": {
-                                "type": "boolean"
-                              },
-                              "answer": {
-                                "type": "string"
-                              },
-                              "answeredAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              }
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                             },
-                            "required": [
-                              "id",
-                              "prompt",
-                              "required",
-                              "answer",
-                              "answeredAt"
-                            ],
-                            "additionalProperties": {
-                              "$ref": "#/$defs/__schema0"
-                            }
-                          }
-                        },
-                        "createdAt": {
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "type": "string"
-                        },
-                        "version": {
-                          "type": "string",
-                          "pattern": "^[a-f0-9]{64}$"
-                        },
-                        "requirements": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                              },
-                              "title": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 200
-                              },
-                              "category": {
-                                "type": "string",
-                                "enum": [
-                                  "Anlagenbeschreibungen",
-                                  "Betriebsanweisungen",
-                                  "Nachweise",
-                                  "Allgemein",
-                                  "Brandschutz",
-                                  "Stromlaufpläne",
-                                  "Schaltpläne",
-                                  "Installationspläne",
-                                  "Schemata",
-                                  "Messprotokolle",
-                                  "Bedienungsanleitungen",
-                                  "Datenblätter",
-                                  "Fotos"
-                                ]
-                              },
-                              "device": {
+                            "projectId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                            },
+                            "instruction": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "working",
+                                "needs_info",
+                                "review",
+                                "closed"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "questions": {
+                              "type": "array",
+                              "items": {
                                 "type": "object",
                                 "properties": {
-                                  "listId": {
+                                  "id": {
                                     "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 100
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                                   },
-                                  "position": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
+                                  "prompt": {
+                                    "type": "string"
                                   },
-                                  "manufacturer": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
+                                  "required": {
+                                    "type": "boolean"
                                   },
-                                  "model": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
+                                  "answer": {
+                                    "type": "string"
                                   },
-                                  "revision": {
-                                    "default": "",
-                                    "type": "string",
-                                    "maxLength": 100
-                                  },
-                                  "variant": {
-                                    "type": "string",
-                                    "maxLength": 2000
+                                  "answeredAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
                                   }
                                 },
                                 "required": [
-                                  "listId",
-                                  "position",
-                                  "manufacturer",
-                                  "model",
-                                  "revision"
+                                  "id",
+                                  "prompt",
+                                  "required",
+                                  "answer",
+                                  "answeredAt"
                                 ],
-                                "additionalProperties": false
-                              },
-                              "devices": {
-                                "minItems": 1,
-                                "maxItems": 100,
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "listId": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 100
-                                    },
-                                    "position": {
-                                      "type": "integer",
-                                      "exclusiveMinimum": 0,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "manufacturer": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200
-                                    },
-                                    "model": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200
-                                    },
-                                    "revision": {
-                                      "default": "",
-                                      "type": "string",
-                                      "maxLength": 100
-                                    },
-                                    "variant": {
-                                      "type": "string",
-                                      "maxLength": 2000
-                                    }
-                                  },
-                                  "required": [
-                                    "listId",
-                                    "position",
-                                    "manufacturer",
-                                    "model",
-                                    "revision"
-                                  ],
-                                  "additionalProperties": false
+                                "additionalProperties": {
+                                  "$ref": "#/$defs/__schema0"
                                 }
-                              },
-                              "dependsOn": {
-                                "description": "Zusätzliche Voraussetzungen als konkrete Faktenziele. Keine Dateifreigabe oder Erfüllung.",
-                                "maxItems": 20,
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "subject": {
+                              }
+                            },
+                            "createdAt": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "requirements": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                  },
+                                  "title": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "category": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Anlagenbeschreibungen",
+                                      "Betriebsanweisungen",
+                                      "Nachweise",
+                                      "Allgemein",
+                                      "Brandschutz",
+                                      "Stromlaufpläne",
+                                      "Schaltpläne",
+                                      "Installationspläne",
+                                      "Schemata",
+                                      "Messprotokolle",
+                                      "Bedienungsanleitungen",
+                                      "Datenblätter",
+                                      "Fotos",
+                                      "Brandschottungsfotos"
+                                    ]
+                                  },
+                                  "device": {
+                                    "type": "object",
+                                    "properties": {
+                                      "listId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100
+                                      },
+                                      "position": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "manufacturer": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "model": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "revision": {
+                                        "default": "",
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      "variant": {
+                                        "type": "string",
+                                        "maxLength": 2000
+                                      }
+                                    },
+                                    "required": [
+                                      "listId",
+                                      "position",
+                                      "manufacturer",
+                                      "model",
+                                      "revision"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "devices": {
+                                    "minItems": 1,
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
                                       "type": "object",
                                       "properties": {
-                                        "kind": {
-                                          "type": "string",
-                                          "enum": [
-                                            "project",
-                                            "device",
-                                            "requirement",
-                                            "firestop"
-                                          ]
-                                        },
                                         "listId": {
                                           "type": "string",
                                           "minLength": 1,
@@ -37505,446 +37534,559 @@
                                           "exclusiveMinimum": 0,
                                           "maximum": 9007199254740991
                                         },
-                                        "requirementId": {
+                                        "manufacturer": {
                                           "type": "string",
-                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                          "minLength": 1,
+                                          "maxLength": 200
                                         },
-                                        "entryId": {
+                                        "model": {
                                           "type": "string",
-                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "revision": {
+                                          "default": "",
+                                          "type": "string",
+                                          "maxLength": 100
+                                        },
+                                        "variant": {
+                                          "type": "string",
+                                          "maxLength": 2000
                                         }
                                       },
                                       "required": [
-                                        "kind"
+                                        "listId",
+                                        "position",
+                                        "manufacturer",
+                                        "model",
+                                        "revision"
                                       ],
                                       "additionalProperties": false
-                                    },
-                                    "key": {
-                                      "type": "string",
-                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                                     }
                                   },
-                                  "required": [
-                                    "subject",
-                                    "key"
-                                  ],
-                                  "additionalProperties": false
-                                }
-                              },
-                              "firestop": {
-                                "description": "Brandschutzpflichten berechnet edoku automatisch; vorhandene Rollen und Systemkennungen erhalten.",
-                                "type": "object",
-                                "properties": {
-                                  "role": {
-                                    "type": "string",
-                                    "enum": [
-                                      "declaration",
-                                      "manual",
-                                      "system_evidence"
-                                    ]
-                                  },
-                                  "systemKey": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 100
-                                  }
-                                },
-                                "required": [
-                                  "role",
-                                  "systemKey"
-                                ],
-                                "additionalProperties": false
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "title",
-                              "category"
-                            ],
-                            "additionalProperties": false
-                          }
-                        },
-                        "documents": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "fireProtectionDocument": {
-                                "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": [
-                                      "penetration_seal",
-                                      "installation_duct",
-                                      "circuit_integrity",
-                                      "unknown"
-                                    ]
-                                  },
-                                  "stage": {
-                                    "type": "string",
-                                    "enum": [
-                                      "template",
-                                      "incomplete_draft",
-                                      "prepared"
-                                    ]
-                                  },
-                                  "installationBasis": {
-                                    "default": "unknown",
-                                    "type": "string",
-                                    "enum": [
-                                      "confirmed",
-                                      "test_assumption",
-                                      "unknown"
-                                    ]
-                                  },
-                                  "templateSourceUrl": {
-                                    "type": "string",
-                                    "maxLength": 2000,
-                                    "format": "uri"
-                                  },
-                                  "templateSha256": {
-                                    "type": "string",
-                                    "pattern": "^[a-f0-9]{64}$"
-                                  }
-                                },
-                                "required": [
-                                  "kind",
-                                  "stage",
-                                  "installationBasis"
-                                ],
-                                "additionalProperties": false
-                              },
-                              "manufacturerPageUrl": {
-                                "description": "Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.",
-                                "type": "string",
-                                "maxLength": 2000,
-                                "format": "uri"
-                              },
-                              "title": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 200
-                              },
-                              "category": {
-                                "type": "string",
-                                "enum": [
-                                  "Anlagenbeschreibungen",
-                                  "Betriebsanweisungen",
-                                  "Nachweise",
-                                  "Allgemein",
-                                  "Brandschutz",
-                                  "Stromlaufpläne",
-                                  "Schaltpläne",
-                                  "Installationspläne",
-                                  "Schemata",
-                                  "Messprotokolle",
-                                  "Bedienungsanleitungen",
-                                  "Datenblätter",
-                                  "Fotos"
-                                ],
-                                "description": "Passende Kategorie nach dem Dokumentinhalt wählen: technische Produktdaten als Datenblätter, Bedienungs-/Montageanleitungen als Bedienungsanleitungen. Wird in der Einzelprüfung vorausgewählt und zur Vorsortierung verwendet; der Benutzer kann sie korrigieren."
-                              },
-                              "sourceUrl": {
-                                "type": "string",
-                                "maxLength": 2000
-                              },
-                              "sourceLabel": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 300
-                              },
-                              "reason": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 2000
-                              },
-                              "documentRevision": {
-                                "default": "",
-                                "type": "string",
-                                "maxLength": 100
-                              },
-                              "stockwerk": {
-                                "default": "",
-                                "type": "string",
-                                "maxLength": 100
-                              },
-                              "anlage": {
-                                "default": "",
-                                "type": "string",
-                                "maxLength": 200
-                              },
-                              "requirementIds": {
-                                "default": [],
-                                "maxItems": 100,
-                                "type": "array",
-                                "items": {
-                                  "type": "string",
-                                  "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                }
-                              },
-                              "supersedes": {
-                                "default": [],
-                                "description": "Nur veraltete, noch nicht freigegebene Vorschläge desselben Auftrags. Originale und Entscheidungen bleiben erhalten; die neue Datei benötigt eigene GUI-Freigabe.",
-                                "maxItems": 20,
-                                "type": "array",
-                                "items": {
-                                  "type": "string",
-                                  "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                }
-                              },
-                              "expectedJobVersion": {
-                                "type": "string",
-                                "pattern": "^[a-f0-9]{64}$"
-                              },
-                              "projectDocument": {
-                                "type": "object",
-                                "properties": {
-                                  "documentId": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 100
-                                  },
-                                  "sections": {
-                                    "minItems": 1,
+                                  "dependsOn": {
+                                    "description": "Zusätzliche Voraussetzungen als konkrete Faktenziele. Keine Dateifreigabe oder Erfüllung.",
                                     "maxItems": 20,
                                     "type": "array",
                                     "items": {
                                       "type": "object",
                                       "properties": {
-                                        "heading": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 200
+                                        "subject": {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project",
+                                                "device",
+                                                "requirement",
+                                                "firestop"
+                                              ]
+                                            },
+                                            "listId": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 100
+                                            },
+                                            "position": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "requirementId": {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                            },
+                                            "entryId": {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                            }
+                                          },
+                                          "required": [
+                                            "kind"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "text": {
+                                        "key": {
                                           "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 6000
+                                          "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                                         }
                                       },
                                       "required": [
-                                        "heading",
-                                        "text"
+                                        "subject",
+                                        "key"
                                       ],
                                       "additionalProperties": false
                                     }
                                   },
-                                  "scope": {
-                                    "default": "internal",
-                                    "description": "internal (Standard) speichert nur intern und exportiert nicht. documentation übernimmt ausdrücklich in die Kundendokumentation.",
+                                  "firestop": {
+                                    "description": "Brandschutzpflichten berechnet edoku automatisch; vorhandene Rollen und Systemkennungen erhalten.",
+                                    "type": "object",
+                                    "properties": {
+                                      "role": {
+                                        "type": "string",
+                                        "enum": [
+                                          "declaration",
+                                          "manual",
+                                          "system_evidence"
+                                        ]
+                                      },
+                                      "systemKey": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100
+                                      }
+                                    },
+                                    "required": [
+                                      "role",
+                                      "systemKey"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "category"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "fireProtectionDocument": {
+                                    "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "penetration_seal",
+                                          "installation_duct",
+                                          "circuit_integrity",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "stage": {
+                                        "type": "string",
+                                        "enum": [
+                                          "template",
+                                          "incomplete_draft",
+                                          "prepared"
+                                        ]
+                                      },
+                                      "installationBasis": {
+                                        "default": "unknown",
+                                        "type": "string",
+                                        "enum": [
+                                          "confirmed",
+                                          "test_assumption",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "templateSourceUrl": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "format": "uri"
+                                      },
+                                      "templateSha256": {
+                                        "type": "string",
+                                        "pattern": "^[a-f0-9]{64}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "stage",
+                                      "installationBasis"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "manufacturerPageUrl": {
+                                    "description": "Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.",
+                                    "type": "string",
+                                    "maxLength": 2000,
+                                    "format": "uri"
+                                  },
+                                  "title": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "category": {
                                     "type": "string",
                                     "enum": [
-                                      "internal",
-                                      "documentation"
+                                      "Anlagenbeschreibungen",
+                                      "Betriebsanweisungen",
+                                      "Nachweise",
+                                      "Allgemein",
+                                      "Brandschutz",
+                                      "Stromlaufpläne",
+                                      "Schaltpläne",
+                                      "Installationspläne",
+                                      "Schemata",
+                                      "Messprotokolle",
+                                      "Bedienungsanleitungen",
+                                      "Datenblätter",
+                                      "Fotos",
+                                      "Brandschottungsfotos"
+                                    ],
+                                    "description": "Passende Kategorie nach dem Dokumentinhalt wählen: technische Produktdaten als Datenblätter, Bedienungs-/Montageanleitungen als Bedienungsanleitungen. Wird in der Einzelprüfung vorausgewählt und zur Vorsortierung verwendet; der Benutzer kann sie korrigieren."
+                                  },
+                                  "sourceUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "sourceLabel": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  },
+                                  "reason": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 2000
+                                  },
+                                  "documentRevision": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 100
+                                  },
+                                  "stockwerk": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 100
+                                  },
+                                  "anlage": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "requirementIds": {
+                                    "default": [],
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                    }
+                                  },
+                                  "supersedes": {
+                                    "default": [],
+                                    "description": "Nur veraltete, noch nicht freigegebene Vorschläge desselben Auftrags. Originale und Entscheidungen bleiben erhalten; die neue Datei benötigt eigene GUI-Freigabe.",
+                                    "maxItems": 20,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                    }
+                                  },
+                                  "expectedJobVersion": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "projectDocument": {
+                                    "type": "object",
+                                    "properties": {
+                                      "documentId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100
+                                      },
+                                      "sections": {
+                                        "minItems": 1,
+                                        "maxItems": 20,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "heading": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 200
+                                            },
+                                            "text": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 6000
+                                            }
+                                          },
+                                          "required": [
+                                            "heading",
+                                            "text"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "scope": {
+                                        "default": "internal",
+                                        "description": "internal (Standard) speichert nur intern und exportiert nicht. documentation übernimmt ausdrücklich in die Kundendokumentation.",
+                                        "type": "string",
+                                        "enum": [
+                                          "internal",
+                                          "documentation"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "sections",
+                                      "scope"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "deviceReferences": {
+                                    "default": [],
+                                    "description": "Konkrete Gerätepositionen aus den gelesenen Projektlisten, einschließlich Brandschutzmaterial (keine erfundenen einzelnen Schotts). listId, Position, Hersteller und Modell müssen zum Bestand passen. Nicht eindeutig zuordenbare Geräte zuerst als Rückfrage klären. Gerätebezüge aus requirementIds werden ergänzt.",
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "listId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 100
+                                        },
+                                        "position": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "manufacturer": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "model": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "revision": {
+                                          "default": "",
+                                          "type": "string",
+                                          "maxLength": 100
+                                        },
+                                        "variant": {
+                                          "type": "string",
+                                          "maxLength": 2000
+                                        }
+                                      },
+                                      "required": [
+                                        "listId",
+                                        "position",
+                                        "manufacturer",
+                                        "model",
+                                        "revision"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "productVerification": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "$ref": "#/$defs/__schema1"
+                                    }
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                  },
+                                  "jobId": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                  },
+                                  "supersededBy": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                  },
+                                  "rejectionReason": {
+                                    "type": "string",
+                                    "maxLength": 1000
+                                  },
+                                  "withdrawal": {
+                                    "type": "object",
+                                    "properties": {
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "evidence": {
+                                        "type": "object",
+                                        "properties": {
+                                          "sourceLabel": {
+                                            "type": "string"
+                                          },
+                                          "sourceQuote": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "sourceLabel",
+                                          "sourceQuote"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "recordedAt": {
+                                        "type": "string"
+                                      },
+                                      "recordedBy": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "reason",
+                                      "evidence",
+                                      "recordedAt",
+                                      "recordedBy"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "filename": {
+                                    "type": "string"
+                                  },
+                                  "mimeType": {
+                                    "type": "string",
+                                    "enum": [
+                                      "application/pdf",
+                                      "image/png",
+                                      "image/jpeg",
+                                      "image/webp"
+                                    ]
+                                  },
+                                  "bytes": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending",
+                                      "approved",
+                                      "rejected",
+                                      "superseded",
+                                      "withdrawn"
+                                    ]
+                                  },
+                                  "createdAt": {
+                                    "type": "string"
+                                  },
+                                  "decidedAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "attachmentId": {
+                                    "type": [
+                                      "string",
+                                      "null"
                                     ]
                                   }
                                 },
                                 "required": [
-                                  "sections",
-                                  "scope"
-                                ],
-                                "additionalProperties": false
-                              },
-                              "deviceReferences": {
-                                "default": [],
-                                "description": "Konkrete Gerätepositionen aus den gelesenen Projektlisten, einschließlich Brandschutzmaterial (keine erfundenen einzelnen Schotts). listId, Position, Hersteller und Modell müssen zum Bestand passen. Nicht eindeutig zuordenbare Geräte zuerst als Rückfrage klären. Gerätebezüge aus requirementIds werden ergänzt.",
-                                "maxItems": 100,
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "listId": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 100
-                                    },
-                                    "position": {
-                                      "type": "integer",
-                                      "exclusiveMinimum": 0,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "manufacturer": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200
-                                    },
-                                    "model": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200
-                                    },
-                                    "revision": {
-                                      "default": "",
-                                      "type": "string",
-                                      "maxLength": 100
-                                    },
-                                    "variant": {
-                                      "type": "string",
-                                      "maxLength": 2000
-                                    }
-                                  },
-                                  "required": [
-                                    "listId",
-                                    "position",
-                                    "manufacturer",
-                                    "model",
-                                    "revision"
-                                  ],
-                                  "additionalProperties": false
-                                }
-                              },
-                              "productVerification": {
-                                "type": "object",
-                                "propertyNames": {
-                                  "type": "string"
-                                },
-                                "additionalProperties": {
-                                  "$ref": "#/$defs/__schema1"
-                                }
-                              },
-                              "id": {
-                                "type": "string",
-                                "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                              },
-                              "jobId": {
-                                "type": "string",
-                                "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                              },
-                              "supersededBy": {
-                                "type": "string",
-                                "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                              },
-                              "rejectionReason": {
-                                "type": "string",
-                                "maxLength": 1000
-                              },
-                              "withdrawal": {
-                                "type": "object",
-                                "properties": {
-                                  "reason": {
-                                    "type": "string"
-                                  },
-                                  "evidence": {
-                                    "type": "object",
-                                    "properties": {
-                                      "sourceLabel": {
-                                        "type": "string"
-                                      },
-                                      "sourceQuote": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "sourceLabel",
-                                      "sourceQuote"
-                                    ],
-                                    "additionalProperties": false
-                                  },
-                                  "recordedAt": {
-                                    "type": "string"
-                                  },
-                                  "recordedBy": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                  }
-                                },
-                                "required": [
+                                  "title",
+                                  "category",
+                                  "sourceLabel",
                                   "reason",
-                                  "evidence",
-                                  "recordedAt",
-                                  "recordedBy"
+                                  "documentRevision",
+                                  "stockwerk",
+                                  "anlage",
+                                  "requirementIds",
+                                  "supersedes",
+                                  "deviceReferences",
+                                  "id",
+                                  "jobId",
+                                  "filename",
+                                  "mimeType",
+                                  "bytes",
+                                  "sha256",
+                                  "state",
+                                  "createdAt",
+                                  "decidedAt",
+                                  "attachmentId"
                                 ],
                                 "additionalProperties": false
-                              },
-                              "filename": {
-                                "type": "string"
-                              },
-                              "mimeType": {
-                                "type": "string",
-                                "enum": [
-                                  "application/pdf",
-                                  "image/png",
-                                  "image/jpeg",
-                                  "image/webp"
-                                ]
-                              },
-                              "bytes": {
-                                "type": "integer",
-                                "exclusiveMinimum": 0,
-                                "maximum": 9007199254740991
-                              },
-                              "sha256": {
-                                "type": "string",
-                                "pattern": "^[a-f0-9]{64}$"
-                              },
-                              "state": {
-                                "type": "string",
-                                "enum": [
-                                  "pending",
-                                  "approved",
-                                  "rejected",
-                                  "superseded",
-                                  "withdrawn"
-                                ]
-                              },
-                              "createdAt": {
-                                "type": "string"
-                              },
-                              "decidedAt": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "attachmentId": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
                               }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "projectId",
+                            "instruction",
+                            "status",
+                            "message",
+                            "questions",
+                            "createdAt",
+                            "updatedAt",
+                            "version",
+                            "requirements",
+                            "documents"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                             },
-                            "required": [
-                              "title",
-                              "category",
-                              "sourceLabel",
-                              "reason",
-                              "documentRevision",
-                              "stockwerk",
-                              "anlage",
-                              "requirementIds",
-                              "supersedes",
-                              "deviceReferences",
-                              "id",
-                              "jobId",
-                              "filename",
-                              "mimeType",
-                              "bytes",
-                              "sha256",
-                              "state",
-                              "createdAt",
-                              "decidedAt",
-                              "attachmentId"
-                            ],
-                            "additionalProperties": false
-                          }
+                            "projectId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "working",
+                                "needs_info",
+                                "review",
+                                "closed"
+                              ]
+                            },
+                            "recordedAnswers": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "obsoleteQuestions": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "fileApproval": {
+                              "type": "string",
+                              "const": "manual_gui_per_file"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "projectId",
+                            "version",
+                            "status",
+                            "recordedAnswers",
+                            "obsoleteQuestions",
+                            "fileApproval"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "id",
-                        "projectId",
-                        "instruction",
-                        "status",
-                        "message",
-                        "questions",
-                        "createdAt",
-                        "updatedAt",
-                        "version",
-                        "requirements",
-                        "documents"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "requestId": {
                       "type": "string",
@@ -38771,6 +38913,20 @@
                       "sourceQuote"
                     ],
                     "additionalProperties": false
+                  },
+                  "manufacturerCorrection": {
+                    "description": "Herstellername bei unverändertem Typ und stabiler Position: benötigt die explizit bejahte zielgebundene Bestätigungsfrage mit unverändertem Chatbeleg. Keine Freigaben umdeuten.",
+                    "type": "object",
+                    "properties": {
+                      "questionId": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                      }
+                    },
+                    "required": [
+                      "questionId"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -38847,7 +39003,8 @@
                             "Messprotokolle",
                             "Bedienungsanleitungen",
                             "Datenblätter",
-                            "Fotos"
+                            "Fotos",
+                            "Brandschottungsfotos"
                           ]
                         },
                         "device": {
@@ -39736,6 +39893,14 @@
                         "type": "string",
                         "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                       },
+                      "intent": {
+                        "description": "Fehlender Wert oder ausdrückliche Bestätigungsfrage.",
+                        "type": "string",
+                        "enum": [
+                          "missing_information",
+                          "confirmation"
+                        ]
+                      },
                       "prompt": {
                         "type": "string",
                         "minLength": 1,
@@ -40031,6 +40196,14 @@
                         "id": {
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                        },
+                        "intent": {
+                          "description": "Fehlender Wert oder ausdrückliche Bestätigungsfrage.",
+                          "type": "string",
+                          "enum": [
+                            "missing_information",
+                            "confirmation"
+                          ]
                         },
                         "prompt": {
                           "type": "string",
@@ -41246,7 +41419,8 @@
                                   "Messprotokolle",
                                   "Bedienungsanleitungen",
                                   "Datenblätter",
-                                  "Fotos"
+                                  "Fotos",
+                                  "Brandschottungsfotos"
                                 ]
                               },
                               "device": {
@@ -41504,7 +41678,8 @@
                                   "Messprotokolle",
                                   "Bedienungsanleitungen",
                                   "Datenblätter",
-                                  "Fotos"
+                                  "Fotos",
+                                  "Brandschottungsfotos"
                                 ],
                                 "description": "Passende Kategorie nach dem Dokumentinhalt wählen: technische Produktdaten als Datenblätter, Bedienungs-/Montageanleitungen als Bedienungsanleitungen. Wird in der Einzelprüfung vorausgewählt und zur Vorsortierung verwendet; der Benutzer kann sie korrigieren."
                               },
@@ -43628,7 +43803,8 @@
                             "Messprotokolle",
                             "Bedienungsanleitungen",
                             "Datenblätter",
-                            "Fotos"
+                            "Fotos",
+                            "Brandschottungsfotos"
                           ],
                           "description": "Passende Kategorie nach dem Dokumentinhalt wählen: technische Produktdaten als Datenblätter, Bedienungs-/Montageanleitungen als Bedienungsanleitungen. Wird in der Einzelprüfung vorausgewählt und zur Vorsortierung verwendet; der Benutzer kann sie korrigieren."
                         },
@@ -44698,7 +44874,8 @@
                           "Messprotokolle",
                           "Bedienungsanleitungen",
                           "Datenblätter",
-                          "Fotos"
+                          "Fotos",
+                          "Brandschottungsfotos"
                         ],
                         "description": "Passende Kategorie nach dem Dokumentinhalt wählen: technische Produktdaten als Datenblätter, Bedienungs-/Montageanleitungen als Bedienungsanleitungen. Wird in der Einzelprüfung vorausgewählt und zur Vorsortierung verwendet; der Benutzer kann sie korrigieren."
                       },
@@ -45777,7 +45954,8 @@
                             "Messprotokolle",
                             "Bedienungsanleitungen",
                             "Datenblätter",
-                            "Fotos"
+                            "Fotos",
+                            "Brandschottungsfotos"
                           ],
                           "description": "Passende Kategorie nach dem Dokumentinhalt wählen: technische Produktdaten als Datenblätter, Bedienungs-/Montageanleitungen als Bedienungsanleitungen. Wird in der Einzelprüfung vorausgewählt und zur Vorsortierung verwendet; der Benutzer kann sie korrigieren."
                         },
@@ -46803,7 +46981,8 @@
                             "Messprotokolle",
                             "Bedienungsanleitungen",
                             "Datenblätter",
-                            "Fotos"
+                            "Fotos",
+                            "Brandschottungsfotos"
                           ],
                           "description": "Passende Kategorie nach dem Dokumentinhalt wählen: technische Produktdaten als Datenblätter, Bedienungs-/Montageanleitungen als Bedienungsanleitungen. Wird in der Einzelprüfung vorausgewählt und zur Vorsortierung verwendet; der Benutzer kann sie korrigieren."
                         },
@@ -47088,7 +47267,7 @@
                                             "properties": {
                                               "policy": {
                                                 "type": "string",
-                                                "const": "documentation_inputs_v1"
+                                                "const": "documentation_inputs_v2"
                                               },
                                               "percent": {
                                                 "type": "integer",
@@ -47532,7 +47711,8 @@
                                                     "Messprotokolle",
                                                     "Bedienungsanleitungen",
                                                     "Datenblätter",
-                                                    "Fotos"
+                                                    "Fotos",
+                                                    "Brandschottungsfotos"
                                                   ]
                                                 },
                                                 "device": {
@@ -48949,7 +49129,7 @@
                                       "properties": {
                                         "policy": {
                                           "type": "string",
-                                          "const": "documentation_inputs_v1"
+                                          "const": "documentation_inputs_v2"
                                         },
                                         "percent": {
                                           "type": "integer",
@@ -49393,7 +49573,8 @@
                                               "Messprotokolle",
                                               "Bedienungsanleitungen",
                                               "Datenblätter",
-                                              "Fotos"
+                                              "Fotos",
+                                              "Brandschottungsfotos"
                                             ]
                                           },
                                           "device": {
@@ -50754,7 +50935,7 @@
                                       "properties": {
                                         "policy": {
                                           "type": "string",
-                                          "const": "documentation_inputs_v1"
+                                          "const": "documentation_inputs_v2"
                                         },
                                         "percent": {
                                           "type": "integer",
@@ -51198,7 +51379,8 @@
                                               "Messprotokolle",
                                               "Bedienungsanleitungen",
                                               "Datenblätter",
-                                              "Fotos"
+                                              "Fotos",
+                                              "Brandschottungsfotos"
                                             ]
                                           },
                                           "device": {
@@ -52584,7 +52766,7 @@
                                       "properties": {
                                         "policy": {
                                           "type": "string",
-                                          "const": "documentation_inputs_v1"
+                                          "const": "documentation_inputs_v2"
                                         },
                                         "percent": {
                                           "type": "integer",
@@ -53028,7 +53210,8 @@
                                               "Messprotokolle",
                                               "Bedienungsanleitungen",
                                               "Datenblätter",
-                                              "Fotos"
+                                              "Fotos",
+                                              "Brandschottungsfotos"
                                             ]
                                           },
                                           "device": {
@@ -54414,7 +54597,7 @@
                                       "properties": {
                                         "policy": {
                                           "type": "string",
-                                          "const": "documentation_inputs_v1"
+                                          "const": "documentation_inputs_v2"
                                         },
                                         "percent": {
                                           "type": "integer",
@@ -54858,7 +55041,8 @@
                                               "Messprotokolle",
                                               "Bedienungsanleitungen",
                                               "Datenblätter",
-                                              "Fotos"
+                                              "Fotos",
+                                              "Brandschottungsfotos"
                                             ]
                                           },
                                           "device": {

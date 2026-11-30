@@ -114,7 +114,7 @@ function createDatasheetCoverageService(root) {
         const uncoveredReferences = remaining.filter(ref => !pendingRefs.has(referenceKey(ref)));
         const record = records.findLast(value => value.articleId === group.id);
         const reopened = record && require('./productDocumentVerificationService').retryAfterPolicyChange(record,group);
-        const search = record ? { outcome: reopened ? 'retry' : record.outcome, ...(reopened&&require('./productDocumentVerificationService').retrySourceAfterPolicyChange(record,group)?{retryKind:'manufacturer_links'}:{}), reason: record.reason, sources: record.sources, recordedAt: record.recordedAt,...(record.blockerCode?{blockerCode:record.blockerCode}:{}) } : null;
+        const search = record ? { outcome: reopened ? 'retry' : record.outcome, ...(reopened&&require('./productDocumentVerificationService').retrySourceAfterPolicyChange(record,group)?{retryKind:'manufacturer_links'}:{}), reason: record.reason, sources: record.sources, recordedAt: record.recordedAt,...(record.review ? {review:{reason:record.review.reason,sources:record.review.sources.slice(0,2),recordedAt:record.review.recordedAt}} : {}),...(record.blockerCode?{blockerCode:record.blockerCode}:{}) } : null;
         const status = !normalize(group.manufacturer) || !normalize(group.model) ? 'needs_identity'
           : !remaining.length ? 'approved'
           : !uncoveredReferences.length ? 'pending'
@@ -125,7 +125,12 @@ function createDatasheetCoverageService(root) {
           : search?.outcome === 'not_found' ? 'not_found'
           : rejected.size ? 'rejected' : 'research';
         const blocker=require('./workflowBlockerService').classify(search);
-        items.push({ ...(blocker&&['blocked','not_found'].includes(status)?{blocker}:{}), id: group.id, manufacturer: group.manufacturer, model: group.model, variant: group.variant, description: group.description, status,
+        const recovery = require('./articleRecoveryService').project({id:group.id,status}, record, blocker, records);
+        if (recovery?.state === 'exhausted' && !search.review) {
+          const review = records.findLast(row => row.articleId === group.id && row.review?.fingerprint === recovery.fingerprint)?.review;
+          if (review) search.review = {reason:review.reason,sources:review.sources.slice(0,2),recordedAt:review.recordedAt};
+        }
+        items.push({ ...(recovery ? {recovery} : {}), ...(blocker&&['blocked','not_found'].includes(status)?{blocker}:{}), id: group.id, manufacturer: group.manufacturer, model: group.model, variant: group.variant, description: group.description, status,
           references: group.references, uncoveredReferences, linkedPositions: linked.length, proposedPositions: remaining.length - uncoveredReferences.length,
           documents: [...documents.values()], reusable: reusable.map(doc => publicDoc(doc)), rejected: [...rejected.values()], ...(withdrawn.size ? { withdrawn: [...withdrawn.values()] } : {}), search });
       }
@@ -141,19 +146,39 @@ function createDatasheetCoverageService(root) {
     const value = parse(searchInput, input);
     return createIntegrationService(root).mutate(auth, projectId, etag, async files => {
       const current = await inspect(auth.user.id, projectId);
-      if (!current.items.some(item => item.id === value.articleId)) throw fault('Artikel hat sich geändert oder gehört nicht mehr zum aktiven Bestand.', 409, 'ARTICLE_CHANGED');
+      const article = current.items.find(item => item.id === value.articleId);
+      if (!article) throw fault('Artikel hat sich geändert oder gehört nicht mehr zum aktiven Bestand.', 409, 'ARTICLE_CHANGED');
       const project = await readJson(files.projekt, {});
       if (project.datenblattRecherche && !Array.isArray(project.datenblattRecherche)) throw fault('Recherchehistorie ist ungültig.', 409, 'INVALID_RESEARCH_HISTORY');
       const records = [...(project.datenblattRecherche || [])];
       const last = records.findLast(item => item.articleId === value.articleId);
-      if (!last || last.inputHash !== hash(value) || (value.outcome==='blocked'&&last.verificationPolicy!==require('./productDocumentVerificationService').POLICY)) {
+      const knownReview = last?.review || (article.recovery && records.findLast(row => row.articleId === value.articleId && row.review?.fingerprint === article.recovery.fingerprint)?.review);
+      const newSource = last && value.sources.some(url => ![...(last.sources || []), ...(knownReview?.sources || [])].includes(url));
+      const samePolicy = !last?.verificationPolicy || last.verificationPolicy === require('./productDocumentVerificationService').POLICY;
+      if (value.outcome === 'reviewed') {
+        if (!last || !article.recovery || article.recovery.fingerprint !== value.reviewOf) throw fault('Belegabgleich gehört nicht zum aktuellen Artikelbefund.', 409, 'RESEARCH_REVIEW_CHANGED');
+        const changed = article.recovery.state !== 'exhausted';
+        if (changed) {
+          if (records.length >= 1000) throw fault('Recherchehistorie ist voll.', 409, 'RESEARCH_LIMIT');
+          records.push({ ...last, inputHash: hash(value), review: { fingerprint:value.reviewOf, reason:value.reason, sources:value.sources, evidence:value.evidence, recordedAt:new Date().toISOString(), recordedBy:auth.user.id } });
+          project.datenblattRecherche = records;
+          await writeJson(files.projekt, project);
+        }
+        return {articleId:value.articleId,outcome:'reviewed',changed};
+      }
+      if (article.recovery?.state === 'exhausted' && samePolicy && !newSource) {
+        if (value.outcome === 'retry') throw fault('Abgeschlossener Belegabgleich benötigt eine neue Quelle oder korrigierte Prüfrichtlinie.', 409, 'NEW_RESEARCH_EVIDENCE_REQUIRED');
+        if (value.outcome === last.outcome && value.blockerCode === last.blockerCode) return {articleId:value.articleId,outcome:value.outcome,changed:false};
+      }
+      const changed = !last || last.inputHash !== hash(value) || (value.outcome==='blocked'&&last.verificationPolicy!==require('./productDocumentVerificationService').POLICY);
+      if (changed) {
         if (records.length >= 1000) throw fault('Recherchehistorie ist voll.', 409, 'RESEARCH_LIMIT');
         records.push({ ...value, ...(value.outcome==='blocked'?{verificationPolicy:require('./productDocumentVerificationService').POLICY}:{}), inputHash: hash(value), recordedAt: new Date().toISOString(), recordedBy: auth.user.id });
         project.datenblattRecherche = records;
         await writeJson(files.projekt, project);
       }
-      return { articleId: value.articleId, outcome: value.outcome };
-    });
+      return { articleId: value.articleId, outcome: value.outcome, changed };
+    }, {skipUnchanged:true});
   }
   return { inspect, recordSearch };
 }

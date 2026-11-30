@@ -1,5 +1,66 @@
 # Changelog
 
+## 0.3.3-beta.12 – 30.11.2026
+
+- Firmenlogo und sämtliche Texte auf Ordneretiketten in beiden Druckrichtungen immer mittig ausrichten; Logo auch längs mittig über den Text setzen. Zentrierung im tatsächlichen PDF prüfen.
+
+- Ordnerrücken mit ruhigem Firmenlayout, optionalem Erstellerlogo und gespeicherter Textausrichtung längs oder quer zum Rücken. Vorschau und Druck verwenden dieselben Inhaltsflächen; leere Etiketten, fortlaufende Ordnernummern und alte PDF-Ausgaben bleiben erhalten.
+
+## 0.3.3-beta.11 – 30.11.2026
+
+- Ordnerrücken-Felder direkt im A4-Layout einzeln abwählen, damit bereits verbrauchte Etiketten leer bleiben. Ordner fortlaufend auf die übrigen Felder und Folgebögen verteilen; Druckfeldauswahl nur für den aktuellen Auftrag verwenden. Eingaben vor Speicherung und PDF-Austausch prüfen.
+
+## 0.3.3-beta.10 – 30.11.2026
+
+- Ordnerrücken im Export mit A4-Layoutvorschau, kompakter Einstellungsseite, direkter Anzahl-/Bogenberechnung, Bogenwechsel und Rückkehr zu gespeicherten Werten. Bestehende Avery-Druckpositionen und PDF-Ausgabe erhalten; Vorschau und tatsächliche Druckdatei klar trennen.
+- Einstellungsdialog im Doku-Assistenten kompakt und mittig anzeigen; Inhalt bei geringer Fensterhöhe separat scrollen und Schließen erreichbar halten.
+- Dateiprüfung als zentriertes Fenster mit großer Vorschau und den Bereichen Datei, Zuordnung und Details. Klappmenüs durch klare Begründungsschritte für Ablehnen/Zurückziehen ersetzen; Einzelfreigabe und direkte Folgedatei erhalten.
+
+## 0.3.3-beta.9 – 30.11.2026
+
+- Doku-Assistent mit einer flachen Aufgabenliste mit eigenem Scrollbereich, kompakter Filterauswahl und direkter Aktion je Zeile. Doppelte Datei-Empfehlung und zusätzliche Gruppenleisten entfallen; Fortschritt platzsparend darstellen.
+- Einstellungen und Aufgabenbearbeitung in eigenen Dialogen ohne verschachtelte Aufklappbereiche. Hinweise zur selben Unterlage zusammen anzeigen und gespeicherte Zurückstellungen in der Darstellung berücksichtigen; Projektdaten und fachliche Aufgabensteuerung unverändert erhalten.
+
+- Manuelle Freigabe bereits geprüfter Originale auch bei erneut generierten Hersteller-PDFs ermöglichen: exakt gesichtete Datei mit unveränderten Zielen erneut prüfen, nicht durch einen neuen Download ersetzen. Sichtungs-/Prüfsummen-/Versionsschutz erhalten; Prüfung bei Einreichung in der GUI klar benennen.
+
+- Eindeutige Artikelnummern im eigenen OBO-Produktkopf und zeilengebundene Original-Links in Artikeltabellen erkennen; Nachbarartikel und fremde Downloads bleiben gesperrt.
+- Deutsche Modellcode-/Bestellnummernfelder, Gira-Bestellzeilen und eindeutige Eltropa-Produktüberschriften im Original-PDF prüfen; Modellcodes einschließlich ihrer Suffixe exakt abgleichen.
+- Verifizierte Quellen für SRB, Notifier, Xtralis und Esser ergänzen; veröffentlichte Xtralis-Datei-Endpunkte erkennen. Eine registrierte Quelle ersetzt keine Artikel-/Variantenprüfung.
+- Alte passende technische Prüfbefunde einmal erneut bearbeitbar machen; aktuelle Fehlschläge, echte Konflikte und HTTP-Sperren nicht pauschal wiederholen. Unlesbare PDFs und unspezifische Prüffehler als technische Blocker statt fehlender Benutzerangaben behandeln.
+- HTTP-Fehler bei vorhandenem Status mit kompakter Diagnose ausgeben. API 3.20.0 / MCP 3.21.0, Produktprüfung V13, Herstellerlinks V3; 58 Werkzeuge / 69 REST-Operationen. Keine Datenmigration oder automatische Dateifreigabe.
+
+## 0.3.3-beta.8 – 30.11.2026
+
+- Nicht ausführbare Validierungen als konkrete Blocker führen, unabhängige Aufgaben fortsetzen und bestätigte Herstellerkorrekturen versioniert und belegt ermöglichen.
+- Hersteller-Zubehörabschnitte mit exaktem Artikelabschnitt, PDF-Link und Dateinamen binden; PDF-Artikel und Variante weiterhin prüfen, neue Dateien ausschließlich manuell einzeln freigeben.
+- Fortschritt nach eindeutigen fachlichen Zielen berechnen; Sammel-/Einzelfragen nicht zusätzlich zur Materiallücke zählen und doppelte Rundung vermeiden.
+- API 3.19.0 / MCP 3.20.0, Aufgabenvertrag 2.9, Produktprüfung V12; weiterhin 58 Werkzeuge und 69 REST-Operationen, keine Datenmigration.
+
+- Kompakter Bearbeitungsdialog für Anhänge mit breitem Titel, eingeklappten Dateidetails und festem Speichern-Bereich.
+- Normale Fotos und Brandschottungsfotos in getrennten Listen verwalten; Fotoart im Dialog wählen, Schottzuordnung nur für Schottfotos anzeigen.
+- Verknüpfte Schottfotos vor versehentlichem Umordnen schützen und bestehende Fotoverweise bei GUI-/API-/MCP-Metadatenänderungen erhalten. Keine automatische Bestandsmigration oder Dateifreigabe.
+
+## 0.3.3-beta.7 – 29.11.2026
+
+- Anhänge in einem eigenen, an die verfügbare Fensterhöhe angepassten Bereich scrollen; Spaltenüberschriften bleiben sichtbar.
+- Scrollposition und Fokus nach dem Bearbeiten erhalten; Dateidialoge werden außerhalb des Scrollbereichs geöffnet. Upload bleibt seinem Formular zugeordnet.
+- API 3.18.0 / MCP 3.19.0 und manuelle Dateieinzelfreigabe unverändert; keine Datenmigration.
+
+## 0.3.3-beta.6 – 29.11.2026
+
+- Anhänge als kompakte Dateiliste mit Verwendung, Größe und direkten Vorschau-, Download- und Bearbeitungsaktionen statt Kachelraster.
+- Mobile Listenansicht sowie lange Dateinamen und fehlende Originale übersichtlich darstellen; versteckte Bildvorschauen verzögert laden.
+- Bestehende Formulare, Daten, Dateientscheidungen und manuelle Einzelprüfung erhalten. HTTP-API 3.18.0 / MCP 3.19.0 unverändert; keine Migration oder neue Berechtigung.
+
+## 0.3.3-beta.5 – 28.11.2026
+
+- Zentrale Aufgabensteuerung gleicht ältere Sammelfragen mit späteren zielgleichen Einzelantworten ab. Bereits erledigte Teilziele werden nicht erneut gefragt; ausdrückliche Bestätigungen und ungeklärte Konflikte bleiben erhalten.
+- Einmaliger, versionierter Quellen-/Artikelabgleich für offene Fälle: vorhandene Belege zuerst nutzen, neue Herstellerquellen gezielt suchen und erfolglosen Abgleich über `reviewed` abschließen. Keine unveränderte PDF-Wiederholung; ursprüngliche Befunde und Historie bleiben erhalten.
+- Nach erschöpftem Abgleich erfordert die Wiederaufnahme neue Quellen oder eine korrigierte Prüfrichtlinie. Unabhängige Arbeit und vorhandene Originale behalten Vorrang vor Rückfragen und manueller Dateiprüfung.
+- Antworten und Überholungen liefern über MCP einen kompakten bestätigten Speicherbeleg statt des gesamten Auftrags. Folgeantworten behalten die nötigen Arbeitsanweisungen. Werkzeugkatalog und Antwortgrößen bleiben begrenzt.
+
+Software **0.3.3-beta.5**, HTTP-API **3.18.0**, MCP **3.19.0**, Aufgabenvertrag **2.8**. Weiterhin **69 REST-Operationen / 58 MCP-Werkzeuge**, keine neue Abhängigkeit, Migration oder Berechtigung. Produktprüfung V11 und manuelle GUI-Einzelfreigabe bleiben verbindlich. Quellstand, Tests, Aktivierung und Veröffentlichung separat nachweisen.
+
 ## 0.3.3-beta.4 – 28.11.2026
 
 - Hersteller-Linkprüfung erkennt veröffentlichte Fränkische-Datenblätter auch mit `/index.php/`. Hager-Downloadkennzeichnungen bleiben bei der begrenzten HTML-Aufbereitung erhalten; Produktinfoblätter werden vor allgemeinen Anlagen einsortiert.

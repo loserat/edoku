@@ -185,7 +185,17 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     const [lists, areas, projectData] = await Promise.all([readJson(files.geraetelisten, []), readJson(files.leistungsbereiche, {}), readJson(files.projekt, {})]);
     const targets = resolveDeviceReferences(lists, data.devices, data.category, 'application/pdf');
     const same = (a,b) => String(a || '').trim().toLocaleLowerCase('de') === String(b || '').trim().toLocaleLowerCase('de');
-    if (targets.some(({list,position,reference}) => !areas.aktiv?.includes(list.leistungsbereich) || isTypeReference(position) || /\b(?:Beispieldatensatz|Testposition|Musterposition)\b/i.test(position.beschreibung || '') || !originalDevices.some(original => same(original.manufacturer, reference.manufacturer) && same(original.model, reference.model)))) throw fault('Die Korrektur benötigt reale aktive Geräte desselben bestätigten Artikels; Typreferenzen sind keine Geräteinstanzen.', 409, 'INVALID_REQUIREMENT_DEVICE');
+    const changedIdentity=targets.some(({reference})=>!originalDevices.some(original=>same(original.manufacturer,reference.manufacturer)&&same(original.model,reference.model)));
+    if(changedIdentity) {
+      const identity=require('./requirementIdentityService');
+      const candidate=identity.manufacturerCandidate({geraetelisten:lists,leistungsbereiche:areas},previous);
+      if(!candidate)throw fault('Die Korrektur benötigt reale aktive Geräte desselben bestätigten Artikels; Typreferenzen sind keine Geräteinstanzen.',409,'INVALID_REQUIREMENT_DEVICE');
+      if(targets.length!==1 || !candidate || !data.manufacturerCorrection || !same(candidate.manufacturer,targets[0].reference.manufacturer)
+        || !identity.confirmation(current,previous,targets[0].reference,data.manufacturerCorrection.questionId,data.evidence)
+        || current.documents.some(document=>document.state==='approved'&&document.requirementIds.includes(requirementId)))
+        throw fault('Herstellerkorrektur benötigt eine eindeutig bejahte artikelbezogene Benutzerbestätigung; freigegebene Bezüge bleiben geschützt.',409,'REQUIREMENT_IDENTITY_CONFIRMATION_REQUIRED');
+    }
+    if (targets.some(({list,position}) => !areas.aktiv?.includes(list.leistungsbereich) || isTypeReference(position) || /\b(?:Beispieldatensatz|Testposition|Musterposition)\b/i.test(position.beschreibung || ''))) throw fault('Die Korrektur benötigt reale aktive Geräte desselben bestätigten Artikels; Typreferenzen sind keine Geräteinstanzen.', 409, 'INVALID_REQUIREMENT_DEVICE');
     const { device, devices, ...rest } = previous;
     const corrected = { ...rest, category: data.category, devices: data.devices };
     if (JSON.stringify(previous) === JSON.stringify(corrected)) return corrected;
@@ -193,7 +203,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     const history = [...(projectData.assistantRequirementCorrections || [])];
     if (history.length >= 200) throw fault('Die Korrekturhistorie ist voll.', 409, 'REQUIREMENT_HISTORY_LIMIT');
     const stamp = now();
-    history.push({ jobId, requirementId, previous, corrected, evidence: data.evidence, previousJobVersion: data.version, recordedAt: stamp, recordedBy: userId });
+    history.push({ jobId, requirementId, previous, corrected, evidence: data.evidence, ...(changedIdentity?{manufacturerCorrection:data.manufacturerCorrection}:{}), previousJobVersion: data.version, recordedAt: stamp, recordedBy: userId });
     await writeJson(files.projekt, { ...projectData, assistantRequirementCorrections: history });
     store.onProjectDataCommit(() => {
       assertVersion(userId, jobId, data.version);
@@ -374,10 +384,15 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     store.assertProjectRevision(root, userId, parent.project_id, revision);
     const { bytes } = await content(userId, jobId, proposalId);
     const savedMetadata=JSON.parse(row.metadata);
+    let reviewProductVerification;
     require('./fireProtectionPolicy').assertDocumentBinding(savedMetadata, fault);
     if((savedMetadata.productVerificationPolicy||savedMetadata.productVerification)&&verificationService.technical(values.category)){
-      const checked=await verificationService.check(userId,parent.project_id,jobId,{...savedMetadata,...values},bytes);
+      const input={...savedMetadata,...values};
+      const checked=verificationService.checkStoredOriginal
+        ?await verificationService.checkStoredOriginal(userId,parent.project_id,jobId,input,bytes,savedMetadata.productVerification)
+        :await verificationService.check(userId,parent.project_id,jobId,input,bytes);
       if(checked.report.state!=='matched')throw verificationService.blocked(checked.report);
+      reviewProductVerification=compactVerification(checked.report);
     }
     await checkStorage(userId, bytes.length);
     const files = dataFilesForProject(root, userId, parent.project_id);
@@ -426,7 +441,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
           ...(preparedContent ? { matrixDocumentId: preparedContent.documentId } : {}),
           relativePath: path.relative(root, target).split(path.sep).join("/"), mimeType: row.mime_type,
           size: row.bytes, kapitel: defaults.kapitel || "", sortierung: defaults.sortierung ?? null, export: true, uploadedAt: now(),
-          assistantProvenance: { jobId, proposalId, sha256: row.sha256, ...JSON.parse(row.metadata), approvedBy: userId, approvedAt: now() } });
+          assistantProvenance: { jobId, proposalId, sha256: row.sha256, ...JSON.parse(row.metadata), ...(reviewProductVerification?{reviewProductVerification}:{}), approvedBy: userId, approvedAt: now() } });
         await writeJson(files.anhaenge, attachments);
       }
       await upsertProjectFromData(root, userId, parent.project_id);

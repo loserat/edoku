@@ -2,6 +2,18 @@
 
 Stand: 06.11.2026. Warnlogik ergänzt am 03.11.2026.
 
+## Fotoarten unter Anhänge
+
+- **Fotos:** allgemeine Projekt- und Anlagenbilder ohne Schottzuordnung.
+- **Brandschottungsfotos:** Bilder von Abschottungen, die als Foto 1 oder Foto 2 einem Schott zugeordnet werden können.
+- **Brandschutz:** Zulassungen, Anleitungen und weitere Unterlagen; keine neue allgemeine Bildsammlung.
+
+Beim Import entscheidet der gewählte Bereich über die Fotoart. Beide Fotobereiche akzeptieren neue Bilddateien, keine PDFs. Im Bearbeitungsdialog lässt sich die Fotoart eines noch nicht verknüpften Bildes wechseln; nur bei Brandschottungsfotos erscheinen die Schottfelder. Ein verknüpftes Bild bleibt gegen versehentliches Umordnen zu normalen Fotos geschützt.
+
+Bereits verknüpfte Bilder sowie ältere Bilder in der Kategorie Brandschutz werden unter Brandschottungsfotos angezeigt. Das ist eine lesende Einordnung: keine automatische Datenmigration, Umbenennung oder Dateifreigabe. Nicht verknüpfte ältere Bilder in Fotos bleiben normale Fotos; ihre tatsächliche Verwendung lässt sich ausdrücklich ändern.
+
+Die Bilddokumentation im Brandschutz-PDF verwendet weiterhin die konkreten Fotoverweise am Schott. Die Fotoart allein erzeugt keine Zuordnung oder PDF-Seite. Normale Fotos erhalten durch diese Trennung keinen neuen automatischen PDF-Export. Vorhandene Dateien, Freigaben und frühere Ausgaben bleiben erhalten.
+
 Die Anwendung prüft Dateiverweise aktiver Brandschottungen. Ein nicht leerer Fotoverweis muss auf eine vorhandene, zugreifbare Datei im erlaubten Projektbereich zeigen. Leere optionale Fotofelder erzeugen keine Dateiwarnung; inaktive Schottungen werden nicht berücksichtigt. Der Hinweis zählt betroffene Fotofelder: Zwei Verweise auf dieselbe fehlende Datei erscheinen als zwei betroffene Fotoverweise.
 
 ## Sichtbare Hinweise

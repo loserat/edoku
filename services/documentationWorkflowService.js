@@ -29,7 +29,7 @@ const stages = [
   ['review', 'Dateien einzeln prüfen', 'Der Benutzer hat jede aktuelle Datei gesichtet und einzeln freigegeben oder abgelehnt.'],
   ['export', 'Ausgabe prüfen', 'Ein aktueller vollständiger technischer PDF-/ZIP-Export liegt vor. Fachliche Abnahme bleibt gesondert.']
 ];
-const targetKey = target => JSON.stringify(target);
+const targetKey = require('./questionResolutionService').key;
 const pendingQuestion = question => !question.obsolete && !present(question.answer);
 function positionFor(data, target) {
   const lists = data.geraetelisten.filter(list => list.id === target.listId && list.aktiv !== false && data.leistungsbereiche.aktiv.includes(list.leistungsbereich));
@@ -176,6 +176,7 @@ function createDocumentationWorkflowService(root) {
       let knowledgeSummary = null;
       const work = job ? documentWork.current(data, job).filter(record => record.state !== 'resume' && (record.target.kind !== 'requirement' || !status.requirements.some(r => r.jobId === job.id && r.id === record.target.requirementId && r.fulfilled))) : [];
       const held = task => task.code !== 'REVIEW_FILE' && work.some(record => {
+        if (['CORRECT_REQUIREMENT_MANUFACTURER','CONFIRM_REQUIREMENT_MANUFACTURER'].includes(task.code)) return false;
         if (record.target.kind === 'requirement') return task.target?.kind === 'requirement' && task.target.requirementId === record.target.requirementId;
         if (task.questionId === record.target.questionId) return true;
         const question = job.questions.find(q => q.id === record.target.questionId);
@@ -186,16 +187,17 @@ function createDocumentationWorkflowService(root) {
         if (!seen.has(id)) { seen.add(id); (owner === 'agent' ? agent : user).push({ id, owner, stage, code, title, target, ...extra }); }
       };
       const material = require('./materialImportService').tasks(data);
+      material.summary.intake = {when:'new_list_in_current_request',tool:'edoku_record_material_import',operation:'begin',requiredInputs:['importId','expectedRows','evidence'],instructions:'Eine neu bereitgestellte Materialliste vor weiterer Bestandsarbeit vollständig erfassen und abgleichen. legacy_inventory bedeutet nur vorhandene Geräte, nicht bereits importierte Quelle. Vorhandene Quelle gezielt vergleichen; identische Liste nicht doppelt erfassen. Ohne neue Liste vorhandenen Bestand weiterverwenden.'};
       if(job?.status!=='closed')for(const [owner,list] of [['agent',material.agent],['user',material.user]])for(const task of list){
         const {code,title,target,...extra}=task;
-        const question=job?.questions.find(q=>!q.obsolete&&q.targets?.some(t=>targetKey(t)===targetKey(target)));
+        const question=job?.questions.findLast(q=>!q.obsolete&&q.targets?.some(t=>targetKey(t)===targetKey(target)));
         if(question?.answer&&owner==='user')add('agent','materials','APPLY_MATERIAL_ANSWER',title,target,{...extra,answer:question.answer,questionId:question.id,userDecision:{jobId:job.id,jobVersion:job.version,questionId:question.id},tool:'edoku_record_material_import',instructions:'Gespeicherte Antwort gezielt anwenden: nicht verwendet → not_used, ausdrücklich vom Dokumentationsumfang ausgenommen → out_of_scope, ausdrücklich nur Materialnachweis → material_only. resolve benötigt den gelieferten userDecision, unveränderten Originalbeleg der Frage und einen Zeilengrund. Keine automatische Deutung von unbekannt/Nachreichung: diese bleiben mit belegtem Wartezustand offen. Bestehende aktive Geräte nicht umgehen; keine Gerätewerte ungeprüft kopieren.'});
         else if(!question||owner==='agent')add(owner,'materials',code,title,target,extra);
       }
-      const questions = job?.questions.filter(question => !question.obsolete&&require('./materialImportService').questionRelevant(data,question)) || [];
-      for (const question of questions.filter(pendingQuestion)) add('user', question.stage || 'project', 'ANSWER_IN_CHAT', question.prompt, null, { questionId: question.id, channel: 'agent_chat', context: question.context || 'Offene Projektangabe', required: question.required, targets: question.targets || [], tool: 'edoku_record_user_answers' });
+      const questions = job?.questions.filter(question => !question.obsolete && (present(question.answer) || require('./questionResolutionService').project(data,job,question))).map(question => present(question.answer) ? question : require('./questionResolutionService').project(data,job,question)) || [];
+      for (const question of questions.filter(pendingQuestion)) add('user', question.stage || 'project', 'ANSWER_IN_CHAT', question.prompt, null, { questionId: question.id, intent: question.intent || 'confirmation', channel: 'agent_chat', context: question.context || 'Offene Projektangabe', required: question.required, targets: question.targets || [], tool: 'edoku_record_user_answers' });
       const missingTarget = (target, issue, stage, title, research = false, extra = {}) => {
-        const question = questions.find(item => item.targets?.some(value => targetKey(value) === targetKey(target)));
+        const question = questions.findLast(item => item.targets?.some(value => targetKey(value) === targetKey(target)));
         if (question && pendingQuestion(question)) return;
         if (question && present(question.answer)) {
           add('agent', stage, 'APPLY_USER_ANSWER', title, target, { questionId: question.id, answer: question.answer, evidence: question.evidence || null, tool: target.kind === 'device' ? 'edoku_patch_device_position' : target.kind === 'project' ? 'edoku_patch_project' : 'edoku_propose_document', instructions: 'Antwort fachlich dem Ziel zuordnen und speichern; keine ganze Chatantwort ungeprüft als Feldwert kopieren. Reicht die Antwort nicht, gezielt im Chat nachfragen.', ...extra });
@@ -217,6 +219,10 @@ function createDocumentationWorkflowService(root) {
           const retryDocument = article.search?.outcome === 'retry';
           const details = { ...(retryDocument ? { priorSources: (article.search.sources || []).filter(url => url.length <= 800).slice(0,2), reuseOriginal: true } : {}), article: { manufacturer: article.manufacturer, model: article.model, variant: article.variant }, devices: article.uncoveredReferences,
             ...(protection.kind !== 'unknown' ? { fireProtection: { ...protection, guideTool: 'edoku_fire_protection_guide' } } : {}) };
+          if (article.recovery?.state === 'available') add('agent','evidence',article.recovery.kind === 'identity_evidence' ? 'CHECK_ARTICLE_EVIDENCE' : 'DISCOVER_ALTERNATIVE_SOURCE',`Belege gezielt abgleichen: ${article.manufacturer} ${article.model}`,target,{
+            article:details.article, recovery:article.recovery, tool:'edoku_datasheet_coverage',
+            instructions:'Aktuellen Einzelbefund und vorhandene Material-/Antwortbelege prüfen. Neue offizielle Produktquelle gezielt suchen, Artikel und Variante unverändert lassen. Maximal zwei unterschiedliche Quellenwege; keine unveränderte PDF-Prüfung wiederholen. Neue Quelle regulär prüfen/vorschlagen. Ohne neue Evidenz edoku_record_datasheet_search mit outcome=reviewed, reviewOf=recovery.fingerprint, konkretem Grund, geprüften sources und tatsächlichem Beleg speichern. Danach andere Aufgaben weiterbearbeiten; nur echte Restmehrdeutigkeit gebündelt fragen.'
+          });
           if (article.status === 'research' && article.search?.retryKind === 'manufacturer_links') {
             const manufacturerPageUrl = article.search.sources.find(url => require('./manufacturerSourcePolicy').trustedPage(article.manufacturer,url) && !new URL(url).pathname.toLowerCase().endsWith('.pdf'));
             const device = article.uncoveredReferences[0];
@@ -257,6 +263,7 @@ function createDocumentationWorkflowService(root) {
           } else if (issue.code === 'REQUIRED_DOCUMENT_MISSING') {
             const requirement = job?.requirements.find(item => item.id === issue.requirementId);
             if (!requirement || job.documents.some(document => document.state === 'pending' && document.requirementIds.includes(requirement.id))) continue;
+            if(status.issues.some(row=>row.code==='DEVICE_REFERENCE_CHANGED'&&row.jobId===job.id&&row.requirementId===requirement.id))continue;
             const target = { kind: 'requirement', requirementId: requirement.id };
             const rejected = job.documents.filter(document => document.state === 'rejected' && document.requirementIds.includes(requirement.id)).map(document => ({ id: document.id, sha256: document.sha256, title: document.title }));
             const firestopRule = firestopRules.find(rule => rule.requirementId === requirement.id);
@@ -278,7 +285,30 @@ function createDocumentationWorkflowService(root) {
             if(options?.repairs.length)add('agent','evidence','REPAIR_DEVICE_REFERENCES',issue.message,null,{attachmentId:attachment.id,tool:'edoku_repair_document_references',instructions:'Vorschau prüfen, danach nur mit unverändertem Token und ETag anwenden. Original und Freigabe erhalten.'});
             else blockers.push({code:options?.blocked[0]?.code || 'APPROVED_REFERENCE_UNRESOLVED',kind:'reference',owner:'user_or_maintainer',resumeWhen:'Eindeutigen tatsächlichen Gerätebezug belegen; keine andere Position raten.',attachmentId:attachment?.id || null});
           }
-          else add('agent', 'evidence', 'RESOLVE_VALIDATION', issue.message, null, { issue, instructions: 'Passenden vorhandenen edoku-Bereich lesen; nicht unterstützte Änderungen und Widersprüche im Chat erklären und klären.' });
+          else if(issue.code==='DEVICE_REFERENCE_CHANGED'&&job) {
+            const requirement=status.requirements.find(row=>row.jobId===job.id&&row.id===issue.requirementId);
+            const identity=require('./requirementIdentityService'), candidate=requirement&&identity.manufacturerCandidate(data,requirement);
+            const protectedFiles=job.documents.some(document=>['approved','pending'].includes(document.state)&&document.requirementIds.includes(issue.requirementId));
+            const confirmed=candidate&&!protectedFiles&&identity.confirmation(job,requirement,candidate);
+            const target={kind:'requirement',requirementId:issue.requirementId};
+            if(confirmed) add('agent','evidence','CORRECT_REQUIREMENT_MANUFACTURER','Bestätigten Herstellerbezug korrigieren',target,{
+              tool:'edoku_correct_requirement_devices',call:{tool:'edoku_correct_requirement_devices',arguments:{projectId,jobId:job.id,requirementId:issue.requirementId,
+                etag:`"${store.projectDataRevision(root,userId,projectId)}"`,input:{version:job.version,category:requirement.category,devices:[candidate],evidence:{sourceLabel:confirmed.evidence.sourceLabel,sourceQuote:confirmed.evidence.sourceQuote},manufacturerCorrection:{questionId:confirmed.id}}}}});
+            else {
+              blockers.push({code:'REQUIREMENT_DEVICE_REFERENCE_CHANGED',kind:'reference',owner:candidate&&!protectedFiles?'user':'maintainer',resumeWhen:'Herstellerbezug am selben Gerät ausdrücklich bestätigen oder widersprüchliche/veröffentlichte Bezüge fachlich klären.',contextRead:{tool:'edoku_documentation_status',arguments:{projectId,jobId:job.id,section:'requirements',entryId:issue.requirementId,limit:1}},repeatWithoutNewEvidence:false});
+              if(candidate&&!protectedFiles&&!job.questions.some(q=>!q.obsolete&&q.targets?.some(t=>t.kind==='requirement'&&t.requirementId===requirement.id))) {
+                const old=(requirement.devices||[requirement.device])[0];
+                add('user','evidence','CONFIRM_REQUIREMENT_MANUFACTURER','Herstellerkorrektur bestätigen',target,{channel:'agent_chat',tool:'edoku_ask_question',question:{
+                  id:'q_identity_'+hash([job.id,requirement.id,candidate]).slice(0,20),intent:'confirmation',required:true,stage:'evidence',
+                  prompt:`Soll bei der Anforderung für ${candidate.model} der bisherige Hersteller ${old.manufacturer} auf ${candidate.manufacturer} korrigiert werden? Typ und Geräteposition bleiben gleich. Bitte ausdrücklich bestätigen oder ablehnen.`,context:'Vorhandener Anforderungsbezug widerspricht der aktuellen Geräteposition. Keine Gerätewerte oder freigegebenen Dateien ändern.',targets:[target]}});
+              }
+            }
+          }
+          else blockers.push({code:issue.code === 'DEVICE_REFERENCE_CHANGED' ? 'REQUIREMENT_DEVICE_REFERENCE_CHANGED' : issue.code,
+            kind:issue.code === 'DEVICE_REFERENCE_CHANGED' ? 'reference' : 'technical',owner:'maintainer',
+            resumeWhen:issue.code === 'DEVICE_REFERENCE_CHANGED' ? 'Historischen und aktuellen Artikelbezug belegt prüfen; Hersteller-/Typwechsel erfordert einen bestätigten Identitätskorrekturvorgang.' : issue.message,
+            ...(issue.requirementId ? {requirementId:issue.requirementId,jobId:job.id,contextRead:{tool:'edoku_documentation_status',arguments:{projectId,jobId:job.id,section:'requirements',entryId:issue.requirementId,limit:1}}} : {}),
+            repeatWithoutNewEvidence:false});
         }
         for (const question of questions.filter(question => question.targets?.some(target => target.kind === 'structure') && present(question.answer))) add('agent', question.stage, 'RESOLVE_STRUCTURE_GAP', question.prompt, null, { questionId: question.id, answer: question.answer, targets: question.targets, tool: 'edoku_get_section', instructions: 'Vorhandene Struktur und Antwort abgleichen. Dieser Zugang ändert keine globalen Strukturen und erfindet keine Felder. Fehlende unterstützte Erweiterung im Agentenchat als offene Produktaufgabe melden; betroffene Daten nicht falsch ablegen.' });
         for (const document of status.pendingDocuments) add('user', 'review', 'REVIEW_FILE', document.title, { kind: 'proposal', proposalId: document.proposalId }, { channel: 'edoku_gui', url: `/assistent/auftraege/${document.jobId}/dateien/${document.proposalId}` });
@@ -337,8 +367,8 @@ function createDocumentationWorkflowService(root) {
       const result = {
         ...(resetGeneration?{reset:{generation:resetGeneration,materialPolicy:'new_material_only',instruction:'Dieses Projekt wurde bewusst zurückgesetzt. Frühere Materiallisten und Aufträge aus dem Chat nicht wieder einspielen. Nur neu bereitgestellte Materialien und den neuen Auftrag verwenden.'}}:{}),
         ...(knowledgeSummary ? {knowledge:knowledgeSummary} : {}),
-        contractVersion: '2.7', progress: require('./documentationProgressService').compactProgress(status.progress), blockers:blockerSummary, material: material.summary, projectId, jobId: job?.id || null, jobVersion: job?.version || null,
-        projectETag: revision ? `"${revision}"` : null, checkpoint: hash(['2.7',execution.policy,blockerSummary,userId,projectId,job?.id,revision,job?.version,agent,user,work,view,limit,offset]), state, execution,
+        contractVersion: '2.9', progress: require('./documentationProgressService').compactProgress(status.progress), blockers:blockerSummary, material: material.summary, projectId, jobId: job?.id || null, jobVersion: job?.version || null,
+        projectETag: revision ? `"${revision}"` : null, checkpoint: hash(['2.9',execution.policy,blockerSummary,userId,projectId,job?.id,revision,job?.version,agent,user,work,view,limit,offset]), state, execution,
         stage: nextAction?.stage || (state === 'technically_complete' ? 'export' : 'project'), nextAction,
         policy: { documentScope: policy?.documentScope || 'internal', requirementScopes: policy?.requirementScopes || [], excludeConsumables: policy?.excludeConsumables !== false, materialExclusions: require('./documentationMaterialPolicy').effective(data.projekt).exclusions, materialPolicy: require('./documentationMaterialPolicy').POLICY, fileApproval: 'manual_gui_per_file', questions: 'agent_chat', research: 'manufacturer_sources_first', fireProtectionWorkflow: require('./fireProtectionPolicy').POLICY,productDocumentCheck:require('./productDocumentVerificationService').POLICY, ...(status.firestopDocumentation.active ? { firestopDocuments: firestopDocs.POLICY } : {}) },
         context: { instruction: job?.instruction || '', project: Object.fromEntries(Object.keys(require('../src/api/schemas').projectPatch.shape).filter(field => Object.hasOwn(data.projekt, field)).map(field => [field, data.projekt[field]])), toolsForExistingSources: ['edoku_get_documentation_job', 'edoku_get_section', 'edoku_get_device_list'] },
@@ -366,6 +396,7 @@ function createDocumentationWorkflowService(root) {
         state, stage: result.stage, nextAction, execution, material: result.material,
         policy: { fileApproval: result.policy.fileApproval, documentScope: result.policy.documentScope, excludeConsumables: result.policy.excludeConsumables, materialExclusions: result.policy.materialExclusions, materialPolicy: result.policy.materialPolicy, questions: result.policy.questions, research: result.policy.research,productDocumentCheck:require('./productDocumentVerificationService').POLICY, fireProtectionWorkflow:require('./fireProtectionPolicy').POLICY, ...(result.policy.firestopDocuments ? { firestopDocuments: result.policy.firestopDocuments } : {}) },
         taskCounts: { agent: agent.length, user: user.length },
+        ...(agent.length>1?{alternativeActions:require('./agentTaskContractService').alternatives(agent)}:{}),
         datasheets: result.datasheets, waiting: {datasheetsNotFound:result.waiting.datasheetsNotFound,datasheetBlocked:result.waiting.datasheetBlocked,datasheetIdentity:result.waiting.datasheetIdentity,files:result.waiting.files,decisions:work.length,rejectedInternal:rejectedInternal.length}, readiness: result.readiness,
         decisionTool: 'edoku_record_chat_decision', decisionPolicy: 'Benutzerantwort und betroffene Warte-/Zurückstellungsziele gemeinsam mit wörtlichem Beleg speichern. Keine Interpretation ohne tatsächliche Benutzerangabe.',
         contextTool: result.jobId ? { name: 'edoku_get_documentation_job', arguments: {projectId,jobId:result.jobId,section:'summary'} } : {name:'edoku_list_documentation_jobs',arguments:{projectId,limit:3,offset:0}}

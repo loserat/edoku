@@ -1,6 +1,6 @@
 // A read-only projection: execution stays with the client; edoku determines scope and order.
 const crypto = require('node:crypto');
-const POLICY = 'autonomous_workflow_v1';
+const POLICY = 'autonomous_workflow_v3';
 const questionTask = task => task.tool === 'edoku_ask_question' || task.code === 'ASK_TARGETED_QUESTION';
 const key = target => JSON.stringify(Object.fromEntries(Object.entries(target).sort(([a], [b]) => a.localeCompare(b))));
 function candidate(task) {
@@ -14,7 +14,7 @@ function candidate(task) {
     : first.kind === 'fact' ? 'Einbaudaten: ' + (first.subject?.requirementId || first.requirementId || first.subject?.listId || 'Anlage')
     : first.kind === 'structure' ? 'Projektstruktur' : 'Unterlagen';
   const id = task.questionId || 'q_' + crypto.createHash('sha256').update(signature).digest('hex').slice(0,20);
-  const question = task.question || { id, prompt: task.title.slice(0,1000), required: task.required !== false, stage: task.stage || 'project', context: (task.context || 'Tatsächliche fehlende Projektangabe; keine Herstellerdaten oder Ausführung erfinden.').slice(0,500), targets };
+  const question = task.question || { id, intent: task.intent || 'missing_information', prompt: task.title.slice(0,1000), required: task.required !== false, stage: task.stage || 'project', context: (task.context || 'Tatsächliche fehlende Projektangabe; keine Herstellerdaten oder Ausführung erfinden.').slice(0,500), targets };
   return { taskId: task.id, topic, signature, registered: task.code === 'ANSWER_IN_CHAT', question };
 }
 function build({ agent, user, state, pendingFiles = 0, blockers = [] }) {
@@ -24,7 +24,8 @@ function build({ agent, user, state, pendingFiles = 0, blockers = [] }) {
     : task.code === 'COMPLETE_MATERIAL_IMPORT' ? 3
     : ['IDENTIFY_MATERIAL_ROW','MAP_MATERIAL_ROW','CHECK_MATERIAL_REFERENCE'].includes(task.code) ? 4
     : task.code === 'LINK_EXISTING_DATASHEET' ? 5
-    : task.code.startsWith('RESEARCH_') ? 7 : task.code.startsWith('PREPARE_') ? 8 : 6;
+    : task.code.startsWith('RESEARCH_') ? 7 : task.code.startsWith('PREPARE_') ? 8
+    : ['DISCOVER_ALTERNATIVE_SOURCE','CHECK_ARTICLE_EVIDENCE'].includes(task.code) ? 9 : 6;
   agent.sort((a,b) => priority(a)-priority(b));
   const independentTasks = agent.filter(t => !questionTask(t)).length;
   const questions = [], seen = new Set();
@@ -45,7 +46,7 @@ function build({ agent, user, state, pendingFiles = 0, blockers = [] }) {
     }
     // Large individual targets must be read through the existing detail reader.
     if (!items.length) items.push({ taskId: questions[0].taskId, needsDetail: true });
-    questionBatch = { topic, items, remaining: questions.length - items.length, tool: 'edoku_ask_question', maxQuestions: 3 };
+    questionBatch = { topic, items, remaining: questions.length - items.length, tool: items.every(item => item.registered) ? 'edoku_record_chat_decision' : 'edoku_ask_question', maxQuestions: 3, presentation:'individual_targets' };
   }
   return { policy: POLICY, action, independentTasks, questions: questions.length, pendingFiles,
     questionBatch, stopReason: action === 'continue' ? null : action === 'ask_batch' ? 'user_answers' : terminal ? state : blockers.some(row => ['technical','configuration'].includes(row.kind)) ? 'technical_blockers' : blockers.length ? 'source_blockers' : action === 'inspect_scope' ? 'scope' : pendingFiles ? 'manual_file_review' : 'external_sources',

@@ -138,11 +138,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary)
 .page .current-project-meta dt { color: var(--muted); font-weight: 400; font-size: 11px; }
 .page .current-project-meta dd { color: var(--text); font-weight: 500; font-size: 13px; margin: 4px 0 0; }
 .page .project-mini-status > div { background: transparent; border-color: var(--line); box-shadow: none; }
-.page .attachment-tile { background: var(--surface-solid); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: none; }
-.page .attachment-tile:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: var(--shadow-sm); transform: none; }
-.page .attachment-tile-footer { border-top: 1px solid var(--line); background: var(--surface-muted); padding: 10px 14px; }
-.page .attachment-tile-button { padding: 20px 16px; }
-.page .attachment-tile-button strong { color: var(--text); font-size: 13px; font-weight: 600; }
 .page .attachment-format-badge { background: var(--ui-selected); color: var(--accent-dark); border: 0; border-radius: 6px; box-shadow: none; font-weight: 650; }
 .page .attachment-format-badge.is-image { background: color-mix(in srgb, var(--success) 9%, var(--surface-solid)); color: var(--ui-success-ink); }
 .page .export-final-card { background: var(--surface-solid); }

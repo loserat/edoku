@@ -12,6 +12,135 @@ const { buildExportliste, prepareFinalExport } = require("../services/exportServ
 const { generateDeckblaetter, generateGeraetelisten, generateInhaltsverzeichnis } = require("../services/pdfService");
 const { createProjectFolder } = require("../services/projectService");
 const settings = { lizenz: { brandingAktiv: false } };
+
+test('Exportansicht stellt gespeicherte Ordnerrückenoptionen mit gemeinsamen Layoutprofilen vollständig dar', async () => {
+  const { fixture } = require('./helpers/integrationFixture');const f=await fixture();
+  try {
+    const cookies=new Map();const request=async(url,options={})=>{const response=await fetch(f.base+url,{redirect:'manual',...options,headers:{Cookie:[...cookies].map(([k,v])=>k+'='+v).join('; '),...options.headers}});for(const line of response.headers.getSetCookie()){const pair=line.split(';')[0],index=pair.indexOf('=');cookies.set(pair.slice(0,index),pair.slice(index+1));}return response;};
+    const login=await(await request('/login')).text(),csrf=login.match(/name="csrf-token" content="([a-f0-9]+)"/)[1];
+    assert.equal((await request('/login',{method:'POST',body:new URLSearchParams({email:'alice',password:f.password,_csrf:csrf})})).status,302);
+    const response=await request('/export');assert.equal(response.status,200);const html=await response.text();
+    assert.match(html,/data-binder-printing/);assert.match(html,/data-layouts=/);assert.match(html,/38x192-r/);assert.match(html,/61x192-r/);
+    for(const name of ['anzahlModus','ordnerAnzahl','seitenProOrdner','showProjektname','showOrdnernummer','showFormatHint','textausrichtung','showLogo'])assert.ok(html.includes('name="'+name+'"'));
+    assert.match(html,/Layoutschema/);assert.match(html,/PDF erzeugen/);
+    assert.match(html,/name="ausgelasseneFelder" value="\[\]"/);assert.match(html,/Alle Felder nutzen/);
+    const settingsPath=path.join(f.root,'config/systemEinstellungen.json'),originalSettings=await fs.readFile(settingsPath);
+    const token=html.match(/name="csrf-token" content="([a-f0-9]+)"/)[1];
+    const fields={_csrf:token,_projectRevision:html.match(/name="_projectRevision" value="([^"]+)"/)[1],format:'61x192-r',anzahlModus:'manuell',ordnerAnzahl:'3',seitenProOrdner:'80',textausrichtung:'quer',showLogo:'1',showProjektname:'1',showOrdnernummer:'1'};
+    const invalid=await request('/export/ordnerruecken',{method:'POST',body:new URLSearchParams({...fields,ausgelasseneFelder:'[-1]'})});
+    assert.equal(invalid.status,400);await invalid.text();assert.deepEqual(await fs.readFile(settingsPath),originalSettings);
+    const generated=await request('/export/ordnerruecken',{method:'POST',body:new URLSearchParams({...fields,ausgelasseneFelder:'[0,2]'})});
+    assert.equal(generated.status,302);
+    const saved=JSON.parse(await fs.readFile(settingsPath));assert.equal(saved.export.ordnerruecken.ordnerAnzahl,3);assert.equal(saved.export.ordnerruecken.textausrichtung,'quer');assert.equal(saved.export.ordnerruecken.showLogo,true);assert.equal(Object.hasOwn(saved.export.ordnerruecken,'ausgelasseneFelder'),false);
+    const reopened=await(await request('/export')).text();assert.match(reopened,/name="ausgelasseneFelder" value="\[\]"/);
+    async function filesIn(dir){const entries=await fs.readdir(dir,{withFileTypes:true});return(await Promise.all(entries.map(e=>e.isDirectory()?filesIn(path.join(dir,e.name)):path.join(dir,e.name)))).flat();}
+    const files=(await filesIn(path.join(f.root,'storage'))).filter(p=>p.includes('Ordnerruecken')&&p.endsWith('.pdf'));
+    assert.equal(files.length,1);const output=await PDFDocument.load(await fs.readFile(files[0]));assert.equal(output.getPageCount(),2);
+    assert.deepEqual(await fs.readFile(path.join(f.root,'storage/users/alice/projects/same/data/projekt.json')),f.original);
+
+  } finally { await f.cleanup(); }
+});
+
+test('Ordnerrücken: gemeinsame A4-Positionen, Bogenwechsel und gespeicherte Beschriftungsoptionen bleiben druckbar', async () => {
+  const { getOrdnerRueckenLayouts, generateOrdnerruecken } = require('../services/pdfService');
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'edoku-binder-layout-'));
+  try {
+    const layouts=getOrdnerRueckenLayouts();
+    assert.deepEqual(layouts.map(x=>[x.key,x.rowsPerPage]),[['38x192-r',7],['61x192-r',4]]);
+    layouts[0].positions[0].x=-100;
+    for (const layout of getOrdnerRueckenLayouts()) {
+      assert.equal(layout.positions.length,layout.rowsPerPage);
+      for (const p of layout.positions) { assert.ok(p.x>0&&p.y>0);assert.ok(p.x+p.width<=layout.pageWidth&&p.y+p.height<=layout.pageHeight); }
+      const count=layout.rowsPerPage+1;
+      const files=await generateOrdnerruecken(root,{projektname:'Kuenstlicher Ordnertest',projektnummer:'BINDER-TEST',liegenschaft:'Testhalle'},settings,{format:layout.key,ordnerAnzahl:count,showFormatHint:true});
+      const pdf=await PDFDocument.load(await fs.readFile(files[0]));assert.equal(pdf.getPageCount(),2);
+      for(const page of pdf.getPages()){assert.ok(Math.abs(page.getWidth()-595.28)<0.02);assert.ok(Math.abs(page.getHeight()-841.89)<0.02);}
+      const text=await pdfText(files[0]);assert.match(text,/Kuenstlicher Ordnertest/);assert.ok(text.includes(`Ordner ${count} / ${count}`));assert.ok(text.includes(layout.label));
+    }
+  } finally { await fs.rm(root,{recursive:true,force:true}); }
+});
+test('Ordnerrücken lassen verbrauchte Felder im echten PDF frei und nummerieren über Bögen fortlaufend', async () => {
+  const { getOrdnerRueckenLayouts, getOrdnerRueckenPrintPlan, generateOrdnerruecken } = require('../services/pdfService');
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'edoku-binder-fields-'));
+  try {
+    for(const layout of getOrdnerRueckenLayouts()) {
+      const options={format:layout.key,ordnerAnzahl:layout.rowsPerPage-1,ausgelasseneFelder:[0,2,4],showOrdnernummer:true};
+      const plan=getOrdnerRueckenPrintPlan(options);assert.equal(plan.sheets,2);
+      assert.deepEqual(plan.placements.slice(0,2).map(p=>p.row),[1,3]);
+      const [file]=await generateOrdnerruecken(root,{projektname:'Synthetic fields'},settings,options);
+      const loading=getDocument({data:new Uint8Array(await fs.readFile(file)),useSystemFonts:true});
+      try {
+        const document=await loading.promise;assert.equal(document.numPages,plan.sheets);
+        for(let sheet=0;sheet<document.numPages;sheet++) {
+          const page=await document.getPage(sheet+1),items=(await page.getTextContent()).items.filter(i=>i.str.trim());
+          for(const item of items) {
+            const y=layout.pageHeight-item.transform[5];
+            const row=layout.positions.findIndex(p=>y>=p.y&&y<=p.y+p.height);
+            assert.ok(plan.placements.some(p=>p.sheet===sheet&&p.row===row),'PDF-Text in abgewähltem Feld: '+item.str);
+          }
+          for(const p of plan.placements.filter(p=>p.sheet===sheet))assert.ok(items.some(i=>i.str===`Ordner ${p.index+1} / ${plan.count}`));
+        }
+      } finally {await loading.destroy();}
+      const before=await fs.readFile(file);
+      for(const invalid of ['null','{}','[0.5]','[-1]','[1998]','invalid',Array(1000).fill(0)]) {
+        await assert.rejects(generateOrdnerruecken(root,{projektname:'Synthetic fields'},settings,{...options,ausgelasseneFelder:invalid}),{status:400});
+        assert.deepEqual(await fs.readFile(file),before,'Ungültige Auswahl darf vorhandenes PDF nicht entfernen');
+      }
+    }
+    const [blank]=await generateOrdnerruecken(root,{projektname:'Synthetic blank sheet'},settings,{format:'61x192-r',ordnerAnzahl:2,ausgelasseneFelder:[0,1,2,3]});
+    const loading=getDocument({data:new Uint8Array(await fs.readFile(blank)),useSystemFonts:true});
+    try {const d=await loading.promise;assert.equal(d.numPages,2);assert.equal((await(await d.getPage(1)).getTextContent()).items.length,0);}finally{await loading.destroy();}
+  } finally {await fs.rm(root,{recursive:true,force:true});}
+});
+
+test('Ordnerrücken-Firmenlayout druckt Logo und beide Textausrichtungen innerhalb der gewählten Etiketten', async () => {
+  const {generateOrdnerruecken,getOrdnerRueckenLayouts}=require('../services/pdfService');
+  const {getDocument,OPS,Util}=await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'edoku-binder-company-'));
+  try {
+    await fs.mkdir(path.join(root,'storage/creator'),{recursive:true});
+    await fs.copyFile(require('../services/brandingAssetService').pdfBrandIcon(),path.join(root,'storage/creator/test.png'));
+    const config={...settings,ersteller:{logoPfad:'creator/test.png'}};
+    for(const layout of getOrdnerRueckenLayouts())for(const direction of ['laengs','quer'])for(const showLogo of [true,false]) {
+      const [file]=await generateOrdnerruecken(root,{projektname:'Projekt',projektnummer:'TEST',liegenschaft:'Testhalle'},config,{format:layout.key,ordnerAnzahl:2,ausgelasseneFelder:[0],textausrichtung:direction,showLogo});
+      const bytes=await fs.readFile(file),document=await PDFDocument.load(bytes);assert.equal(document.getPageCount(),1);
+      const objects=document.getPages()[0].node.Resources().lookupMaybe(PDFName.of('XObject'),PDFDict);
+      const images=objects?objects.values().filter(ref=>document.context.lookup(ref).dict?.get(PDFName.of('Subtype'))?.toString()==='/Image'):[];
+      assert.equal(images.length>0,showLogo,'Firmenlogo-Option muss tatsächliche Bildressourcen steuern');
+      const task=getDocument({data:new Uint8Array(bytes),useSystemFonts:true});
+      try {
+        const pdf=await task.promise,items=(await(await pdf.getPage(1)).getTextContent()).items.filter(i=>i.str.trim());
+        const title=items.find(i=>i.str==='Projekt');assert.ok(title);
+        assert.ok(direction==='quer'?Math.abs(title.transform[0])<0.01&&Math.abs(title.transform[1])>1:title.transform[0]<-1&&Math.abs(title.transform[1])<0.01,'Tatsächliche Textrotation');
+        for(const item of items){
+          const y=layout.pageHeight-item.transform[5],position=layout.positions.slice(1,3).find(p=>y>=p.y&&y<=p.y+p.height);
+          assert.ok(position,'Text in verbrauchtem oder fremdem Feld');
+          const actual=direction==='quer'?layout.pageHeight-(item.transform[5]-item.width/2):item.transform[4]-item.width/2;
+          const expected=direction==='quer'?position.y+position.height/2:position.x+position.width/2;
+          assert.ok(Math.abs(actual-expected)<0.7,'Textzeile nicht mittig: '+item.str);
+        }
+        const page=await pdf.getPage(1),operators=await page.getOperatorList(),stack=[],centres=[];
+        let transform=[1,0,0,1,0,0];
+        for(let i=0;i<operators.fnArray.length;i++){
+          const op=operators.fnArray[i],args=operators.argsArray[i];
+          if(op===OPS.save)stack.push([...transform]);
+          else if(op===OPS.restore)transform=stack.pop();
+          else if(op===OPS.transform)transform=Util.transform(transform,args);
+          else if(op===OPS.paintImageXObject||op===OPS.paintInlineImageXObject)centres.push({x:transform[0]/2+transform[2]/2+transform[4],y:layout.pageHeight-(transform[1]/2+transform[3]/2+transform[5])});
+        }
+        assert.equal(centres.length,showLogo?2:0);
+        for(const centre of centres){const position=layout.positions.slice(1,3).find(p=>centre.y>=p.y&&centre.y<=p.y+p.height);assert.ok(position);assert.ok(Math.abs(direction==='quer'?centre.y-position.y-position.height/2:centre.x-position.x-position.width/2)<0.7,'Logo nicht mittig');}
+
+      } finally {await task.destroy();}
+    }
+    const [long]=await generateOrdnerruecken(root,{projektname:('Langes Projekt ').repeat(12)},config,{format:'38x192-r',textausrichtung:'quer',showLogo:true});
+    assert.equal((await PDFDocument.load(await fs.readFile(long))).getPageCount(),1,'Lange Angaben dürfen nicht auf fremde Etiketten überlaufen');
+    const [missing]=await generateOrdnerruecken(root,{projektname:'Projekt'},{...settings,ersteller:{logoPfad:'creator/missing.png'}},{textausrichtung:'quer',showLogo:true});
+    assert.match(await pdfText(missing),/Projekt/);
+  } finally {await fs.rm(root,{recursive:true,force:true});}
+});
+
 const doc = (id, kapitel, extra = {}) => ({ id, kapitel, titel: id, aktiv: true, export: true, sortierung: kapitel.split(".").reduce((n, p, i) => n + Number(p) * (i ? 10 : 1000), 0), ...extra });
 const attachment = (id, extra = {}) => ({ id, title: id, relativePath: `${id}.pdf`, mimeType: "application/pdf", category: "Stromlaufpläne", kapitel: "12.1", ...extra });
 const device = (id, extra = {}) => ({ id, kapitel: "6.4", titel: `Geräteliste ${id}`, leistungsbereich: "Elektroinstallation / DIN VDE 0100", aktiv: true, export: true, positionen: [{ pos: 1, beschreibung: "Testgerät" }], ...extra });

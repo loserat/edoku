@@ -4,7 +4,7 @@
 
 edoku verbindet Projektstammdaten, Gerätelisten, Brandschutz und technische Unterlagen zu einer geordneten PDF-/ZIP-Dokumentation. Du arbeitest in der Weboberfläche oder verbindest einen Agenten wie Codex über den integrierten **MCP-Server**. edoku gibt den Projektaufbau und die nächsten Aufgaben vor; der Agent ergänzt belegte Informationen und schlägt passende Herstellerunterlagen vor.
 
-**Version `0.3.3-beta.4`** · HTTP-API `3.17.0` / MCP `3.18.0` · **58 MCP-Werkzeuge** · Docker und SQLite.
+**Version `0.3.3-beta.12`** · HTTP-API `3.20.0` / MCP `3.21.0` · **58 MCP-Werkzeuge** · Docker und SQLite.
 
 [![Prüfung für main](https://github.com/loserat/edoku/actions/workflows/local-beta.yml/badge.svg?branch=main)](https://github.com/loserat/edoku/actions/workflows/local-beta.yml)
 
@@ -30,11 +30,14 @@ Der MCP-Adapter verwendet dieselbe geschützte HTTP-API wie andere Integrationen
 
 [**Siebenseitiges Beispiel-PDF auf GitHub ansehen**](https://github.com/loserat/edoku/blob/main/docs/beispiele/edoku-beispieldokumentation.pdf)
 
-## Geprüfter Umfang
+## Aktueller Funktionsumfang
 
-Export und Einstellungen verwenden eine schlichte Untermenüleiste direkt unter der Hauptnavigation: mittig, mit normaler Schriftstärke und mobil seitlich scrollbar. Dezente Icon-Bewegungen berücksichtigen reduzierte Bewegung; bei Messprotokollen ist MessPilot optional verlinkt. Die bestehende Einzelprüfung und Freigabe von Dateien bleibt erhalten.
+- **Aufgabensteuerung:** Materialquelle, eindeutige Artikel, gespeicherte Antworten und Ausschlüsse berücksichtigen. Konkrete nächste Aktionen und technische Blocker getrennt liefern; Angaben, freigegebene Originale und PDF-Ausgabe getrennt zählen.
+- **Herstellerunterlagen:** Produktseite, Original-PDF, Artikelnummer und Variante prüfen. Bereits gespeicherte geprüfte Originale bei der manuellen Freigabe berücksichtigen; eine Quellenregistrierung allein bestätigt keinen Artikel.
+- **Anhänge und Prüfung:** Kompakte scrollbare Dateilisten, getrennte Fotos und Brandschottungsfotos, zentrierte Dialoge und klare Prüfreihenfolge. Jede Datei weiterhin einzeln sichten und manuell freigeben.
+- **Ordneretiketten:** A4-Layoutvorschau, manuelle oder seitenbasierte Anzahl, frei wählbare Druckfelder sowie Firmenlogo und mittige Beschriftung längs oder quer zum Rücken. Unterstützte Klebeetikettenmaße: 61 × 192 und 38 × 192 mm.
 
-Version 0.3.2 übernimmt aus 0.3.1 die automatische herstellerunabhängige Brandschutz-Aufgabensteuerung, konkrete fehlende Fakten, technische Prüfbefunde und die artikelgebundene OBO-PLM-Maßprüfung. Gespeicherte Originalquellen werden nach einer behobenen Prüfsperre gezielt erneut verwendet. Alle neuen Dateien bleiben manuell einzeln freizugeben; Quelltests, lokale Aktivierung und Online-Deployment sind getrennte Nachweise. Gegenüber 0.3.0-beta.8 ist keine neue Datenmigration erforderlich; frühere Speicher-Upgrades bleiben für ältere Installationen nach der Update-Anleitung maßgeblich. [Tests und Grenzen](docs/TESTS.md).
+Die Entwicklungsnachweise verwenden künstliche Daten oder getrennte Kopien. Sie ersetzen keine fachliche Anlagenabnahme oder tatsächliche Druckprüfung. Quellstand, Tests, Docker-Abbild, lokale Aktivierung und Online-Deployment sind getrennte Zustände. Für bestehende Installationen gilt die [Update-Anleitung](docs/UPDATE.md); aktuelle Prüfungen und Grenzen stehen unter [Tests](docs/TESTS.md).
 
 ## Einblick
 

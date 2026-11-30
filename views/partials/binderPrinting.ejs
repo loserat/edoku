@@ -1,0 +1,46 @@
+<% const binderLogoPath=systemSettings.ersteller?.logoPfad || ''; const binderLogoSupported=/\.(png|jpe?g)$/i.test(binderLogoPath); %>
+<form class="binder-printing" action="/export/ordnerruecken" method="post" data-binder-printing data-pages="<%= preview.stats.seiten %>" data-logo-url="<%= binderLogoSupported ? "/einstellungen/ersteller-logo" : "" %>" data-layouts="<%= JSON.stringify(binderLayouts) %>" data-project="<%= JSON.stringify({name:preview.projekt.projektname || 'Bestandsdokumentation Elektro',number:preview.projekt.projektnummer || '',client:preview.projekt.auftraggeber || '',property:preview.projekt.liegenschaft || '',measure:preview.projekt.baumassnahme || ''}) %>">
+  <%- include('formSecurity') %>
+  <input type="hidden" name="ausgelasseneFelder" value="[]">
+  <section class="binder-preview" aria-label="Layoutvorschau">
+    <div class="binder-preview-heading"><h3>Druckvorschau</h3><span>A4 · Hochformat</span></div>
+    <div class="binder-paper-stage"><svg viewBox="0 0 595.276 841.89" class="binder-paper" role="group" aria-label="Druckfelder auf dem A4-Bogen" data-binder-sheet><rect width="100%" height="100%" fill="white"/><g data-binder-labels></g></svg><noscript><p>Ohne JavaScript werden alle Felder genutzt. Die übrigen Einstellungen lassen sich weiterhin übermitteln.</p></noscript></div>
+    <div class="binder-sheet-navigation" data-binder-navigation hidden><button type="button" class="secondary" data-binder-previous aria-label="Vorheriger Etikettenbogen">←</button><span data-binder-page aria-live="polite"></span><button type="button" class="secondary" data-binder-next aria-label="Nächster Etikettenbogen">→</button></div>
+    <button type="button" class="binder-rotate secondary" data-binder-rotate aria-pressed="false" title="Zwischen Leserichtung und Druckrichtung wechseln; die Druckdatei bleibt unverändert." hidden>Vorschau drehen</button>
+    <div class="binder-field-actions" data-binder-field-actions hidden><span>Verbrauchte Felder anklicken und abwählen.</span><button type="button" class="secondary" data-binder-all>Alle Felder nutzen</button></div>
+    <p class="binder-setting-note" data-binder-selection aria-live="polite"></p>
+    <p class="binder-preview-note">Layoutschema · die genaue Druckansicht zeigt das erzeugte PDF.</p>
+  </section>
+  <section class="binder-settings" aria-label="Ordnerrücken einstellen">
+    <div class="binder-options">
+    <fieldset class="binder-settings-group"><legend>Papier &amp; Format</legend>
+      <label class="binder-setting-row"><span>Rückenformat</span><select name="format"><option value="61x192-r"<%= binderFormat === '61x192-r' ? ' selected' : '' %>>61 × 192 mm · breit</option><option value="38x192-r"<%= binderFormat === '38x192-r' ? ' selected' : '' %>>38 × 192 mm · schmal</option></select></label>
+      <p class="binder-setting-note" data-binder-format-info>Avery Zweckform · A4</p>
+      <label class="binder-setting-row"><span>Textausrichtung</span><select name="textausrichtung"><option value="laengs"<%= binderSettings.textausrichtung !== 'quer' ? ' selected' : '' %>>Längs zum Rücken</option><option value="quer"<%= binderSettings.textausrichtung === 'quer' ? ' selected' : '' %>>Quer zum Rücken</option></select></label>
+      <p class="binder-setting-note">Quer: am aufgestellten Ordner waagerecht lesbar.</p>
+      <label class="binder-logo-option"><input type="checkbox" name="showLogo" value="1"<%= binderSettings.showLogo !== false ? ' checked' : '' %>><span>Firmenlogo drucken</span></label>
+      <p class="binder-setting-note" data-binder-logo-status<%= binderLogoPath && !binderLogoSupported ? '' : ' hidden' %>>Firmenlogo nicht lesbar. Bitte unter Einstellungen → Ersteller als PNG oder JPG hinterlegen.</p>
+      <% if (!systemSettings.ersteller?.logoPfad) { %><p class="binder-setting-note">Firmenlogo unter <a href="/einstellungen#ersteller">Einstellungen → Ersteller</a> hinterlegen.</p><% } %>
+    </fieldset>
+    <fieldset class="binder-settings-group"><legend>Anzahl</legend>
+      <div class="binder-mode" role="group" aria-label="Ordneranzahl bestimmen"><label><input type="radio" name="anzahlModus" value="auto"<%= binderSettings.anzahlModus === 'auto' ? ' checked' : '' %>><span>Automatisch</span></label><label><input type="radio" name="anzahlModus" value="manuell"<%= binderSettings.anzahlModus !== 'auto' ? ' checked' : '' %>><span>Manuell</span></label></div>
+      <label class="binder-setting-row"><span>Ordner</span><input type="number" name="ordnerAnzahl" min="1" max="999" step="1" required value="<%= binderSettings.ordnerAnzahl || estimatedBinderCount || 1 %>"></label>
+      <label class="binder-setting-row" data-binder-capacity><span>Seiten je Ordner</span><input type="number" name="seitenProOrdner" min="1" max="5000" step="1" required value="<%= binderSettings.seitenProOrdner || 80 %>"></label>
+      <p class="binder-setting-note"><%= preview.stats.seiten %> vorhandene PDF-Seiten. Fehlende Dateien werden nicht mitgezählt.</p>
+    </fieldset>
+    <fieldset class="binder-settings-group binder-caption-options"><legend>Beschriftung</legend>
+      <% [['showProjektname','Projektname','name',binderSettings.showProjektname !== false],['showProjektnummer','Projektnummer','number',binderSettings.showProjektnummer !== false],['showLiegenschaft','Liegenschaft','property',binderSettings.showLiegenschaft !== false],['showAuftraggeber','Auftraggeber','client',binderSettings.showAuftraggeber === true],['showBaumassnahme','Baumaßnahme','measure',binderSettings.showBaumassnahme === true],['showOrdnernummer','Ordnernummer',null,binderSettings.showOrdnernummer !== false],['showFormatHint','Formatangabe',null,binderSettings.showFormatHint === true]].forEach(([name,label,key,checked])=>{ %>
+      <label><input type="checkbox" name="<%= name %>" value="1"<%= checked ? ' checked' : '' %>><span><%= label %></span></label>
+      <% }) %>
+    </fieldset>
+    </div>
+    <div class="binder-output">
+      <p class="binder-output-summary" data-binder-summary aria-live="polite">Ordnerzahl und Format wählen</p>
+      <p class="binder-validation" data-binder-validation role="status" hidden>Bitte gültige Werte für Anzahl und Seiten eintragen.</p>
+      <button type="submit">PDF erzeugen</button>
+      <div class="binder-secondary-actions"><button type="reset" class="secondary">Änderungen verwerfen</button><% if (binderSpinePdf) { %><button class="secondary" type="button" data-pdf-modal-open data-pdf-title="Ordnerrücken · erzeugte Datei" data-pdf-src="/export/pdf-preview?file=<%= encodeURIComponent(binderSpinePdf.id) %>#toolbar=1">Erzeugtes PDF öffnen</button><% } %></div>
+      <% if (binderSpinePdf) { %><p class="binder-setting-note">Das vorhandene PDF ändert sich erst mit „PDF erzeugen“.</p><% } %>
+      <p class="binder-setting-note">Etiketten mit 100 % / tatsächlicher Größe drucken.</p>
+    </div>
+  </section>
+</form>

@@ -25,7 +25,7 @@ const readiness = z.object({ progress: require('./progressSchemas').full.optiona
 const count = z.number().int().nonnegative();
 const compactReadiness = readiness.pick({ projectId: true, revision: true, canGenerate: true, inputComplete: true, reviewComplete: true, technicalExportComplete: true, professionalApproval: true, firestopDocumentation: true, datasheets: true }).extend({
   progress: require('./progressSchemas').compact.optional(), view: z.enum(['compact', 'full']), section: z.enum(require('./statusSchemas').sections), assistantJobId: id.nullable(), jobVersion: z.string().regex(/^[a-f0-9]{64}$/).nullable(),
-  counts: z.object(Object.fromEntries(['issues', 'questions', 'pendingDocuments', 'requirements', 'fulfilledRequirements', 'missingRequirements', 'inactiveRequirements', 'missingOutputs'].map(key => [key, count]))),
+  counts: z.object(Object.fromEntries(['issues', 'questions', 'suggestedQuestions', 'pendingDocuments', 'requirements', 'fulfilledRequirements', 'missingRequirements', 'inactiveRequirements', 'missingOutputs'].map(key => [key, count]))),
   issueCounts: z.record(z.string(), count), export: summary.extend({ missingOutputCount: count, latestExportId: id.nullable() }),
   items: z.array(record).optional(), total: count.optional(), limit: z.number().int().min(1).max(10).optional(), offset: count.optional(), returned: count.optional(), hasMore: z.boolean().optional(), nextOffset: count.nullable().optional()
 });

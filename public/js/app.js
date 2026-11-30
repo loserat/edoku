@@ -128,15 +128,46 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // * INFO: Anhänge werden wie im Explorer über Kacheln geöffnet.
+  // * INFO: Anhänge werden aus der Dateiliste in ihrem Bearbeitungsdialog geöffnet.
   // * INFO: Gespeichert wird in diesen Dialogen bewusst nur über den Speichern-Button.
+  const attachmentList = document.querySelector('.attachment-list-scroll');
+  if (attachmentList) {
+    const resizeAttachmentList = () => {
+      const viewportHeight = window.visualViewport?.height || window.innerHeight;
+      const top = attachmentList.getBoundingClientRect().top + window.scrollY;
+      const minimum = Math.min(180, viewportHeight / 2);
+      const cardStyle = getComputedStyle(attachmentList.closest('.attachment-list-card'));
+      const pageStyle = getComputedStyle(attachmentList.closest('main'));
+      const bottomSpace = (parseFloat(cardStyle.paddingBottom) || 0) + (parseFloat(pageStyle.paddingBottom) || 0) + (parseFloat(pageStyle.marginBottom) || 0) + 8;
+      attachmentList.style.setProperty('--attachment-list-height', `${Math.max(minimum, Math.floor(viewportHeight - top - bottomSpace))}px`);
+    };
+    resizeAttachmentList();
+    window.addEventListener('resize', resizeAttachmentList);
+    window.visualViewport?.addEventListener('resize', resizeAttachmentList);
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(resizeAttachmentList);
+      document.querySelectorAll('.attachment-topline, .attachment-list-head').forEach(element => observer.observe(element));
+    }
+    document.fonts?.ready.then(resizeAttachmentList);
+  }
   const attachmentModals = Array.from(document.querySelectorAll("[data-attachment-modal]"));
   if (attachmentModals.length) {
+    document.addEventListener('change', event => {
+      if (!event.target.matches('[data-attachment-photo-category]')) return;
+      const assignment = event.target.closest('form').querySelector('[data-attachment-firestop-assignment]');
+      if (!assignment) return;
+      assignment.hidden = event.target.value !== 'Brandschottungsfotos';
+      assignment.querySelectorAll('input').forEach(input => { input.disabled = assignment.hidden; });
+    });
+    const attachmentModalTriggers = new WeakMap();
     function openAttachmentModal(modal) {
       if (!modal) return;
+      attachmentModalTriggers.set(modal, document.activeElement);
+      // Bearbeitungsdialoge aus dem Scrollbereich lösen; Uploadfelder bleiben in ihrem Formular.
+      if (modal.dataset.attachmentModal !== 'upload') document.body.appendChild(modal);
       modal.hidden = false;
       document.body.classList.add("modal-open");
-      const firstField = modal.querySelector("input:not([type='hidden']), select, textarea, button");
+      const firstField = modal.querySelector(".attachment-detail-form input[name='title']") || modal.querySelector("input:not([type='hidden']), select, textarea, button");
       if (firstField) firstField.focus();
     }
 
@@ -146,6 +177,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!document.querySelector("[data-attachment-modal]:not([hidden]), [data-user-modal]:not([hidden]), [data-template-modal]:not([hidden]), [data-pdf-modal]:not([hidden])")) {
         document.body.classList.remove("modal-open");
       }
+      const trigger = attachmentModalTriggers.get(modal);
+      if (trigger?.isConnected) trigger.focus({preventScroll: true});
     }
 
     document.addEventListener("click", (event) => {
@@ -172,7 +205,17 @@ document.addEventListener("DOMContentLoaded", () => {
         closeAttachmentModal(closeButton.closest("[data-attachment-modal]"));
       }
     });
-
+    document.addEventListener('keydown', event => {
+      if (document.querySelector('[data-pdf-modal]:not([hidden])')) return;
+      const modal = attachmentModals.find(element => !element.hidden);
+      if (!modal) return;
+      if (event.key === 'Escape') { event.preventDefault(); closeAttachmentModal(modal); }
+      if (event.key === 'Tab') {
+        const fields = Array.from(modal.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, summary')).filter(field => !field.disabled && field.getClientRects().length);
+        const target = event.shiftKey && document.activeElement === fields[0] ? fields.at(-1) : !event.shiftKey && document.activeElement === fields.at(-1) ? fields[0] : null;
+        if (target) { event.preventDefault(); target.focus(); }
+      }
+    });
   }
 
   // * INFO: Die Benutzerliste bleibt kompakt; Rollen, Passwort und Status werden in einem Dialog bearbeitet.

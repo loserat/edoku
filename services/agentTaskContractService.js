@@ -11,4 +11,14 @@ function attach(task,{projectId,jobId,etag}) {
   if (['RESEARCH_DATASHEET','RETRY_DATASHEET_CHECK','REFRESH_MANUFACTURER_LINKS'].includes(task.code)) task.requiredInputs = ['manufacturerPageUrl','sourceUrl'];
   return task;
 }
-module.exports = {attach};
+function alternatives(tasks) {
+  const selected=[];
+  for(const task of tasks.filter(task=>task.tool!=='edoku_ask_question'&&task.code!=='ASK_TARGETED_QUESTION').slice(1,3)) {
+    const row=Object.fromEntries(['id','code','target','tool','contextRead','requiredInputs'].filter(key=>task[key]!==undefined).map(key=>[key,task[key]]));
+    row.title=task.title.slice(0,180);
+    if(Buffer.byteLength(JSON.stringify([...selected,row]))>1200)break;
+    selected.push(row);
+  }
+  return selected;
+}
+module.exports = {attach,alternatives};

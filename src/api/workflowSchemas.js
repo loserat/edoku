@@ -10,7 +10,7 @@ const questionTarget = z.discriminatedUnion('kind', [
   require('./knowledgeSchemas').ref.extend({ kind: z.literal('fact'), revision: z.string().regex(/^[a-f0-9]{64}$/) }).strict(),
   z.object({ kind: z.literal('structure'), resource: z.enum(['device_list', 'device_field', 'document_chapter', 'service_area']), requested: z.string().trim().min(1).max(200), listId: z.string().min(1).max(100).optional() }).strict()
 ]);
-const contextQuestion = z.object({ id, prompt: z.string().trim().min(1).max(1000), required: z.boolean().default(true), stage: z.enum(stages), context: z.string().trim().min(1).max(500), targets: z.array(questionTarget).min(1).max(20) }).strict();
+const contextQuestion = z.object({ id, intent: z.enum(['missing_information','confirmation']).optional().describe('Fehlender Wert oder ausdrückliche Bestätigungsfrage.'), prompt: z.string().trim().min(1).max(1000), required: z.boolean().default(true), stage: z.enum(stages), context: z.string().trim().min(1).max(500), targets: z.array(questionTarget).min(1).max(20) }).strict();
 const askInput = z.object({ version: z.string().regex(/^[a-f0-9]{64}$/), question: contextQuestion.optional(), questions: z.array(contextQuestion).min(1).max(3).optional().describe('Bis zu drei zusammengehörige Rückfragen atomar speichern; zusammen höchstens 4000 UTF-8-Bytes. Alternativ zu question.') }).strict()
  .refine(v => Boolean(v.question) !== Boolean(v.questions), 'Genau question oder questions übergeben.')
  .refine(v => !v.questions || Buffer.byteLength(JSON.stringify(v.questions)) <= 4000, 'Fragepaket ist zu groß; höchstens 4000 UTF-8-Bytes.');

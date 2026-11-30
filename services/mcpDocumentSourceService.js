@@ -42,7 +42,7 @@ async function downloadResource(sourceUrl,{lookup=dns.lookup,request=openRespons
           if(hop===5||!response.headers.location)throw failure('SOURCE_REDIRECT_LIMIT','Zu viele oder ungültige Weiterleitungen.');
           current=new URL(response.headers.location,target.url).href;continue;
         }
-        if(status!==200)throw failure('SOURCE_HTTP_ERROR','Der Herstellerdownload ist nicht erfolgreich (HTTP '+status+').');
+        if(status!==200)throw Object.assign(failure('SOURCE_HTTP_ERROR','Der Herstellerdownload ist nicht erfolgreich (HTTP '+status+').'),{httpStatus:status});
         if(response.headers['content-encoding']&&response.headers['content-encoding']!=='identity')throw failure('SOURCE_ENCODING_UNSUPPORTED','Komprimierte Downloadantwort nicht unterstützt; direkte PDF-Adresse verwenden.');
         if(Number(response.headers['content-length'])>transferLimit)throw limitError();
         const chunks=[];let size=0;

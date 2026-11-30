@@ -27,8 +27,12 @@
               Bedienungsanleitungen werden hier hochgeladen und anschließend in den Gerätelisten mit einzelnen Geräten verknüpft.
             <% } else if (selectedKategorie === "Datenblätter") { %>
               Produkt-Datenblätter werden automatisch im Datenblattkapitel der Dokumentation einsortiert.
-            <% } else if (selectedKategorie === "Brandschutz" || selectedKategorie === "Fotos") { %>
-              Bilder werden hier verwaltet und einer Brandschottung als Foto 1 oder Foto 2 zugeordnet.
+            <% } else if (selectedKategorie === "Brandschottungsfotos") { %>
+              Bilder der Abschottungen. Hier als Foto 1 oder Foto 2 einem Schott zuordnen.
+            <% } else if (selectedKategorie === "Fotos") { %>
+              Allgemeine Projekt- und Anlagenfotos ohne Schottzuordnung.
+            <% } else if (selectedKategorie === "Brandschutz") { %>
+              Zulassungen, Anleitungen und weitere Brandschutzunterlagen.
             <% } else { %>
               Projektdateien dieser Kategorie verwalten und für die Dokumentation vorbereiten.
             <% } %>
@@ -46,7 +50,7 @@
           <input type="hidden" name="kapitel" value="<%= categoryDefaults.kapitel || "" %>">
           <label>
             <span>Datei</span>
-            <input type="file" name="anhang" accept="image/*,application/pdf" required multiple>
+            <input type="file" name="anhang" accept="<%= ["Fotos", "Brandschottungsfotos"].includes(selectedKategorie) ? "image/*" : "image/*,application/pdf" %>" required multiple>
           </label>
           <button class="compact-button" type="button" data-attachment-upload-open>Importieren</button>
           <div class="attachment-modal" data-attachment-modal="upload" hidden>
@@ -129,12 +133,18 @@
             <div class="panel-head compact attachment-list-head">
               <div>
                 <h2>Dateien</h2>
-                <p><%= anhaenge.length %> Eintrag<%= anhaenge.length === 1 ? "" : "e" %> in <%= selectedKategorie %>.</p>
+                <p><%= anhaenge.length %> Datei<%= anhaenge.length === 1 ? "" : "en" %></p>
               </div>
             </div>
-            <div class="attachment-card-list">
+            <div class="attachment-list-scroll" role="region" aria-label="Dateiliste" tabindex="0">
+            <% if (anhaenge.length) { %>
+              <div class="attachment-list-columns" aria-hidden="true">
+                <span>Datei</span><span>Verwendung</span><span>Größe</span><span>Aktionen</span>
+              </div>
+            <% } %>
+            <ul class="attachment-file-list" aria-label="Dateien in <%= selectedKategorie %>">
               <% if (!anhaenge.length) { %>
-                <div class="attachment-empty">Noch keine Anhänge in dieser Kategorie vorhanden.</div>
+                <li class="attachment-empty">Noch keine Anhänge in dieser Kategorie vorhanden.</li>
               <% } %>
               <% anhaenge.forEach((entry) => { %>
                 <%
@@ -145,50 +155,78 @@
                   const formatSource = String(entry.fileName || entry.originalName || entry.mimeType || "");
                   const fileFormat = (formatSource.includes(".") ? formatSource.split(".").pop() : entry.isPdf ? "PDF" : entry.isImage ? "IMG" : "DATEI").toUpperCase();
                 %>
-                <article class="attachment-tile">
-                  <div class="attachment-tile-button" aria-label="Anhang <%= entry.title || entry.originalName %>">
-                    <span class="attachment-format-badge <%= entry.isImage ? "is-image" : entry.isPdf ? "is-pdf" : "" %>"><%= fileFormat %></span>
-                    <strong><%= entry.title || entry.originalName %></strong>
-                    <small><%= entry.isPdf ? "PDF" : entry.isImage ? "Bild" : entry.mimeType %> · <%= entry.sizeKb %> KB</small>
-                    <span class="attachment-tile-meta"><%= entry.documentStatus %></span>
-                  </div>
-                  <div class="attachment-tile-footer">
-                    <div class="attachment-tile-badges">
-                    <span class="badge <%= entry.exists ? "on" : "off" %>"><%= entry.exists ? "vorhanden" : "fehlt" %></span>
+                <li class="attachment-file-row">
+                  <div class="attachment-file-name">
+                    <span class="attachment-format-badge <%= entry.isImage ? "is-image" : entry.isPdf ? "is-pdf" : "" %>" aria-hidden="true"><%= fileFormat %></span>
+                    <div class="attachment-file-label">
+                      <button class="attachment-name-button" type="button" data-attachment-modal-open="<%= entry.id %>" title="<%= entry.title || entry.originalName %>" aria-label="Bearbeiten: <%= entry.title || entry.originalName %>"><%= entry.title || entry.originalName %></button>
+                      <% if (entry.originalName && entry.originalName !== entry.title) { %>
+                        <small title="<%= entry.originalName %>"><%= entry.originalName %></small>
+                      <% } %>
                     </div>
-                    <button class="secondary compact-button" type="button" data-attachment-modal-open="<%= entry.id %>">Bearbeiten</button>
+                  </div>
+                  <div class="attachment-file-usage">
+                    <% if (!entry.exists) { %><span class="attachment-file-missing">Datei fehlt</span><% } %>
+                    <span><%= entry.documentStatus %></span>
+                  </div>
+                  <span class="attachment-file-size"><%= entry.sizeKb %> KB</span>
+                  <div class="attachment-file-actions">
+                    <% if (entry.exists && entry.isPdf) { %>
+                      <button class="secondary" type="button" data-pdf-modal-open data-pdf-src="/anhaenge/preview?id=<%= encodeURIComponent(entry.id) %>" data-pdf-title="<%= entry.title || entry.originalName %>" title="Vorschau" aria-label="Vorschau: <%= entry.title || entry.originalName %>"><%- include("partials/icon", { name: "file" }) %><span class="attachment-preview-label">Vorschau</span></button>
+                    <% } else if (entry.exists && entry.isImage) { %>
+                      <a class="button-link secondary" href="/anhaenge/preview?id=<%= encodeURIComponent(entry.id) %>" target="_blank" rel="noopener" title="Bildvorschau in neuem Tab" aria-label="Bildvorschau: <%= entry.title || entry.originalName %> (neuer Tab)"><%- include("partials/icon", { name: "file" }) %><span class="attachment-preview-label">Vorschau</span></a>
+                    <% } %>
+                    <% if (entry.exists) { %>
+                      <a class="button-link secondary" href="/anhaenge/download?id=<%= encodeURIComponent(entry.id) %>" title="Herunterladen" aria-label="Herunterladen: <%= entry.title || entry.originalName %>"><%- include("partials/icon", { name: "download" }) %></a>
+                    <% } %>
+                    <button class="secondary" type="button" data-attachment-modal-open="<%= entry.id %>" title="Bearbeiten" aria-label="Bearbeiten: <%= entry.title || entry.originalName %>"><%- include("partials/icon", { name: "edit" }) %></button>
                   </div>
 
                   <div class="attachment-modal" data-attachment-modal="<%= entry.id %>" hidden>
                     <div class="attachment-modal-backdrop"></div>
-                    <section class="attachment-modal-panel" role="dialog" aria-modal="true" aria-label="Anhang bearbeiten">
-                      <header class="attachment-modal-head">
+                    <section class="attachment-modal-panel attachment-edit-panel" role="dialog" aria-modal="true" aria-labelledby="attachment-edit-heading-<%= entry.id %>">
+                      <header class="attachment-modal-head attachment-edit-head">
                         <div>
-                          <strong><%= entry.title || entry.originalName %></strong>
-                          <span><%= entry.isPdf ? "PDF" : entry.isImage ? "Bild" : entry.mimeType %> · <%= entry.sizeKb %> KB · <%= entry.uploadedLabel %></span>
+                          <h2 id="attachment-edit-heading-<%= entry.id %>">Anhang bearbeiten</h2>
+                          <span><%= entry.isPdf ? "PDF" : entry.isImage ? "Bild" : entry.mimeType %> · <%= entry.sizeKb %> KB</span>
+                        </div>
+                        <div class="attachment-edit-tools">
+                          <% if (entry.exists && entry.isPdf) { %>
+                            <button class="secondary" type="button" data-pdf-modal-open data-pdf-src="/anhaenge/preview?id=<%= encodeURIComponent(entry.id) %>" data-pdf-title="<%= entry.title || entry.originalName %>">Vorschau</button>
+                          <% } else if (entry.exists && entry.isImage) { %>
+                            <a class="button-link secondary" href="/anhaenge/preview?id=<%= encodeURIComponent(entry.id) %>" target="_blank" rel="noopener">Vorschau</a>
+                          <% } %>
+                          <% if (entry.exists) { %>
+                            <a class="button-link secondary" href="/anhaenge/download?id=<%= encodeURIComponent(entry.id) %>" aria-label="Herunterladen" title="Herunterladen"><%- include("partials/icon", { name: "download" }) %></a>
+                          <% } %>
+                          <button class="secondary attachment-edit-close" type="button" data-attachment-modal-close aria-label="Schließen">×</button>
                         </div>
                       </header>
 
                       <% if (entry.isImage) { %>
                         <section class="attachment-preview">
-                          <img src="/anhaenge/preview?id=<%= encodeURIComponent(entry.id) %>" alt="Vorschau <%= entry.title || entry.originalName %>">
-                        </section>
-                      <% } else if (entry.isPdf) { %>
-                        <section class="attachment-preview attachment-preview-placeholder">
-                          <span class="attachment-file-icon is-pdf"><%- include("partials/icon", { name: "file" }) %></span>
-                          <div>
-                            <strong>PDF-Datei</strong>
-                            <span>Die Vorschau wird über den Button unten geöffnet.</span>
-                          </div>
+                          <img loading="lazy" src="/anhaenge/preview?id=<%= encodeURIComponent(entry.id) %>" alt="Vorschau <%= entry.title || entry.originalName %>">
                         </section>
                       <% } %>
 
-                      <form class="attachment-detail-form attachment-modal-grid" action="/anhaenge/<%= encodeURIComponent(entry.id) %>/aktualisieren" method="post">
+                      <form class="attachment-detail-form" action="/anhaenge/<%= encodeURIComponent(entry.id) %>/aktualisieren" method="post">
             <%- include("partials/formSecurity") %>
+                        <div class="attachment-edit-fields attachment-modal-grid">
                         <input type="hidden" name="returnKategorie" value="<%= selectedKategorie || "" %>">
-                        <input type="hidden" name="category" value="<%= selectedKategorie %>">
+                        <% if (entry.isImage && ["Fotos", "Brandschottungsfotos"].includes(entry.displayCategory)) { %>
+                          <label>
+                            <span>Fotoart</span>
+                            <select name="category" data-attachment-photo-category>
+                              <option value="Fotos" <%= entry.displayCategory === "Fotos" ? "selected" : "" %> <%= entry.assignedCount ? "disabled" : "" %>>Normales Foto</option>
+                              <option value="Brandschottungsfotos" <%= entry.displayCategory === "Brandschottungsfotos" ? "selected" : "" %>>Brandschottungsfoto</option>
+                            </select>
+                            <% if (entry.assignedCount) { %><small>Mit einer Brandschottung verknüpft.</small><% } %>
+                          </label>
+                        <% } else { %>
+                          <input type="hidden" name="category" value="<%= selectedKategorie %>">
+                        <% } %>
                         <input type="hidden" name="kapitel" value="<%= entry.kapitel || categoryDefaults.kapitel || "" %>">
-                        <label>
+                        <label class="attachment-title-field">
                           <span>Titel</span>
                           <input type="text" name="title" value="<%= entry.title || entry.originalName %>">
                         </label>
@@ -241,8 +279,8 @@
                           </label>
                         <% } %>
 
-                        <% if (entry.isImage) { %>
-                        <section class="attachment-assign-form attachment-modal-assign">
+                        <% if (entry.isImage && ["Fotos", "Brandschottungsfotos"].includes(entry.displayCategory)) { %>
+                        <section class="attachment-assign-form attachment-modal-assign" data-attachment-firestop-assignment <%= entry.displayCategory !== "Brandschottungsfotos" ? "hidden" : "" %>>
                           <div class="attachment-assign-head">
                             <strong>Brandschottung zuweisen</strong>
                             <span>Es werden nur freie Foto-Slots angezeigt. Bereits belegte Slots bleiben geschützt.</span>
@@ -297,16 +335,18 @@
                         </section>
                         <% } %>
 
-                        <small class="attachment-path"><%= entry.relativePath %></small>
+                        <details class="attachment-file-details">
+                          <summary>Dateidetails</summary>
+                          <dl>
+                            <div><dt>Originaldatei</dt><dd><%= entry.originalName || entry.fileName %></dd></div>
+                            <div><dt>Hinzugefügt</dt><dd><%= entry.uploadedLabel %></dd></div>
+                            <div><dt>Speicherort</dt><dd class="attachment-path"><%= entry.relativePath %></dd></div>
+                          </dl>
+                        </details>
+                        </div>
 
                         <footer class="attachment-modal-actions attachment-bottom-actions">
                           <div class="attachment-bottom-left">
-                            <a class="button-link" href="/anhaenge/download?id=<%= encodeURIComponent(entry.id) %>">Download</a>
-                            <% if (entry.isPdf) { %>
-                              <button class="secondary" type="button" data-pdf-modal-open data-pdf-src="/anhaenge/preview?id=<%= encodeURIComponent(entry.id) %>" data-pdf-title="<%= entry.title || entry.originalName %>">Vorschau</button>
-                            <% } else if (entry.isImage) { %>
-                              <a class="button-link secondary" href="/anhaenge/preview?id=<%= encodeURIComponent(entry.id) %>" target="_blank" rel="noopener">Vorschau</a>
-                            <% } %>
                             <button class="danger-button icon-only-button" type="submit" form="delete-<%= entry.id %>" aria-label="Anhang löschen"><%- include("partials/icon", { name: "trash" }) %></button>
                           </div>
                           <div class="attachment-bottom-right">
@@ -319,8 +359,9 @@
             <%- include("partials/formSecurity") %></form>
                     </section>
                   </div>
-                </article>
+                </li>
               <% }) %>
+            </ul>
             </div>
           </section>
         </section>

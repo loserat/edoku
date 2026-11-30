@@ -80,6 +80,26 @@ function imageAttachments(raw) {
   return normalizeAttachments(raw).filter((entry) => entry.mimeType.startsWith("image/"));
 }
 
+const PHOTO_CATEGORIES = ["Fotos", "Brandschottungsfotos"];
+
+// Bestehende Schottbezüge bestimmen die Anzeige, ohne den gespeicherten Bestand zu migrieren.
+function attachmentDisplayCategory(entry, brandschutz = []) {
+  if (entry.mimeType?.startsWith("image/") && (entry.category === "Brandschutz" ||
+    brandschutz.some(schott => [schott.foto_vorher, schott.foto_nachher].includes(entry.relativePath)))) {
+    return "Brandschottungsfotos";
+  }
+  return entry.category;
+}
+
+function validatePhotoCategory(entry, category, brandschutz = []) {
+  if (PHOTO_CATEGORIES.includes(category) && !entry.mimeType?.startsWith("image/")) {
+    throw Object.assign(new Error("Für Fotos bitte eine Bilddatei auswählen."), { status: 400, code: "PHOTO_IMAGE_REQUIRED" });
+  }
+  if (category === "Fotos" && brandschutz.some(schott => [schott.foto_vorher, schott.foto_nachher].includes(entry.relativePath))) {
+    throw Object.assign(new Error("Dieses Bild ist mit einer Brandschottung verknüpft und bleibt ein Brandschottungsfoto."), { status: 409, code: "FIRESTOP_PHOTO_LINKED" });
+  }
+}
+
 // * INFO: Trennt einen Buffer anhand eines Multipart-Boundary.
 function splitBuffer(buffer, separator) {
   const parts = [];
@@ -185,6 +205,7 @@ function logicalCategoryName(category) {
     "Datenblätter": "Datenblatt",
     "Brandschutz": "Brandschutz",
     "Fotos": "Foto",
+    "Brandschottungsfotos": "Brandschottungsfoto",
     "Pläne": "Plan",
     "Nachweise": "Nachweis",
     "Allgemein": "Anhang"
@@ -234,6 +255,7 @@ async function saveAttachment(rootDir, files, existingRaw, upload) {
   const baseName = sanitizeFileName(path.basename(originalName, extension), "anhang");
   const id = `anh_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
   const category = String(upload.fields.category || "Allgemein").trim() || "Allgemein";
+  validatePhotoCategory({ mimeType: upload.file.mimeType }, category);
   const title = String(upload.fields.title || path.basename(originalName, extension) || originalName).trim() || originalName;
   const kapitel = String(upload.fields.kapitel || "").trim();
   const stockwerk = String(upload.fields.stockwerk || "").trim();
@@ -383,6 +405,9 @@ function assignAttachmentToBrandschutz(brandschutz, relativePath, brandschutzId,
 }
 
 module.exports = {
+  PHOTO_CATEGORIES,
+  attachmentDisplayCategory,
+  validatePhotoCategory,
   detectAttachmentMime,
   attachmentPreviewMime,
   resolveAttachmentFile,

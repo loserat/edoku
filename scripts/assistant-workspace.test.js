@@ -38,3 +38,8 @@ test('Artikel nur einmal zählen; geprüfte oder vorgeschlagene Unterlagen bleib
   assert.equal(view.counts.waiting, 1);
   assert.equal(view.next.kind, 'article');
 });
+test('Hinweis und Unterlage bleiben eine sichtbare Aufgabe; zielgebundene Zurückstellung bleibt wartend',()=>{
+ const entries=[entry('one',{job:{id:'one',projectId:'synthetic',questions:[{id:'later',targets:[{kind:'requirement',requirementId:'manual'}]}]},workItems:[{state:'deferred',target:{kind:'question',questionId:'later'},reason:'Auf Benutzerwunsch offenlassen'}],projectReadiness:{requirements:[{id:'manual',title:'Herstelleranleitung A1',category:'Bedienungsanleitungen'}]},agentIssues:[{code:'DEVICE_REFERENCE_CHANGED',requirementId:'manual',message:'Gerätezuordnung prüfen.'}]})];
+ const before=JSON.stringify(entries),view=buildWorkspace(entries);
+ assert.equal(view.rows.length,1);assert.equal(view.counts.waiting,1);assert.equal(view.counts.research,0);assert.equal(view.next,null);assert.equal(view.rows[0].issue,'Gerätezuordnung prüfen.');assert.equal(JSON.stringify(entries),before);
+});

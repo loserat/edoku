@@ -160,9 +160,11 @@ test('Assistent-Übersicht: offene Aufgaben getrennt, kompakte Einzelprüfung un
     assert.match(questions,/name="answers\[open\]"/);assert.doesNotMatch(questions,/name="answers\[done\]"/);
     assert.match(await ui.page(base+'?ansicht=verlauf'),/BESTAETIGTE_ANTWORT/);
     const review=await ui.page(base+'/dateien/'+docs[0].id);
-    assert.match(review,/name="continueReview" value="1"/);assert.match(review,/<details class="assistant-assignment"><summary>Zuordnung ändern/);
-    assert.ok(review.indexOf('name="title"') < review.indexOf('class="assistant-assignment"'));
-    assert.match(review,/<details class="assistant-source-details"><summary>Quelle &amp; Details/);
+    assert.match(review,/name="continueReview" value="1"/);
+    for (const pane of ['file','assignment','details']) assert.match(review,new RegExp('data-review-tab="'+pane+'"'));
+    assert.ok(review.indexOf('name="title"') < review.indexOf('data-review-pane="assignment"'));
+    assert.match(review,/name="deviceReferencesPresent" value="1"/);
+    assert.doesNotMatch(review,/class="assistant-assignment"|class="assistant-source-details"/);
     assert.doesNotMatch(review,/data-file-row|name="answers\[/);
     await (await ui.request(base+'/dateien/'+docs[0].id+'/inhalt')).arrayBuffer();
     const fields={sha256:docs[0].sha256,revision:(await f.request('/projects/same')).etag.slice(1,-1),title:docs[0].title,category:'Nachweise',continueReview:'1'};
@@ -643,7 +645,7 @@ test('Arbeitsplatz: Zurückstellen und Wiederaufnahme schützen Versionen und la
     await request(api, {method:'PATCH',body:{questions:[{id:'place',prompt:'Wo ist das künstliche Gerät montiert?',required:true}]}});
     const ui = await reviewer(f.base,f.password);
     const html = await ui.page(base);
-    assert.match(html,/data-work-drawer/); assert.match(html,/data-work-filter="waiting"/); assert.match(html,/Material hinzufügen/);
+    assert.match(html,/data-work-drawer/); assert.match(html,/data-work-filter-select/); assert.match(html,/<option value="waiting">/); assert.match(html,/Material hinzufügen/);
     const versions = async () => ({revision:(await request('/projects/same')).etag.slice(1,-1),jobVersion:(await request(api)).data.data.version});
     const hold = {target:JSON.stringify({kind:'question',questionId:'place'}),state:'deferred',reason:'Die Angabe kommt nach dem nächsten Vororttermin.',resumeCondition:'Nach dem Vororttermin',...await versions()};
     assert.equal((await ui.post(base+'/arbeit',hold)).status,302);

@@ -1,5 +1,13 @@
 # Doku-Assistent
 
+Die Aufgabenübersicht zeigt eine flache Liste. Über „Jetzt bearbeiten“, „Wartet“ oder „Alle Aufgaben“ im Auswahlfeld die passende Ansicht wählen; die Suche grenzt Artikel oder Aufgaben gezielt ein. Die nächste verfügbare Aktion ist direkt in ihrer Zeile hervorgehoben. Lange Listen scrollen innerhalb des Listenbereichs. Einstellungen und Punktbearbeitung öffnen in einem eigenen Dialog ohne verschachtelte Aufklappbereiche. Die Einstellungen erscheinen in einem kompakten, mittig platzierten Fenster. Bei geringer Bildschirmhöhe scrollt dessen Inhalt; die Schließen-Schaltfläche bleibt erreichbar.
+
+Die Dateiprüfung öffnet mittig mit großer PDF-Vorschau. Rechts wechseln **Datei**, **Zuordnung** und **Details** zwischen den Angaben; verschachtelte Klappmenüs entfallen. Titel, Kategorie und ausgewählte Geräte sind direkt sichtbar. **Ablehnen** und **Zurückziehen** öffnen einen eigenen Begründungsschritt, aus dem sich zur Prüfung zurückkehren lässt. Quelle, Artikelprüfung, Anforderungsbezüge und Prüfsumme bleiben unter Details erhalten. Nach einer Entscheidung geht es zur nächsten Datei in der Prüfreihenfolge; jede neue Datei erfordert erneut deine Sichtung und Einzelfreigabe.
+
+Mehrere Hinweise zur Gerätezuordnung derselben Unterlage werden gemeinsam dargestellt. Eine gespeicherte Zurückstellung an einer zugehörigen Frage bleibt in der Anzeige wartend. Das verändert keine gespeicherten Anforderungen, Dateientscheidungen oder Regeln des Agenten. Jede Datei weiterhin einzeln sichten und manuell freigeben.
+
+Ab 0.3.3-beta.8 bleiben blockierte Einzelaufgaben sichtbar, ohne unabhängig bearbeitbare Unterlagen oder die nächsten Nutzerfragen zu verdrängen. Umfangsfragen je Artikel beantworten; eine zusammengefasste Chatdarstellung erzeugt keine zusätzliche fachliche Pflicht. Der Fortschritt zählt dieselbe Materiallücke nur einmal und bleibt beim Aufteilen derselben Fragen gleich. Historische Herstellerkorrekturen brauchen eine ausdrückliche zielbezogene Bestätigung; Dateien bleiben weiterhin manuell einzeln freizugeben.
+
 Ein Agent kann tatsächlich ausgeführte Schotts mit `edoku_add_firestop` erfassen und über `edoku_patch_firestop` gezielt ergänzen. Vorher Bestand abgleichen, Benutzerbeleg speichern und den Leistungsbereich Brandschutzabschottungen aktivieren. Die Materialposition des Schaums bzw. Steins ersetzt keinen physischen Schotteintrag. Nicht bekannte Systemwahl, Wandaufbau, Feuerwiderstand oder Einbaudaten bleiben offen. [Felder, Versionsschutz und Ablauf](API_MCP.md#tatsächliche-schotts-erfassen).
 
 Der Doku-Assistent zeigt die offenen Aufgaben des aktuell geöffneten Projekts. Es gibt im Assistenten keine Projektwahl. Material ergänzen, notwendige Angaben beantworten und vorgeschlagene Dateien einzeln prüfen stehen im Vordergrund. Ein externer Agent kann über [MCP](API_MCP.md) mitarbeiten; edoku startet selbst keinen KI-Dienst.
@@ -8,7 +16,7 @@ Der Doku-Assistent zeigt die offenen Aufgaben des aktuell geöffneten Projekts. 
 
 Die Kopfzeile zeigt das aktuelle Projekt. Oben ist die nächste verfügbare Aktion direkt erreichbar: zuerst eine Datei einzeln prüfen, danach fehlende Angaben ergänzen oder Unterlagen und Zuordnungen ansehen. Diese Anzeige ordnet vorhandene GUI-Aktionen; die fachlichen Abhängigkeiten und der Agentenablauf werden weiterhin von edoku berechnet.
 
-Die Arbeitsliste trennt **Dateien prüfen**, **Angaben ergänzen**, **Unterlagen & Zuordnungen** und **Wartet**. Suche und Filter mit Zählern helfen bei längeren Listen. „Aktiv“ blendet wartende Punkte aus; „Alle“ zeigt auch diese. Filter verändern keinen Aufgabenstatus. Sind nur wartende Punkte übrig, nennt die Übersicht dies ausdrücklich; eine leere Ansicht bestätigt keine vollständige Dokumentation. Details erscheinen erst beim Öffnen einer Aufgabe. Einstellungen enthalten Materialausschlüsse und die MCP-Verbindung; Brandschutzhinweise sind aufklappbar.
+Die flache Arbeitsliste enthält Dateien, fehlende Angaben und Unterlagen-/Zuordnungsaufgaben. „Jetzt bearbeiten“ blendet wartende Punkte aus, „Wartet“ zeigt Zurückstellungen und „Alle Aufgaben“ den gesamten offenen Bestand. Suche und Filter verändern keinen Aufgabenstatus. Sind nur wartende Punkte übrig, nennt die Übersicht dies ausdrücklich; eine leere Ansicht bestätigt keine vollständige Dokumentation. Details und Einstellungen öffnen in eigenen Dialogen.
 
 Verbindungsklemmen, Kabel/Leitungen und Befestigungsmaterial lassen sich projektbezogen ausnehmen. Das steuert neue Materialübernahme, Recherche und erzeugte Gerätelisten; gespeicherte Positionen und frühere Dateientscheidungen bleiben erhalten. Technische Systemteile nicht pauschal als Verbrauchsmaterial behandeln.
 
@@ -26,13 +34,13 @@ Keine Sammelfreigabe und keine vorausgewählte Sichtungsbestätigung. API und MC
 
 Nach einer Entscheidung folgt die nächste offene Datei hinter der aktuellen Position, ohne automatischen Rücksprung zum Anfang. Frühere übersprungene Dateien bleiben offen und sind über die Dateiliste erreichbar. Jede nächste Datei benötigt eine neue Sichtung und Einzelbestätigung. Der Wechsel ohne vollständiges Neuladen ändert diese Bedingungen nicht.
 
-Die Dateiansicht zeigt die Anzahl wartender Einzelprüfungen und einen direkten Einstieg. Die Arbeitsliste und die nächste Aktion aktualisieren sich nach einer Entscheidung. Quelle und Zuordnung sind in der Einzelprüfung erreichbar; die begründete Ablehnung lässt sich bei Bedarf aufklappen.
+Die Dateiansicht zeigt die Anzahl wartender Einzelprüfungen und einen direkten Einstieg. Die Arbeitsliste und die nächste Aktion aktualisieren sich nach einer Entscheidung. Quelle und Zuordnung sind in der Einzelprüfung erreichbar; eine begründete Ablehnung hat einen eigenen Bearbeitungsschritt.
 
 Gegenstandslose offene Vorschläge lassen sich mit Begründung zurückziehen. Das ist keine Ablehnung wegen des Inhalts und keine Freigabe. Originale und Verlauf bleiben erhalten; bereits entschiedene Vorschläge sind geschützt.
 
 ## Angaben, Wartezustände und Ausgabe
 
-Notwendige Angaben im Seitenbereich beantworten. Zurückstellen benötigt Grund und gegebenenfalls eine Wiederaufnahmebedingung; es erfüllt keine Pflichtunterlage. Ein neuer passender Beleg kann die Bearbeitung wieder ermöglichen. Einzelne Blocker und offene Freigaben sperren keine unabhängigen Artikelrecherchen.
+Notwendige Angaben im Dialog des jeweiligen offenen Punkts beantworten. Zurückstellen benötigt Grund und gegebenenfalls eine Wiederaufnahmebedingung; es erfüllt keine Pflichtunterlage. Ein neuer passender Beleg kann die Bearbeitung wieder ermöglichen. Einzelne Blocker und offene Freigaben sperren keine unabhängigen Artikelrecherchen.
 
 Dateien, Datenblätter, Ausgabe und Verlauf haben eigene Ansichten. Geräte besitzen getrennte Zuordnungen für Anleitung und Datenblatt. Vor Hintergrundexport werden Pflichtangaben, Dateifreigaben und passende Gerätebeziehungen geprüft. Projekttexte können intern bleiben; unvollständige Entwürfe erfüllen keine Pflicht. Ein technisch erzeugter Export ersetzt keine fachliche Abnahme.
 

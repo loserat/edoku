@@ -277,6 +277,8 @@ const DEFAULT_SYSTEM_SETTINGS = {
       anzahlModus: "manuell",
       ordnerAnzahl: 1,
       seitenProOrdner: 80,
+      textausrichtung: "laengs",
+      showLogo: true,
       showProjektname: true,
       showProjektnummer: true,
       showAuftraggeber: false,

@@ -35,7 +35,7 @@ function compactStatusRow(section, row) {
 }
 function readinessView(status, query, jobVersion = null) {
   if (query.view === 'full' && query.section === 'summary') return status;
-  const counts = { issues: status.issues.length, questions: status.suggestedQuestions.length, pendingDocuments: status.pendingDocuments.length,
+  const counts = { issues: status.issues.length, questions: status.issues.filter(issue=>issue.code==='ANSWER_REQUIRED').length, suggestedQuestions:status.suggestedQuestions.length, pendingDocuments: status.pendingDocuments.length,
     requirements: status.requirements.length, fulfilledRequirements: status.requirements.filter(row => row.fulfilled && row.applicable !== false).length,
     missingRequirements: status.requirements.filter(row => !row.fulfilled && row.applicable !== false).length,
     inactiveRequirements: status.requirements.filter(row => row.applicable === false).length, missingOutputs: status.export.missingOutputs.length };

@@ -2,8 +2,9 @@ const { filterExportGeraetelisten } = require('./documentationPlanService');
 const { deviceListFieldsForLeistungsbereich } = require('./geraetelistenService');
 const { normalizeBrandschutz, BRANDSCHUTZ_REQUIRED_FIELDS } = require('./brandschutzService');
 const materialPolicy = require('./documentationMaterialPolicy');
+const targetKey = require('./questionResolutionService').key;
 
-const POLICY = 'documentation_inputs_v1';
+const POLICY = 'documentation_inputs_v2';
 const present = value => String(value ?? '').trim().length > 0;
 function count(total, missing) {
   missing = Math.min(total, Math.max(0, missing));
@@ -41,8 +42,19 @@ function buildProgress(data, { coverage = { articles: 0, approved: 0, pending: 0
   const fireMissing = firestops.reduce((n, row) => n + BRANDSCHUTZ_REQUIRED_FIELDS.filter(field => !present(row[field])).length, 0);
   add('firestops', 'Brandschutz', fireTotal || (areas.aktiv?.includes('Brandschutzabschottungen') ? 1 : 0), firestops.length ? fireMissing : areas.aktiv?.includes('Brandschutzabschottungen') ? 1 : 0);
   add('facts', 'Einbaudaten und Voraussetzungen', facts.length, facts.filter(fact => fact.state !== 'confirmed').length);
-  const answers = issues.filter(issue => issue.code === 'ANSWER_REQUIRED');
-  add('answers', 'Offene Rückfragen', answers.length, answers.length);
+  // Fragen zählen nach ihrem fachlichen Ziel, nicht nach der Aufteilung im Chat.
+  const answerTargets = new Set();
+  for (const issue of issues.filter(issue => issue.code === 'ANSWER_REQUIRED')) {
+    for (const target of issue.targets?.length ? issue.targets : [{ kind: 'legacy_question', id: issue.key }]) {
+      const represented = ['material', 'material_source'].includes(target.kind) && material.source !== 'legacy_inventory'
+        || target.kind === 'project' && fields.includes(target.field)
+        || target.kind === 'device' && filterExportGeraetelisten(data.geraetelisten || [], areas, project).some(list => list.id === target.listId && list.positionen.some(row => Number(row.pos) === target.position) && deviceListFieldsForLeistungsbereich(list.leistungsbereich).some(field => field.name === target.field && field.required))
+        || target.kind === 'requirement' && requirements.some(row => row.id === target.requirementId && row.applicable !== false)
+        || target.kind === 'fact' && facts.some(fact => fact.key === target.key && targetKey(fact.subject) === targetKey(target.subject));
+      if (!represented) answerTargets.add(targetKey(target));
+    }
+  }
+  add('answers', 'Weitere offene Angaben', answerTargets.size, answerTargets.size);
   const counted = new Set(['PROJECT_FIELD_MISSING','SERVICE_AREA_MISSING','MATERIAL_IMPORT_INCOMPLETE','MATERIAL_ASSIGNMENT_OPEN','MATERIAL_SOURCE_MISSING','DEVICE_LIST_EMPTY','DEVICE_FIELD_MISSING','FIRESTOPS_MISSING','FIRESTOP_FIELD_MISSING','FACT_DEPENDENCY_MISSING','REQUIRED_DOCUMENT_MISSING','ANSWER_REQUIRED']);
   const other = issues.filter(issue => !counted.has(issue.code));
   add('validation', 'Weitere Prüfungen', other.length, other.length);
@@ -57,7 +69,8 @@ function buildProgress(data, { coverage = { articles: 0, approved: 0, pending: 0
   const combined = count(inputs.total + documents.total, inputs.missing + documents.missing);
   const complete = inputs.complete && documents.complete && pendingFiles === 0 && issues.length === 0;
   // Equal input/evidence weight prevents many filled device fields masking missing originals.
-  const percent = Math.round(documents.total ? (inputs.percent + documents.percent) / 2 : inputs.percent);
+  const ratio = part => part.total ? part.done / part.total : 1;
+  const percent = Math.round(100 * (documents.total ? (ratio(inputs) + ratio(documents)) / 2 : ratio(inputs)));
   return { policy: POLICY, ...combined, percent: complete ? 100 : Math.min(99, percent), complete,
     data: inputs, documents: { ...documents, pending: coverage.pending || 0 }, review: { pending: pendingFiles, complete: pendingFiles === 0 }, checks };
 }

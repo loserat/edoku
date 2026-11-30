@@ -120,3 +120,11 @@ Keine neue Datenmigration oder Schlüsseländerung. Die Fortschrittsanzeige wird
 ## 0.3.3-beta.4
 
 Keine Datenmigration oder Zugangsänderung. API 3.17.0/MCP 3.18.0 behalten 58 Werkzeuge. Vor Online-Aktivierung Sicherung und separaten Wiederherstellungsstart prüfen. Passende historische V10-Prüfsperren werden ausschließlich berechnet wieder bearbeitbar; gespeicherte Belege/Freigaben bleiben unverändert. Ein neuer V11-Fehler löst keine automatische Wiederholung aus. Dateien weiterhin ausschließlich manuell einzeln freigeben.
+
+## 0.3.3-beta.5 bis 0.3.3-beta.12
+
+Diese Stände erweitern Aufgaben-/Quellenprüfung und Oberfläche ohne zusätzliche Bestandsmigration oder neue Freigaberechte. Die Softwareversion allein löst keine Migration aus. Ältere Installationen mit noch nicht aktiviertem Vorschlagsspeicher benötigen weiterhin den oben ausdrücklich beschriebenen Upgrade-Schritt.
+
+Bestehende Einstellungen, Quellen, Konten, Projektpfade und Dateientscheidungen übernehmen. Neue Druckoptionen werden mit Standardwerten gelesen; bestehende Projekt-PDFs werden nicht beim Update neu erzeugt. Unter Ordneretiketten beziehen sich Änderungen an Text, Logo und Feldauswahl erst auf ein neu erzeugtes Druck-PDF. HTTP-API 3.20.0 / MCP 3.21.0 stellen 58 Werkzeuge bereit; die tatsächlich installierten Werte unter Einstellungen → System kontrollieren und den MCP-Client nach dem Serverwechsel neu verbinden.
+
+Vor Aktivierung Vollsicherung samt bisherigem Abbild erstellen und getrennte Wiederherstellung mit altem sowie neuem Stand prüfen. Danach Daten-/Dateivergleich, gesunden Start und bestehende Anmeldung nachweisen. Öffentliche Produktanleitung, lokaler Sicherungsnachweis und tatsächlich aktivierter Stand sind getrennt zu führen. Neue Dateien weiterhin ausschließlich manuell einzeln freigeben.

@@ -4,6 +4,48 @@ document.addEventListener('DOMContentLoaded', () => {
   let busy = false, uncertain = false;
   const notify = data => { if (parent !== window) parent.postMessage(data, location.origin); };
   const context = () => host.querySelector('[data-review-id]')?.dataset;
+  function selectPane(review, name) {
+    review.querySelectorAll('[data-review-pane]').forEach(pane => { pane.hidden = pane.dataset.reviewPane !== name; });
+    review.querySelectorAll('[data-review-tab]').forEach(tab => {
+      const selected = tab.dataset.reviewTab === name;
+      tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1;
+    });
+  }
+  function initializePanels() {
+    const review = host.querySelector('[data-review-id]'); if (!review) return;
+    review.querySelector('[data-review-tabs]').hidden = false;
+    review.querySelector('[data-review-actions]')?.removeAttribute('hidden');
+    review.querySelectorAll('[data-review-decision]').forEach(pane => { pane.hidden = true; });
+    review.querySelectorAll('[data-review-action="approve"]').forEach(button => { button.hidden = false; });
+    selectPane(review, 'file');
+  }
+  document.addEventListener('click', event => {
+    if (!host.contains(event.target)) return;
+    const review = host.querySelector('[data-review-id]'); if (!review) return;
+    const tab = event.target.closest('[data-review-tab]');
+    if (tab) selectPane(review, tab.dataset.reviewTab);
+    const action = event.target.closest('[data-review-action]'); if (!action) return;
+    const approve = action.dataset.reviewAction === 'approve';
+    review.querySelector('[data-document-approval]').hidden = !approve;
+    review.querySelector('[data-review-tabs]').hidden = !approve;
+    review.querySelector('[data-review-actions]').hidden = !approve;
+    review.querySelectorAll('[data-review-decision]').forEach(pane => { pane.hidden = pane.dataset.reviewDecision !== action.dataset.reviewAction; });
+    if (approve) { selectPane(review, 'file'); review.querySelector('[data-review-tab="file"]').focus(); }
+    else review.querySelector('[data-review-decision]:not([hidden]) textarea')?.focus();
+  });
+  document.addEventListener('keydown', event => {
+    const tab = event.target.closest('[data-review-tab]');
+    if (!tab || !host.contains(tab) || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault(); const review = host.querySelector('[data-review-id]'),tabs=[...review.querySelectorAll('[data-review-tab]')];
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length-1 : (tabs.indexOf(tab)+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+    selectPane(review,tabs[index].dataset.reviewTab);tabs[index].focus();
+  });
+  document.addEventListener('edoku-review-replaced', initializePanels);
+  document.addEventListener('invalid', event => {
+    if (!host.contains(event.target)) return;
+    const pane = event.target.closest('[data-review-pane]');
+    if (pane?.hidden) selectPane(host.querySelector('[data-review-id]'), pane.dataset.reviewPane);
+  }, true);
   function feedback(message) {
     let node = host.querySelector('[data-review-feedback]');
     if (!node) { node = document.createElement('p'); node.setAttribute('role','status'); host.append(node); }
@@ -85,5 +127,5 @@ document.addEventListener('DOMContentLoaded', () => {
       if(committed)notify({type:'edoku-review-dirty',dirty:false});
     }
   });
-  buttons();
+  initializePanels(); buttons();
 });

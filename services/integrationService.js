@@ -7,7 +7,7 @@ const { assertSafePath } = require("./pathService");
 const store = require("./projectDataStoreService");
 const { id, projectPatch, positionPatch, approvedDocumentLink, attachmentPatch, sections, serviceAreaSelection, documentSelection, systemSelection } = require("../src/api/schemas");
 const { linkDeviceDocuments, resolveDeviceReferences, referenceKey } = require("./deviceDocumentService");
-const { resolveAttachmentFile, deleteAttachment, syncAttachmentFileName } = require("./attachmentService");
+const { resolveAttachmentFile, deleteAttachment, syncAttachmentFileName, validatePhotoCategory } = require("./attachmentService");
 const { updateAttachmentDocumentMeta, defaultDocumentMetaForCategory } = require("./documentAttachmentService");
 const { createDocumentAssistantService } = require("./documentAssistantService");
 const crypto = require("node:crypto"), fs = require("node:fs/promises");
@@ -160,6 +160,8 @@ function createIntegrationService(root) {
       if (projectText && projectText.scope !== "documentation") throw fault("Interne Projekttexte dürfen nicht als normale Anhänge umkategorisiert werden.", 403, "INTERNAL_DOCUMENT_ONLY");
       const category = input.category || current.category;
       const categoryChanged = category !== current.category;
+      const brandschutz = await read(auth, projectId, "brandschutz");
+      if (input.category) validatePhotoCategory(current, category, brandschutz);
       if (categoryChanged && current.deviceReferences?.length) throw fault("Vor einer Kategorienänderung zuerst die Geräteverknüpfung prüfen.", 409, "DEVICE_DOCUMENT_CATEGORY_CONFLICT");
       const categoryDefaults = defaultDocumentMetaForCategory(category);
       const updated = updateAttachmentDocumentMeta(attachments, attachmentId, {
@@ -171,6 +173,13 @@ function createIntegrationService(root) {
       });
       const synced = await syncAttachmentFileName(root, files, updated, attachmentId);
       await writeJson(files.anhaenge, synced.attachments);
+      if (synced.renamed && brandschutz.some(entry => [entry.foto_vorher, entry.foto_nachher].includes(synced.renamed.oldRelativePath))) {
+        await writeJson(files.brandschutz, brandschutz.map(entry => ({
+          ...entry,
+          foto_vorher: entry.foto_vorher === synced.renamed.oldRelativePath ? synced.renamed.newRelativePath : entry.foto_vorher,
+          foto_nachher: entry.foto_nachher === synced.renamed.oldRelativePath ? synced.renamed.newRelativePath : entry.foto_nachher
+        })));
+      }
       return synced.attachments.find(item => item.id === attachmentId);
     });
   }

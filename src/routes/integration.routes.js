@@ -58,9 +58,14 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
       let continuation = refresh;
       try {
         const plan = await workflow.inspect(req.user.id,projectId,{jobId,view:'compact',limit:1});
-        continuation = Object.fromEntries(['contractVersion','projectId','jobId','jobVersion','projectETag','checkpoint','execution','nextAction','blockers'].map(key=>[key,plan[key]]));
-        if(continuation.nextAction)continuation.nextAction=Object.fromEntries(['id','code','title','target','tool','call','contextRead','requiredInputs','userDecision'].filter(key=>plan.nextAction[key]!==undefined).map(key=>[key,plan.nextAction[key]]));
-        if (Buffer.byteLength(JSON.stringify({...body,continuation})) > 6500) continuation = refresh;
+        continuation = Object.fromEntries(['contractVersion','projectId','jobId','jobVersion','projectETag','checkpoint','execution','nextAction','alternativeActions','blockers'].map(key=>[key,plan[key]]));
+        if(continuation.nextAction) {
+          const fields=['id','code','title','target','tool','call','contextRead','requiredInputs','userDecision','article','recovery'];
+          if(plan.nextAction.recovery)fields.push('instructions');
+          continuation.nextAction=Object.fromEntries(fields.filter(key=>plan.nextAction[key]!==undefined).map(key=>[key,plan.nextAction[key]]));
+        }
+        const receiptLimit=/\/withdrawals$/.test(req.path)?1500:6500;
+        if (Buffer.byteLength(JSON.stringify({...body,continuation})) > receiptLimit) continuation = refresh;
       } catch { /* The successful write remains authoritative; refresh is safe and explicit. */ }
       res.set('Preference-Applied','return=next-action');
       return send({...body,continuation});
@@ -166,7 +171,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
   router.get('/projects/:projectId/datasheet-coverage', scope('projects:read'), scope('devices:read'), scope('documents:read'), scope('assistant:read'), authorizedProject, respondRead(async req => {
     const options = parse(coverageQuery, req.query);
     const result = await datasheets.inspect(req.user.id, req.params.projectId);
-    const items = result.items.filter(item => (!options.articleId || item.id === options.articleId) && (options.status === 'all' || (options.status === 'open' ? item.status !== 'approved' : item.status === options.status)));
+    const items = result.items.filter(item => (!options.articleId || item.id === options.articleId) && (!options.listId || item.references.some(ref=>ref.listId===options.listId&&ref.position===options.position)) && (options.status === 'all' || (options.status === 'open' ? item.status !== 'approved' : item.status === options.status)));
     return { ...result, ...paginate(items, options), exclusions: result.exclusions.slice(0,3), exclusionsTotal: result.exclusions.length, exclusionsTruncated: result.exclusions.length>3, materialExclusions: require("../../services/documentationMaterialPolicy").effective((await service.get(req.integration,req.params.projectId)).projekt).exclusions };
   }));
   router.post('/projects/:projectId/datasheet-searches', scope('projects:write'), scope('devices:read'), scope('documents:read'), scope('assistant:read'), authorizedProject, guard, audit.middleware, wrap(async (req, res) => {
@@ -246,7 +251,11 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
     const updated=assistant.update(req.user.id, req.params.jobId, input);
     return ok(req,res,view==='compact'?require('../../services/agentContractService').detail(updated,{}):updated);
   }));
-  router.post("/projects/:projectId/assistant/jobs/:jobId/answers", scope("assistant:write"), authorizedProject, authorizedJob, guard, audit.middleware, wrap((req, res) => ok(req, res, assistant.recordAnswers(req.user.id, req.params.jobId, req.body))));
+  router.post("/projects/:projectId/assistant/jobs/:jobId/answers", scope("assistant:write"), authorizedProject, authorizedJob, guard, audit.middleware, wrap((req, res) => {
+    const job = assistant.recordAnswers(req.user.id, req.params.jobId, req.body);
+    const compact = String(req.get('prefer') || '').split(',').some(value => value.trim() === 'return=next-action');
+    return ok(req,res,compact ? {id:job.id,projectId:job.projectId,version:job.version,status:job.status,recordedAnswers:req.body.answers?.length || 0,obsoleteQuestions:req.body.obsolete?.length || 0,fileApproval:'manual_gui_per_file'} : job);
+  }));
   router.patch('/projects/:projectId/assistant/jobs/:jobId/requirements/:requirementId', scope('assistant:write'), scope('projects:write'), scope('devices:read'), authorizedProject, authorizedJob, guard,
     (req, res, next) => { req.assistantAuditEvent = 'assistant.requirement.correct'; next(); }, audit.middleware, wrap(async (req, res) => {
       const result = await service.mutate(req.integration, req.params.projectId, req.get('if-match'), () => assistant.correctRequirement(req.user.id, req.params.jobId, parse(id, req.params.requirementId), req.body));

@@ -1,4 +1,5 @@
 const rules = [
+  [/manufacturer_(?:not_in_pdf|conflict)/i,'MANUFACTURER_UNCONFIRMED','identity','agent','Hersteller im Original oder durch eine streng artikelgebundene Originalherkunft belegen; fremde Unterlagen nicht übernehmen.'],
   [/PDF_DIMENSION_LAYOUT_UNSUPPORTED|dimension_layout_unconfirmed/i,'PDF_DIMENSION_LAYOUT_UNSUPPORTED','technical','maintainer','Maßtabelle des artikelgebundenen Original-PDFs technisch prüfen; belegte Produktmaße nicht erneut erfragen.'],
   [/dimension_table_conflict|dimension_mismatch/i,'DOCUMENT_DIMENSION_CONFLICT','identity','user_or_source','Belegte Maße und widersprüchliche Originalangaben gezielt abgleichen; Gerätewerte nicht zur Umgehung ändern.'],
   [/document_article_conflict/i,'DOCUMENT_ARTICLE_CONFLICT','identity','agent','Original mit widerspruchsfreier Artikelzuordnung suchen; keine Maße fremder Produkte verwenden.'],
@@ -9,12 +10,14 @@ const rules = [
   [/manufacturer_page_article_not_confirmed|no_bound_pdf_link/i,'ARTICLE_SOURCE_UNCONFIRMED','source','agent','Passende Herstellerseite mit Artikelbeleg und verlinktem Original suchen.'],
   [/PROPOSAL_(?:CONFLICT|STORAGE_UPGRADE_REQUIRED)/i,'PROPOSAL_CONFLICT','technical','maintainer','Vorhandenen Vorschlag und Zurückziehung prüfen; Bestandszuordnung nicht still überschreiben.'],
   [/SOURCE_(?:TIMEOUT|FETCH|NETWORK|DOWNLOAD_FAILED|NOT_PDF)|fetch_failed/i,'SOURCE_UNREACHABLE','source','agent','Neue Erreichbarkeit oder alternative offizielle Quelle nachweisen.'],
+  [/pdf_text_unreadable|PDF_TEXT_UNAVAILABLE|source_or_text_check_failed/i,'PDF_TEXT_UNAVAILABLE','technical','maintainer','Original-PDF und begrenzte Textextraktion technisch prüfen; keine Artikelantwort oder Freigabe daraus ableiten.'],
+  [/VERIFICATION_BLOCKED/,'VERIFICATION_BLOCKED','technical','maintainer','Konkreten Prüfbefund technisch erneut bestimmen; fehlende Detailursache nicht als Benutzerfrage behandeln.'],
   [/variant|variante/i,'VARIANT_UNCONFIRMED','identity','user_or_source','Exakte Variante durch vorhandenen Beleg oder gezielte Antwort klären.'],
   [/article|artikel/i,'ARTICLE_UNCONFIRMED','identity','user_or_source','Exakte Artikelnummer in der Herstellerunterlage belegen.']
 ];
 function classify(search) {
   if (!search || !['blocked','not_found'].includes(search.outcome)) return null;
-  if (search.outcome === 'not_found') return {code:'DOCUMENT_NOT_FOUND',kind:'source',owner:'agent',resumeWhen:'Neue Quelle oder neue Artikelinformation liegt vor.',repeatWithoutNewEvidence:false};
+  if (search.outcome === 'not_found' && !/SOURCE_[A-Z_]+|manufacturer_(?:source|page_article)_unconfirmed|no_bound_pdf_link|pdf_not_linked_by_manufacturer/.test([search.blockerCode,search.reason].join(' '))) return {code:'DOCUMENT_NOT_FOUND',kind:'source',owner:'agent',resumeWhen:'Neue Quelle oder neue Artikelinformation liegt vor.',repeatWithoutNewEvidence:false};
   const text = [search.reason,search.evidence?.sourceQuote,search.blockerCode].filter(Boolean).join(' ').replace(/manufacturer_pdf_article_variant_v\d+/g,'');
   const specific = search.blockerCode && !['VERIFICATION_BLOCKED','VARIANT_UNCONFIRMED','ARTICLE_UNCONFIRMED'].includes(search.blockerCode) ? rules.find(([,code])=>code===search.blockerCode) : null;
   const rule = specific || rules.find(([pattern])=>pattern.test(text));
@@ -32,8 +35,8 @@ function summarize(items, projectId) {
   const groupKey = item => ['technical','configuration'].includes(item.kind) ? 'technical' : item.kind === 'identity' ? 'identity' : item.kind === 'reference' ? 'references' : 'sources';
   for (const item of items) counts[groupKey(item)]++;
   const first = items.find(item => groupKey(item) === 'technical') || items[0];
-  const read = first?.articleId ? {tool:'edoku_datasheet_coverage',arguments:{projectId,articleId:first.articleId,limit:1}}
-    : first?.attachmentId ? {tool:'edoku_documentation_status',arguments:{projectId,section:'issues',limit:1}} : null;
+  const read = first?.contextRead || (first?.articleId ? {tool:'edoku_datasheet_coverage',arguments:{projectId,articleId:first.articleId,limit:1}}
+    : first?.attachmentId ? {tool:'edoku_documentation_status',arguments:{projectId,section:'issues',limit:1}} : null);
   return {total:items.length,counts,groups:[...groups.values()].sort((a,b) => Number(['technical','configuration'].includes(b.kind)) - Number(['technical','configuration'].includes(a.kind))).slice(0,3),groupCount:groups.size,
     ...(first ? { next: {code:first.code,owner:first.owner,...(read ? {contextRead:read} : {})} } : {}),
     details:{tool:'edoku_datasheet_coverage',status:'open',limit:3},repeatWithoutNewEvidence:false};

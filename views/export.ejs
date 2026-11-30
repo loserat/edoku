@@ -2,6 +2,7 @@
 <html lang="de">
   <head>
     <%- include("partials/head", { pageTitle: "Export" }) %>
+    <link rel="stylesheet" href="/css/components/binder-printing.css">
   </head>
   <body>
     <%# Exportansicht: bündelt PDF-Vorschau, Exportstruktur, Aktionen und finale Exportliste. %>
@@ -312,94 +313,8 @@
         </section>
 
         <section id="ordnerruecken" class="tab-panel export-panel" data-tab-panel="ordnerruecken">
-          <div class="panel-head">
-            <div>
-              <h2>Ordnerrücken</h2>
-              <p>Separate Ordnerrücken für Dokumentationsordner erzeugen.</p>
-            </div>
-          </div>
-
-          <section class="export-artifacts export-artifacts-single" aria-label="Ordnerrücken">
-            <article class="export-artifact-card <%= binderSpinePdf ? "" : "is-missing" %>">
-              <div class="export-artifact-card-head">
-                <div>
-                  <span>Ordnerrücken</span>
-                  <strong><%= binderSpinePdf ? binderSpinePdf.name : "Noch nicht erzeugt" %></strong>
-                </div>
-                <span class="badge <%= binderSpinePdf ? "on" : "off" %>"><%= binderSpinePdf ? "bereit" : "fehlt" %></span>
-              </div>
-              <p>Formate: Avery Zweckform 38x192-R und 61x192-R auf A4. Die bedruckten Bereiche können separat gewählt werden.</p>
-              <div class="export-artifact-actions">
-                <form class="separator-options-form binder-spine-form" action="/export/ordnerruecken" method="post">
-            <%- include("partials/formSecurity") %>
-                  <label>
-                    <span>Format</span>
-                    <select name="format">
-                      <option value="61x192-r" <%= binderFormat !== "38x192-r" ? "selected" : "" %>>Avery Zweckform 61x192-R</option>
-                      <option value="38x192-r" <%= binderFormat === "38x192-r" ? "selected" : "" %>>Avery Zweckform 38x192-R</option>
-                    </select>
-                  </label>
-                  <label>
-                    <span>Anzahl</span>
-                    <input type="number" name="ordnerAnzahl" min="1" max="999" value="<%= binderSettings.ordnerAnzahl || estimatedBinderCount || 1 %>">
-                  </label>
-                  <label>
-                    <span>Berechnung</span>
-                    <select name="anzahlModus">
-                      <option value="manuell" <%= binderSettings.anzahlModus !== "auto" ? "selected" : "" %>>Manuell</option>
-                      <option value="auto" <%= binderSettings.anzahlModus === "auto" ? "selected" : "" %>>Nach PDF-Seiten (<%= estimatedBinderCount || 1 %>)</option>
-                    </select>
-                  </label>
-                  <label>
-                    <span>PDF-Seiten je Ordner</span>
-                    <input type="number" name="seitenProOrdner" min="1" max="5000" value="<%= binderSettings.seitenProOrdner || 80 %>">
-                  </label>
-                  <p class="muted"><%= preview.stats.seiten %> PDF-Seiten sind aktuell vorhanden. Fehlende Dateien werden nicht geschätzt. Der Rechenwert je Ordner hängt von Druck und Ablage ab.</p>
-                  <div class="binder-print-options" aria-label="Bedruckte Bereiche">
-                    <label class="compact-toggle">
-                      <input type="checkbox" name="showProjektname" value="1" <%= binderSettings.showProjektname !== false ? "checked" : "" %>>
-                      <span>Projektname</span>
-                    </label>
-                    <label class="compact-toggle">
-                      <input type="checkbox" name="showProjektnummer" value="1" <%= binderSettings.showProjektnummer !== false ? "checked" : "" %>>
-                      <span>Projektnummer</span>
-                    </label>
-                    <label class="compact-toggle">
-                      <input type="checkbox" name="showLiegenschaft" value="1" <%= binderSettings.showLiegenschaft !== false ? "checked" : "" %>>
-                      <span>Liegenschaft</span>
-                    </label>
-                    <label class="compact-toggle">
-                      <input type="checkbox" name="showAuftraggeber" value="1" <%= binderSettings.showAuftraggeber === true ? "checked" : "" %>>
-                      <span>Auftraggeber</span>
-                    </label>
-                    <label class="compact-toggle">
-                      <input type="checkbox" name="showBaumassnahme" value="1" <%= binderSettings.showBaumassnahme === true ? "checked" : "" %>>
-                      <span>Baumaßnahme</span>
-                    </label>
-                    <label class="compact-toggle">
-                      <input type="checkbox" name="showOrdnernummer" value="1" <%= binderSettings.showOrdnernummer !== false ? "checked" : "" %>>
-                      <span>Ordnernummer</span>
-                    </label>
-                    <label class="compact-toggle">
-                      <input type="checkbox" name="showFormatHint" value="1" <%= binderSettings.showFormatHint === true ? "checked" : "" %>>
-                      <span>Format-Hinweis</span>
-                    </label>
-                  </div>
-                  <button type="submit">Ordnerrücken erzeugen</button>
-                </form>
-                <% if (binderSpinePdf) { %>
-                  <button
-                    class="secondary"
-                    type="button"
-                    data-pdf-modal-open
-                    data-pdf-title="Ordnerrücken"
-                    data-pdf-src="/export/pdf-preview?file=<%= encodeURIComponent(binderSpinePdf.id) %>#toolbar=1">
-                    Vorschau
-                  </button>
-                <% } %>
-              </div>
-            </article>
-          </section>
+          <div class="panel-head"><div><h2>Ordnerrücken</h2><p>Format wählen, Beschriftung prüfen, PDF erzeugen.</p></div></div>
+          <%- include('partials/binderPrinting', { binderSettings, binderFormat, binderSpinePdf }) %>
         </section>
 
         <section id="zip" class="tab-panel export-panel" data-tab-panel="zip-export">
@@ -636,5 +551,6 @@
     </div>
     <%- include("partials/footer") %>
     <script src="/js/app.js"></script>
+    <script src="/js/binder-printing.js"></script>
   </body>
 </html>

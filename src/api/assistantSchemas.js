@@ -1,6 +1,6 @@
 const { z, id } = require("./schemas");
 const { DOCUMENT_ATTACHMENT_CATEGORIES } = require("../../services/documentAttachmentService");
-const categories = [...new Set([...DOCUMENT_ATTACHMENT_CATEGORIES.map(entry => entry.category), "Nachweise", "Allgemein", "Fotos", "Brandschutz"])];
+const categories = [...new Set([...DOCUMENT_ATTACHMENT_CATEGORIES.map(entry => entry.category), "Nachweise", "Allgemein", "Fotos", "Brandschottungsfotos", "Brandschutz"])];
 const deviceReference = z.object({ listId: z.string().min(1).max(100), position: z.number().int().positive(), manufacturer: z.string().trim().min(1).max(200), model: z.string().trim().min(1).max(200), revision: z.string().max(100).default(""), variant: z.string().max(2000).optional() }).strict();
 const firestop = z.object({ role: z.enum(['declaration', 'manual', 'system_evidence']), systemKey: z.string().trim().min(1).max(100) }).strict();
 const requirement = z.object({ id, title: z.string().trim().min(1).max(200), category: z.enum(categories), device: deviceReference.optional(), devices: z.array(deviceReference).min(1).max(100).optional(), dependsOn: z.array(require('./knowledgeSchemas').ref).max(20).optional().describe('Zusätzliche Voraussetzungen als konkrete Faktenziele. Keine Dateifreigabe oder Erfüllung.'), firestop: firestop.optional().describe('Brandschutzpflichten berechnet edoku automatisch; vorhandene Rollen und Systemkennungen erhalten.') }).strict().refine(value => !value.device || !value.devices, 'Einzelbezug und mehrere Gerätebezüge nicht gleichzeitig angeben.');
@@ -8,7 +8,7 @@ const jobInput = z.object({ instruction: z.string().trim().min(10).max(10000), r
 const question = z.object({ id, prompt: z.string().trim().min(1).max(1000), required: z.boolean().default(true) }).strict();
 const contextualQuestion = require('./workflowSchemas').contextQuestion;
 const evidence = z.object({ sourceLabel: z.string().trim().min(1).max(300), sourceQuote: z.string().trim().min(1).max(3000) }).strict();
-const requirementCorrection = z.object({ version: z.string().regex(/^[a-f0-9]{64}$/), devices: z.array(deviceReference).min(1).max(100), category: z.enum(['Datenblätter','Bedienungsanleitungen']), evidence }).strict();
+const requirementCorrection = z.object({ version: z.string().regex(/^[a-f0-9]{64}$/), devices: z.array(deviceReference).min(1).max(100), category: z.enum(['Datenblätter','Bedienungsanleitungen']), evidence, manufacturerCorrection:z.object({questionId:id}).strict().optional().describe('Herstellername bei unverändertem Typ und stabiler Position: benötigt die explizit bejahte zielgebundene Bestätigungsfrage mit unverändertem Chatbeleg. Keine Freigaben umdeuten.') }).strict();
 const answerInput = z.object({
   version: z.string().regex(/^[a-f0-9]{64}$/),
   answers: z.array(z.object({ questionId: id, answer: z.string().trim().min(1).max(2000), evidence }).strict()).max(20).default([]),

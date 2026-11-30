@@ -2,7 +2,7 @@
 
 Automatisch erzeugt mit `npm run docs:api`. Nicht von Hand bearbeiten. `npm run docs:check` erkennt Abweichungen. Diese Referenz beschreibt den Quellstand. [Versionsschema](../VERSIONIERUNG.md) und [Prüfverfahren](../TESTS.md) ergänzen den Vertrag.
 
-OpenAPI **3.17.0** · MCP **3.18.0** · **69 HTTP-Operationen** · **22 Lese- / 36 Schreibwerkzeuge**.
+OpenAPI **3.20.0** · MCP **3.21.0** · **69 HTTP-Operationen** · **22 Lese- / 36 Schreibwerkzeuge**.
 
 ## HTTP-Vertrag
 
@@ -22,7 +22,7 @@ Alle Pfade beginnen mit `/api/v1`. Rechte sind zusätzlich zur Benutzer-/Projekt
 | DELETE | `/projects/{projectId}/assistant/jobs/{jobId}` | projects:read, devices:read, documents:read, assistant:read, projects:write, devices:write, assistant:write. | Projekt-ETag, Wiederholungsschlüssel | `deleteDocumentationJob` |
 | GET | `/projects/{projectId}/assistant/jobs/{jobId}` | assistant:read. | — | `getDocumentationJob` |
 | PATCH | `/projects/{projectId}/assistant/jobs/{jobId}` | assistant:write. | — | `updateDocumentationJob` |
-| POST | `/projects/{projectId}/assistant/jobs/{jobId}/answers` | assistant:write. | Auftragsversion | `recordUserAnswers` |
+| POST | `/projects/{projectId}/assistant/jobs/{jobId}/answers` | assistant:write. Ohne Prefer vollständiger Auftrag; mit return=next-action kompakter bestätigter Speicherbeleg und optionale continuation. | Auftragsversion | `recordUserAnswers` |
 | GET | `/projects/{projectId}/assistant/jobs/{jobId}/decisions` | assistant:read, projects:read. | — | `getChatDecisions` |
 | POST | `/projects/{projectId}/assistant/jobs/{jobId}/decisions` | projects:write, devices:read, assistant:read, assistant:write. | Projekt-ETag, Auftragsversion bedingt, Wiederholungsschlüssel | `recordChatDecision` |
 | GET | `/projects/{projectId}/assistant/jobs/{jobId}/document-work` | projects:read, devices:read, assistant:read. | — | `getDocumentWork` |
@@ -69,7 +69,7 @@ Alle Pfade beginnen mit `/api/v1`. Rechte sind zusätzlich zur Benutzer-/Projekt
 | DELETE | `/projects/{projectId}/internal-documents/{attachmentId}` | projects:write; ausschließlich interne Assistenten-Projekttexte. | Projekt-ETag | `removeInternalProjectDocument` |
 | GET | `/projects/{projectId}/material-import` | projects:read, devices:read. Gezielte Materialzeilen, Quelle oder Entscheidungsbeleg. section=decision benötigt zusätzlich assistant:read und rowId. | — | `getMaterialImport` |
 | POST | `/projects/{projectId}/material-import` | projects:write, devices:read. Materialquelle und Zuordnung belegt führen. Manuelle Umfangsausnahmen und ihre Wiederaufnahme benötigen zusätzlich assistant:read sowie eine gespeicherte aktuelle Benutzerantwort zum genauen Zeilenziel. Keine Geräte-/Dateilöschung oder Freigabe. | Projekt-ETag | `recordMaterialImport` |
-| GET | `/projects/{projectId}/next-action` | projects:read, devices:read, documents:read, assistant:read. Kompakter Folgeplan mit progress für benötigte Daten und freigegebene Unterlagen (ohne generierte PDFs). execution.stopReason trennt technische/Quellblocker von manueller Dateiprüfung; blockers.next liefert einen gezielten Detailabruf. Aufgabenvertrag 2.6. | — | `getNextDocumentationAction` |
+| GET | `/projects/{projectId}/next-action` | projects:read, devices:read, documents:read, assistant:read. Kompakter Folgeplan mit progress für benötigte Daten und freigegebene Unterlagen (ohne generierte PDFs). execution.stopReason trennt technische/Quellblocker von manueller Dateiprüfung; blockers.next liefert einen gezielten Detailabruf. Aufgabenvertrag 2.8 mit einmaligem Belegabgleich über recovery und quellengestütztem Wiederaufnehmen. | — | `getNextDocumentationAction` |
 | POST | `/projects/{projectId}/research` | projects:write, devices:write, devices:read. | Projekt-ETag | `recordProductResearch` |
 | POST | `/projects/{projectId}/reset` | projects:write, devices:write, documents:read, assistant:write, exports:write. | Projekt-ETag, Wiederholungsschlüssel | `resetProject` |
 | GET | `/projects/{projectId}/reset-preview` | projects:read, devices:read, documents:read, assistant:read, exports:read. | — | `previewProjectReset` |

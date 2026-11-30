@@ -50,3 +50,19 @@ Readiness, Workflow, Faktenabhängigkeiten und GUI-Arbeitsliste nutzen denselben
 `workflowBlockerService` unterscheidet den technischen Layoutbefund vor generischen Artikel-/Varianten-Schlüsselwörtern. `compactVerification` gibt eine knappe `resolution` ohne PDF-Volltext aus. Workflow-Faktenaufgaben enthalten `missingInformation` mit eindeutigem Ziel, Faktenstand und Zuständigkeit. Keine neue Datenbankstruktur oder Abrufmigration; V10 öffnet nur passende ältere V9-Maßsperren.
 
 Bei gezielter Wiederaufnahme bleiben gespeicherte Originalquellen in der berechneten Sicht erhalten (`search.outcome=retry`). Der Arbeitsplan liefert `RETRY_DATASHEET_CHECK`, `reuseOriginal=true`, bis zu zwei kurze `priorSources` und den gezielten Detailabruf. Der Agent prüft das bereits gefundene Original erneut, statt dessen Suche zu wiederholen. Die gespeicherten Recherchebelege werden dabei nicht umgeschrieben.
+
+## Agentenaufgaben und gezielte Belegprüfung
+
+`autonomousWorkflowService` bestimmt Ausführung und Reihenfolge, `workflowBlockerService` fasst echte Sperren und Zuständigkeiten zusammen. `questionResolutionService` gleicht spätere zielgleiche Antworten mit früheren Fragen ab; `articleRecoveryService` führt den einmaligen Abgleich gespeicherter Quellen und Artikelidentität. `requirementIdentityService` hält Anforderungs- und Geräteidentität zusammen. Diese Dienste berechnen Sichten aus dem vorhandenen Bestand; ein Statusabruf ist keine Datenmigration.
+
+`documentationProgressService` trennt Angaben und freigegebene Originale von erzeugten Ausgaben und zählt eindeutige Ziele. Neue Fragen dürfen dieselbe zugrunde liegende Materiallücke nicht doppelt zählen. `datasheetCoverageService` bietet gezielte Artikel-/Positionsabrufe. Grenzen, Folgeaktionen und Versionsschutz müssen im erzeugten API-/MCP-Vertrag abgebildet bleiben.
+
+`manufacturerPageService`, `productDocumentMatchingService` und `productDocumentVerificationService` unterscheiden Quellenbindung, Artikelidentität und Variante. Bei geänderten Hersteller-PDF-Bytes schützt der ursprüngliche serverseitige Prüfnachweis das gespeicherte Original; die Freigabeprüfung wertet genau die gesichtete Datei mit aktuellen Regeln erneut aus. Keine neue Datei oder Freigabe durch bloße Wiederholung. [Produktprüfung](PRODUKTPRUEFUNG.md).
+
+## GUI- und Druckkomponenten
+
+`assistantWorkspaceService` erstellt die gemeinsame Arbeitsansicht. `assistant-workspace.js` und `assistant-review.js` steuern zentrierte Dialoge, Fokus, Formularschutz und direkte Folgedateien; fachliche Freigaben bleiben serverseitig geprüft. Lange Anhänge-/Aufgabenlisten besitzen eigene Scrollbereiche. Die Fotoart trennt normale Fotos von Brandschottungsfotos, während stabile Schottbezüge geschützt bleiben.
+
+`pdfService.getOrdnerRueckenLayouts` liefert unabhängige Kopien der Etikettenpositionen und Inhaltsflächen an die GUI. `getOrdnerRueckenPrintPlan` trennt physische Felder von fortlaufenden Ordnernummern und prüft die Belegung vor Speicherung bzw. Ersetzung einer Ausgabe. `binder-printing.js` zeichnet das Layoutschema, das Druck-PDF bleibt maßgeblich. Eine ausgelassene Feldposition ist nur Bestandteil des einzelnen Druckauftrags; die Logo-/Textoptionen sind gespeicherte Druckeinstellungen.
+
+Gemeinsame Fachregeln bei Refactorings erhalten: kompakte Standardantworten, zielbezogene Abrufe, keine lesenden Bestandsänderungen, eindeutig gebundene Originale und ausschließlich manuelle Dateieinzelfreigabe. Schnittstellenreferenz generieren und mit künstlichen Daten sowie echter Transport-/PDF-Verarbeitung prüfen. [API/MCP](API_MCP.md), [Tests](TESTS.md).

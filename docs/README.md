@@ -1,6 +1,6 @@
 # Dokumentation
 
-Produktstand **0.3.2** · API/MCP **3.15.0**. [Änderungen](RELEASE_NOTES.md#032--27112026) · [Update und Datenerhalt](UPDATE.md).
+Quellstand **0.3.3-beta.12** · HTTP-API **3.20.0** / MCP **3.21.0**. [Änderungen](RELEASE_NOTES.md) · [Update und Datenerhalt](UPDATE.md).
 
 ## Nutzung
 

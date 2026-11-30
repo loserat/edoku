@@ -36,7 +36,7 @@
 <% } else if (projectTabs.includes(active)) { %>
   <%# * INFO: Projektbereich: Haupttabs bleiben fachlich schlank, Archiv und Import liegen im Projektmanager. %>
   <% tabs = [
-    ["projekte", "/projekte#projekt-auswahl", "Projektübersicht", "overview"],
+    ["projekte", "/projekte#projekt-auswahl", typeof currentProjectName === "string" && currentProjectName.trim() ? currentProjectName : "Projektübersicht", "overview"],
     ["projekt", "/projekt", "Stammdaten", "edit"],
     ["leistungsbereiche", "/leistungsbereiche", "Leistungsbereiche", "list"],
     ["systemauswahl", "/systemauswahl", "Hersteller & Systeme", "system"]
@@ -53,6 +53,7 @@
     ["anhaenge", "/anhaenge?kategorie=Bedienungsanleitungen", "Bedienungsanleitungen", "file"],
     ["anhaenge", "/anhaenge?kategorie=Datenblätter", "Datenblätter", "file"],
     ["anhaenge", "/anhaenge?kategorie=Fotos", "Fotos", "image"],
+    ["anhaenge", "/anhaenge?kategorie=Brandschottungsfotos", "Brandschottungsfotos", "shield"],
     ["anhaenge", "/anhaenge?kategorie=Pläne", "Weitere Pläne", "file"],
     ["anhaenge", "/anhaenge?kategorie=Nachweise", "Nachweise", "file"],
     ["anhaenge", "/anhaenge?kategorie=Allgemein", "Allgemein", "paperclip"]

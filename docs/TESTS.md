@@ -1,6 +1,24 @@
 # Tests
 
+## Geprüfter Quellstand 0.3.3-beta.12
+
+Der bereinigte Veröffentlichungsstand vom 30.11.2026 wurde getrennt mit künstlichen Daten geprüft: 422 Anwendungstests, davon 421 bestanden und ein bestehender optionaler Hersteller-Downloadtest übersprungen; keine Fehler. Zusätzlich zwei API-/MCP-Dokumentationstests, fünf Speicherpflegetests, acht Sicherungstests und acht MCP-Startertests bestanden. Syntax für 213 JavaScript-Dateien / 50 Templates und generierter Vertrag aktuell.
+
+Browser- und PDF-Prüfungen der betroffenen Oberflächen erfolgten in getrennten künstlichen Umgebungen. Der Stand ist keine tatsächliche Druckabnahme, Safari-Vollabnahme oder fachliche Anlagenfreigabe. Quellprüfung, gebautes Abbild, lokale Aktivierung und Online-Deployment getrennt nachweisen.
+
+Die Ordnerrücken-Prüfung umfasst eingebettete Firmenlogo-Bildressourcen, Abschalten des Logos, beide tatsächlichen PDF-Textrotationen und Textkoordinaten innerhalb der gewählten Etiketten für beide Formate. Lange Titel und fehlende Logo-Dateien dürfen keine zusätzlichen Etiketten/Seiten erzeugen. GUI-POST speichert Textausrichtung und Logooption unter dem bestehenden Formularschutz.
+
+`scripts/export-counting.test.js` prüft die Ordnerrücken-Feldauswahl über den echten GUI-POST einschließlich CSRF-/Projektversionsschutz. Abgewählte Felder bleiben in beiden Avery-Formaten auch über mehrere Bögen ohne PDF-Inhalt; Ordnernummern bleiben vollständig und fortlaufend. Ungültige Auswahl erhält Einstellungen und vorhandenes PDF. Die Auswahl wird nicht dauerhaft gespeichert; bestehende Projektinhalte bleiben erhalten.
+
+`scripts/review-original-verification.test.js` reproduziert mit künstlichen PDFs einen veränderten Herstellerdownload nach der Einreichung. Der echte GUI-Weg muss die gesichtete Originaldatei mit gleicher Prüfsumme übernehmen können; fehlende Sichtung, ein verfälschter Prüfnachweis und eine andere Geräteposition bleiben gesperrt. Keine echte Datei wird dabei gesichtet oder freigegeben.
+
+`scripts/source-blockers-v13.test.js` prüft Produktkopf und zeilengebundene Original-Links einschließlich fremder Nachbarartikel, markengebundene Quellen, vollständige Modellcode-Suffixe, Original-PDF-Kennzeichnungen, einmalige Wiederaufnahme älterer Befunde und unveränderte HTTP-/Adresssperren. Der API-/MCP-Test mit künstlichen Daten verwendet die echte PDF-Extraktion und weist nach, dass neue Dateien ausschließlich offene Vorschläge bleiben. Reale Herstellerquellen zusätzlich in getrennten Prüfumgebungen kontrollieren; deren Erreichbarkeit ist keine dauerhafte Zusage.
+
 Automatisierte Prüfungen verwenden künstliche Projekte oder getrennte Kopien. Keine aktive Datenbank oder echte Uploadordner an Testcontainer binden. Technische Tests ersetzen keine fachliche Anlagenfreigabe, Druckabnahme oder Prüfung der tatsächlichen Installation.
+
+`scripts/diagnosis-fixes.test.js` prüft stabile Fortschrittswerte beim Aufteilen identischer Artikelziele, zielbezogene Einzelabrufe über API und echten MCP, ausführbare Folgepläne trotz historischer Referenzsperre und eine nur nach eindeutiger Benutzerbestätigung zulässige Herstellerkorrektur. Positive Zubehör-PDF-Prüfung mit echter Textextraktion erzeugt ausschließlich einen Vorschlag. Falsche Varianten, widersprüchliche Hersteller, ungeprüfte Herkunft, manipulierte Belege und unklare/negative Antworten bleiben gesperrt. Kein Zugriff auf aktive Projekte.
+
+`node --test scripts/attachment-photo-types.test.js` prüft getrennte Fotolisten ohne lesende Bestandsänderung, GUI-Wechsel der Fotoart, Sperre für verknüpfte Schottfotos sowie erhaltene Datei- und Mehrfachbezüge nach Änderungen über GUI und einen echten MCP-Aufruf. Die vorhandene Brandschutz-Fotoprüfung und der PDF-/ZIP-Ende-zu-Ende-Test bleiben ergänzende Exportprüfungen.
 
 
 ## Remote-MCP ab 0.3.3-beta.1
@@ -74,3 +92,7 @@ Die Referenzprüfung umfasst gültige Anker, alte/aktuelle Doppelbezüge, mehrer
 ## Herstellerprüfung V11
 
 `online-verification-v11.test.js` prüft veröffentlichte Fränkische-Indexpfade, erhaltene Downloadlabels, exakte verlinkte Produktseiten ohne Vorgänger-Gleichsetzung, englische Katalognummern und negative Hersteller-/Variantenfälle. Ein echter API-/MCP-Test belegt den gezielten Link-Folgeaufruf, unveränderte Geräte/Dateien und erhaltene ursprüngliche Recherchebelege. Ein erneut gespeicherter V11-Blocker darf keine Wiederholungsschleife erzeugen. Reale Originalquellen zusätzlich getrennt vom Projekt nachprüfen, keine Testfreigaben im Bestand erzeugen.
+
+## Selbstständige Agentenabläufe
+
+`node --test scripts/context-free-workflow.test.js` prüft erledigte Sammelfragenteile, ausdrücklich weiter notwendige Bestätigungsfragen, einmalige Quellenabgleiche, Befund-/Versionskonflikte, neue Evidenz statt Wiederholung und kleine bestätigte Schreibantworten bei großen Aufträgen. Verwendet ausschließlich getrennte künstliche Projekte. Werkzeugaufrufe und Antwortbytes werden gemessen; ohne Modellaufruf werden keine Modell-Tokens geschätzt. Ein solcher Protokolltest ist kein Nachweis einer erfolgreichen Recherche beliebiger echter Herstellerunterlagen oder einer fachlichen Anlagenabnahme.

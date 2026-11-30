@@ -2,7 +2,7 @@
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.17.0**, MCP **3.18.0**: **69 REST-Operationen, 58 MCP-Werkzeuge (22 Lesen / 36 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.20.0**, MCP **3.21.0**: **69 REST-Operationen, 58 MCP-Werkzeuge (22 Lesen / 36 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
 
 ## Einstieg
 
@@ -24,7 +24,15 @@ Hersteller-PDFs weiterhin über Produktseite und verlinkte Original-PDF-Adresse 
 
 ## Aufgabensteuerung für einen Agenten
 
+Ab Aufgabenvertrag **2.9** zählen nicht ausführbare Validierungen als konkrete Blocker mit Zuständigkeit und Detailabruf. Sie erzeugen keinen dauerhaften `RESOLVE_VALIDATION`-Auftrag. `alternativeActions` nennt bei Bedarf höchstens zwei weitere kompakte Aufgaben. Fragen je Artikelziel speichern; nur ihre Darstellung im Chat bündeln. Bereits registrierte Fragen werden nicht erneut angelegt (`execution.questionBatch.tool=edoku_record_chat_decision`).
+
+`edoku_datasheet_coverage` lässt sich mit **listId und position gemeinsam** gezielt lesen. So sind alte Quellen und Fehlversuche ohne interne Kennungsberechnung erreichbar. `documentation_status.counts.questions` zählt offene erforderliche Nutzerfragen; `suggestedQuestions` zusätzliche Systemvorschläge.
+
+Für eine historische Herstellerkorrektur bei gleichem Typ und stabiler Geräteposition liefert edoku zunächst eine zielgebundene Bestätigungsfrage zu altem und neuem Hersteller. Nach einer eindeutig positiven gespeicherten Chatantwort folgt der vollständige Korrekturaufruf. `edoku_correct_requirement_devices` benötigt zusätzlich `input.manufacturerCorrection.questionId`, aktuelle Auftrags-/Projektversion und den unveränderten Originalbeleg. Andere Typen/Positionen, unklare oder negative Antworten sowie freigegebene Anforderungsbezüge bleiben geschützt. Vorheriger Bezug und Bestätigungsquelle bleiben in der Historie; keine Geräte- oder Dateifreigabe wird geändert.
+
 Der Agent beginnt mit `edoku_next_action` im standardmäßig kompakten Modus. edoku liefert vorhandene Informationen, offene Aufgaben und die Ausführungsentscheidung. Bei `continue` unabhängig lösbare Aufgaben weiterbearbeiten; offene Dateifreigaben blockieren andere Artikel nicht. Verbleibende notwendige Rückfragen thematisch bündeln. Benutzerstopp und vereinbarte Budgets bleiben verbindlich.
+
+Bei einer neu mitgegebenen Liste zuerst `material.intake` beachten: die neue Quelle über `edoku_record_material_import` erfassen und dann mit dem Bestand abgleichen. `legacy_inventory` bezeichnet vorhandene Geräte, nicht den Nachweis eines Imports dieser Liste. Ohne neue Liste wird der vorhandene Bestand weiterverwendet.
 
 Materialquelle und Artikelzuordnung getrennt belegen. Zuerst gespeicherte Fakten, vorhandene Geräte und freigegebene Unterlagen nutzen. Neue Chatentscheidungen über `edoku_record_chat_decision` mit tatsächlichem Benutzerbeleg speichern; Vermutungen, Einbaudaten oder Freigaben nicht erfinden. Details nur gezielt nach Abschnitt/Ziel und in kleinen Seiten abrufen. Unveränderte große Antworten nicht wiederholt laden.
 
@@ -32,9 +40,11 @@ Projektbezogene Materialausschlüsse vor Übernahme und Recherche berücksichtig
 
 ## Fortschritt und eindeutige Wartegründe
 
-Aufgabenvertrag **2.7** enthält `progress` in `edoku_next_action` und in den Statusantworten. `data` zählt erforderliche Projekt-/Geräteangaben, Materialquelle/-zuordnung und belegte Voraussetzungen; `documents` zählt freigegebene Datenblätter und weitere geltende Pflichtunterlagen. Ausgenommene Materialien und historische Muster begründen keine neue Pflicht. Vorschläge zählen erst nach echter manueller Freigabe als erledigt. `review.pending` nennt alle offenen Dateientscheidungen.
+Aufgabenvertrag **2.9** enthält `progress` in `edoku_next_action` und in den Statusantworten. `data` zählt erforderliche Projekt-/Geräteangaben, Materialquelle/-zuordnung und belegte Voraussetzungen; `documents` zählt freigegebene Datenblätter und weitere geltende Pflichtunterlagen. Ausgenommene Materialien und historische Muster begründen keine neue Pflicht. Vorschläge zählen erst nach echter manueller Freigabe als erledigt. `review.pending` nennt alle offenen Dateientscheidungen.
 
 Der Gesamtwert gewichtet Angaben und Originalunterlagen zu gleichen Teilen, sofern Originale erforderlich sind; sonst zählt der Angabenstand. Ohne vollständige Angaben, notwendige Belege und abgeschlossene Dateiprüfung bleiben 100 Prozent ausgeschlossen. Nicht erfüllte Pflichten werden durch Rundung nicht versteckt. Die Zähler folgen dem aktuellen Umfang und können bei neuen Artikeln oder Anforderungen sinken. Erzeugte PDFs, Deckblätter und Inhaltsverzeichnisse zählen ausdrücklich nicht (`exportAffectsProgress=false`). Technische Ausgabe und fachliche Abnahme bleiben separate Statusangaben.
+
+`documentation_inputs_v2` zählt Rückfragen nach eindeutigen fachlichen Zielen. Bereits in Material-, Pflichtfeld-, Fakten- oder Unterlagenprüfungen enthaltene Ziele bekommen keine zusätzlichen Fragepunkte. Das Aufteilen derselben Sammelfrage ändert den Fortschritt nicht. Nicht anderweitig erfasste Ziele und alte Fragen ohne Ziele bleiben konservativ offen. Der Gesamtwert wird einmal aus den ungerundeten Teilverhältnissen gerundet. Offene erforderliche Antworten verhindern weiterhin 100 Prozent.
 
 `blockers.counts` unterscheidet Technik, Quellen, Identität und Bezüge; `blockers.next` liefert einen konkreten gezielten Detailabruf, technische Ursachen zuerst. Sind keine unabhängigen Aufgaben oder echten Rückfragen mehr übrig, nennt `execution.stopReason` `technical_blockers` oder `source_blockers` und `nextAction.code=REPORT_BLOCKERS` die Zuständigkeit. Eine gleichzeitig wartende Dateifreigabe verdeckt diese Ursachen nicht. Einmal konkret berichten; im Doku-Lauf keinen Softwareumbau beginnen. Nur mit neuer belegter Quelle/Artikelinformation oder tatsächlich behobener Prüfsperre über den bestehenden Recherchevorgang `outcome=retry` wiederaufnehmen. Eine unveränderte Fehlerquelle nicht in Schleife erneut prüfen. Offene Dateien bleiben separat in der GUI prüfbar.
 
@@ -84,6 +94,8 @@ HTTP-Clients können bei Projektänderungen `Prefer: return=next-action` senden.
 
 ## Tatsächliche Schotts erfassen
 
+Die Anhangskategorien unterscheiden `Fotos` und `Brandschottungsfotos`. `edoku_patch_attachment` kann ein noch nicht verknüpftes Bild umkategorisieren; PDFs in diese Bildkategorien werden abgewiesen. Ein mit einem Schott verknüpftes Bild darf nicht als normales Foto umgeordnet werden (`FIRESTOP_PHOTO_LINKED`). Beim Umbenennen folgen bestehende Schottverweise dem Dateipfad, einschließlich älterer Mehrfachbezüge; die Kategorie allein ordnet kein Bild einem Schott zu. Neue Dateien benötigen weiterhin manuelle Einzelprüfung. [Fotoarten und PDF-Verhalten](BRANDSCHUTZFOTOS.md#fotoarten-unter-anhänge).
+
 `edoku_add_firestop` legt im bereits aktivierten Leistungsbereich **Brandschutzabschottungen** einen eigenen Einbau an. Vorher vorhandene Schotts über `edoku_get_section(section=firestops)` klein paginiert abgleichen; einzelne Einträge mit `entryId` lesen. Materialposition und tatsächliches Schott sind getrennte Datensätze. Aus einem verwendeten Artikel entstehen weder automatisch Schotts noch bestätigte System- oder Einbaudaten.
 
 Anlage benötigt `projectId`, aktuellen starken `etag`, stabilen `requestId`, `values` und tatsächlichen `evidence={sourceLabel,sourceQuote}`. Derselbe Schlüssel mit identischem Inhalt liefert die ursprüngliche Kennung; andere Inhalte ergeben Konflikt. Eine technische `id` wird erzeugt und ist keine am Bau vorhandene Schottkennung. Nicht blind nach Verbindungsfehlern mit einem neuen Schlüssel wiederholen. Teiländerungen über `edoku_patch_firestop(projectId,entryId,etag,values,evidence)`; identische Werte erzeugen keine neue Projektrevision oder Fachhistorie.
@@ -95,6 +107,8 @@ HTTP: `POST /projects/{projectId}/firestops` mit `If-Match` und `Idempotency-Key
 Die GUI erhält zusätzliche strukturierte API-Felder beim regulären Speichern; sie bietet dafür noch keine eigenen Eingabespalten. Fotozuordnung, Aktivierung/Inaktivierung und Löschen bleiben außerhalb dieser beiden Schreibwerkzeuge. Keine Datei wird dadurch vorgeschlagen, übernommen oder freigegeben; eine vollständige Übereinstimmungsbestätigung und fachliche Anlagenprüfung sind getrennte Aufgaben.
 
 ## Herstellerunterlagen und Dateivorschläge
+
+Produktprüfung V13 und Herstellerlinkprüfung V3 ergänzen eindeutig gebundene Produktkopf-/Artikeltabellen sowie weitere Originalkennzeichnungen. Passende ältere technische Sperren werden in der berechneten Sicht einmal wiederaufgenommen; aktuelle oder bekannte echte Konflikte bleiben offen. Unspezifische Prüffehler und unlesbare PDF-Texte erhalten technische Zuständigkeit. Bei HTTP-Fehlern kann `sourceFailure={code,httpStatus}` den tatsächlich erhaltenen Status nennen; es werden keine Statuswerte geschätzt. Auch blockierte Linkabrufe liefern `resolution` mit Zuständigkeit und nächstem Schritt. Rechte, Antwortgrenzen und manuelle Einzelprüfung bleiben unverändert.
 
 Hersteller-Produktseite ermitteln, dort verlinktes Original-PDF verwenden und durch edoku auf Artikel-/Variantenpassung prüfen lassen. Linkermittlung und Produktprüfung ersetzen keine manuelle Übernahme. [Prüfablauf](PRODUKTPRUEFUNG.md).
 
@@ -137,3 +151,19 @@ Bei gezielter Wiederaufnahme bleiben gespeicherte Originalquellen in der berechn
 Die berechnete Artikelsicht kann `search.outcome=retry` mit `retryKind=manufacturer_links` zurückgeben. Nur passende V10-Befunde werden durch die V11-Korrektur einmal wiederaufgenommen. Nichtfunde, unbestätigte Varianten, fremde Quellen und HTTP-Sperren werden nicht pauschal geöffnet. Originalbefunde und Freigaben bleiben gespeichert; ein neuer V11-Fehler benötigt neue Evidenz. Nach der neuen Prüfung den konkreten `verification.resolution.code` als `blockerCode` sichern, statt jede Ursache mit `VERIFICATION_BLOCKED` zu verdecken.
 
 Ein expliziter gespeicherter Fehlercode hat Vorrang vor allgemeinen Texten. `PDF_LINK_UNCONFIRMED` ist zunächst vom Agenten anhand aktueller veröffentlichter Links zu bearbeiten. `SOURCE_UNREACHABLE` bleibt ein Quellenproblem. Eine tatsächlich fehlgeschlagene PDF-Texterkennung bleibt technisch zu klären. Neue Dateien weiterhin nur als Vorschlag zur manuellen Einzelprüfung.
+
+## Einmaliger Quellen- und Artikelabgleich
+
+Aufgabenvertrag **2.8** liefert für noch offene Quellen- und Identitätsfälle `recovery`: Befundfingerprint, Art des Abgleichs und `available` oder `exhausted`. Technische Sperren und bereits freigegebene, vorgeschlagene oder wiederverwendbare Originale erzeugen keinen solchen Auftrag. Neue normale Recherche und Wiederverwendung haben Vorrang. Eine offene Dateiprüfung sperrt den Abgleich nicht.
+
+`DISCOVER_ALTERNATIVE_SOURCE` beziehungsweise `CHECK_ARTICLE_EVIDENCE` verlangt zuerst vorhandene Materialbelege und Antworten, dann höchstens zwei unterschiedliche Quellenwege. Das ist keine erneute Prüfung derselben PDF. Fehlt neue Evidenz, schließt `edoku_record_datasheet_search` mit `outcome=reviewed`, `reviewOf=recovery.fingerprint`, Grund, tatsächlich geprüften `sources` und Beleg den Abgleich ab. Der Server prüft Fingerprint, Projekt und ETag. Originalbefund und ursprüngliche Quellen bleiben unverändert; der Abschluss wird angehängt. Identische Wiederholungen schreiben keine zusätzliche Historie. Der Artikel bleibt fachlich offen und erzeugt keinen weiteren identischen Abgleich.
+
+Nach erschöpftem Abgleich wird `retry` ohne neue Quellenadresse oder tatsächlich geänderte Prüfrichtlinie abgewiesen (`NEW_RESEARCH_EVIDENCE_REQUIRED`). Eine neue Adresse ist ein Recherchebeleg, noch kein Nachweis für die passende Datei; die reguläre Hersteller-/Artikel-/Variantenprüfung bleibt Pflicht. Neue fremde oder passende Quellen werden nicht automatisch freigegeben. `RESEARCH_REVIEW_CHANGED` fordert einen gezielten aktuellen Einzelbefund statt blinder Wiederholung.
+
+## Bereits beantwortete Fragen und kleine Schreibbelege
+
+Spätere zielgleiche Einzelantworten ersetzen im berechneten Ablauf die erledigten Teile älterer Sammelfragen. Nur ungelöste Teilziele werden noch angeboten. Originalfragen, Antworten und Historie werden beim Lesen nicht verändert. Ziele werden unabhängig von der Reihenfolge ihrer JSON-Felder verglichen. Später neu gestellte Bestätigungsfragen werden nicht durch ältere Antworten unterdrückt.
+
+Neue zielbezogene Fragen können `intent=missing_information` für tatsächlich fehlende Werte beziehungsweise `confirmation` für eine bewusste Bestätigung nennen. Gefüllte Bestandsfelder erledigen ausschließlich die erste Art. Ältere Fragen bleiben ohne diese ausdrückliche Kennzeichnung konservativ; gefüllte Felder allein beseitigen keinen Variantenkonflikt. Erledigte Materialziele erzeugen weiterhin keine neue Frage. Die Prüfung entscheidet nicht automatisch, wie freie Benutzerantworten als Feldwerte auszulegen sind.
+
+`POST .../answers` liefert ohne `Prefer` weiterhin den vollständigen Auftrag. Mit `Prefer: return=next-action` folgt ein kleiner Speicherbeleg mit Version, Antwort-/Überholungsanzahl und optionaler Folgeaufgabe. MCP verwendet diese Variante automatisch. Große Auftragsanweisungen und Dokumenthistorien werden dabei nicht erneut übertragen. Erforderliche Folgeanweisungen, Artikel und Recovery-Fingerprint bleiben in einer passenden `continuation` erhalten; bei Größen- oder Leserechtegrenzen bleibt ein expliziter gezielter Neuabruf bestehen.

@@ -52,7 +52,7 @@ const { brandschutzPhotosRelevant, inspectBrandschutzPhotos } = require("./servi
 const { buildExportPreview } = require("./services/exportPreviewService");
 const { listPdfPreviewFiles, listFinalExportFiles, resolvePdfPreviewFile, resolveExportDownloadFile } = require("./services/pdfPreviewService");
 const { buildExportliste, prepareFinalExport } = require("./services/exportService");
-const { generateBrandschutzPdf, generateDeckblaetter, generateFormularPdfs, generateGeraetelisten, generateInhaltsverzeichnis, generateOrdnerruecken, generateTrennstreifen } = require("./services/pdfService");
+const { generateBrandschutzPdf, generateDeckblaetter, generateFormularPdfs, generateGeraetelisten, generateInhaltsverzeichnis, generateOrdnerruecken, generateTrennstreifen, getOrdnerRueckenLayouts, getOrdnerRueckenPrintPlan } = require("./services/pdfService");
 const { sortDocuments } = require("./services/chapterNumberingService");
 const { BRANDSCHUTZ_REQUIRED_FIELDS, addBrandschutzEintrag, normalizeBrandschutz, normalizePostedBrandschutz } = require("./services/brandschutzService");
 const {
@@ -89,6 +89,9 @@ const {
 const { resolveCreatorLogo, saveCreatorLogo } = require("./services/logoService");
 const { safeJoin } = require("./services/pathService");
 const {
+  PHOTO_CATEGORIES,
+  attachmentDisplayCategory,
+  validatePhotoCategory,
   assignAttachmentToBrandschutz,
   clearAttachmentReferencesFromBrandschutz,
   deleteAttachment,
@@ -469,6 +472,7 @@ async function buildAttachmentViewModel(attachments, brandschutz, matrix, projek
 
     return {
       ...entry,
+      displayCategory: attachmentDisplayCategory(entry, brandschutz),
       exists,
       isPdf,
       isImage,
@@ -497,7 +501,7 @@ async function buildAttachmentViewModel(attachments, brandschutz, matrix, projek
     assignedImages: rows.filter((entry) => entry.isImage && entry.assignedCount > 0).length
   };
   const countsByCategory = rows.reduce((counts, entry) => {
-    counts[entry.category] = (counts[entry.category] || 0) + 1;
+    counts[entry.displayCategory] = (counts[entry.displayCategory] || 0) + 1;
     return counts;
   }, {});
 
@@ -1004,6 +1008,7 @@ app.get("/export", requireAuth, async (req, res, next) => {
       pdfPreviewFiles,
       finalExportFiles,
       ordnerrueckenSettings,
+      binderLayouts: getOrdnerRueckenLayouts(),
       estimatedBinderCount: estimateBinderCount(data)
     });
   } catch (error) {
@@ -1175,8 +1180,10 @@ app.post("/export/ordnerruecken", requireAuth, async (req, res) => {
   const binderOptions = {
     format,
     anzahlModus: mode,
-    ordnerAnzahl: mode === "auto" ? estimateBinderCount(data, pagesPerBinder) : Math.max(1, Math.min(999, Number(req.body.ordnerAnzahl) || 1)),
+    ordnerAnzahl: mode === "auto" ? estimateBinderCount(data, pagesPerBinder) : Math.max(1, Math.min(999, Math.trunc(Number(req.body.ordnerAnzahl) || 1))),
     seitenProOrdner: pagesPerBinder,
+    textausrichtung: req.body.textausrichtung === "quer" ? "quer" : "laengs",
+    showLogo: req.body.showLogo === "1",
     showProjektname: req.body.showProjektname === "1",
     showProjektnummer: req.body.showProjektnummer === "1",
     showAuftraggeber: req.body.showAuftraggeber === "1",
@@ -1185,6 +1192,9 @@ app.post("/export/ordnerruecken", requireAuth, async (req, res) => {
     showOrdnernummer: req.body.showOrdnernummer === "1",
     showFormatHint: req.body.showFormatHint === "1"
   };
+  // Vor Speicherung/Dateierzeugung prüfen; die Bogenbelegung nicht dauerhaft speichern.
+  const printOptions = { ...binderOptions, ausgelasseneFelder: req.body.ausgelasseneFelder ?? [] };
+  getOrdnerRueckenPrintPlan(printOptions);
   const updatedSettings = {
     ...currentSettings,
     export: {
@@ -1193,7 +1203,7 @@ app.post("/export/ordnerruecken", requireAuth, async (req, res) => {
     }
   };
   await writeJson(settingsPath, updatedSettings);
-  const generated = await generateOrdnerruecken(ROOT_DIR, data.projekt, updatedSettings, binderOptions);
+  const generated = await generateOrdnerruecken(ROOT_DIR, data.projekt, updatedSettings, printOptions);
   redirectWithFlash(res, "/export", "success", `Ordnerrücken wurden generiert (${generated.length} PDF, ${binderOptions.ordnerAnzahl} Ordner).`);
 });
 
@@ -1691,7 +1701,7 @@ app.get("/anhaenge", requireAuth, async (req, res, next) => {
     const attachmentCategories = [
       "Brandschutz",
       ...DOCUMENT_ATTACHMENT_CATEGORIES.map((entry) => entry.category),
-      "Fotos",
+      ...PHOTO_CATEGORIES,
       "Pläne",
       "Nachweise",
       "Allgemein"
@@ -1700,7 +1710,7 @@ app.get("/anhaenge", requireAuth, async (req, res, next) => {
     const categoryDefaults = defaultDocumentMetaForCategory(selectedKategorie);
     const attachmentView = await buildAttachmentViewModel(data.anhaenge, data.brandschutz, data.matrix, data.projekt, data.geraetelisten, data.leistungsbereiche, data.files);
     const attachmentRows = attachmentView.rows
-      .filter((entry) => entry.category === selectedKategorie)
+      .filter((entry) => entry.displayCategory === selectedKategorie)
       .sort((a, b) => {
         const sortA = a.tocEntry && Number.isFinite(a.tocEntry.sortierung) ? a.tocEntry.sortierung : 999999;
         const sortB = b.tocEntry && Number.isFinite(b.tocEntry.sortierung) ? b.tocEntry.sortierung : 999999;
@@ -1737,7 +1747,7 @@ app.post("/anhaenge/upload", requireAuth, async (req, res) => {
     const allowedCategories = [
       "Brandschutz",
       ...DOCUMENT_ATTACHMENT_CATEGORIES.map((entry) => entry.category),
-      "Fotos",
+      ...PHOTO_CATEGORIES,
       "Pläne",
       "Nachweise",
       "Allgemein"
@@ -1763,7 +1773,15 @@ app.post("/anhaenge/:id/aktualisieren", requireAuth, async (req, res) => {
     const files = await currentFiles(req);
     // * INFO: Metadatenänderungen können den logischen Dateinamen verändern.
     // * INFO: Brandschutz-Verweise müssen deshalb nach dem Umbenennen mitgezogen werden.
-    const nextAttachments = updateAttachmentDocumentMeta(await readJson(files.anhaenge, []), req.params.id, {
+    const attachments = await readJson(files.anhaenge, []);
+    const current = normalizeAttachments(attachments).find(entry => entry.id === req.params.id);
+    if (!current) throw new Error("Anhang wurde nicht gefunden.");
+    const currentBrandschutz = await readJson(files.brandschutz, []);
+    if (req.body.category !== current.category || current.mimeType.startsWith("image/")) validatePhotoCategory(current, req.body.category, currentBrandschutz);
+    if (req.body.brandschutzSlot && attachmentDisplayCategory({ ...current, category: req.body.category }, currentBrandschutz) !== "Brandschottungsfotos") {
+      throw new Error("Bitte das Bild zuerst als Brandschottungsfoto einordnen.");
+    }
+    const nextAttachments = updateAttachmentDocumentMeta(attachments, req.params.id, {
       title: req.body.title,
       category: req.body.category,
       kapitel: req.body.kapitel,
@@ -1787,12 +1805,14 @@ app.post("/anhaenge/:id/aktualisieren", requireAuth, async (req, res) => {
       updatedTarget &&
       updatedTarget.mimeType.startsWith("image/") &&
       selectedBrandschutzId &&
-      selectedBrandschutzSlot;
+      selectedBrandschutzSlot &&
+      currentBrandschutz.find(entry => entry.id === selectedBrandschutzId)?.[selectedBrandschutzSlot] !== current.relativePath;
 
     // * INFO: Bildzuordnungen werden bewusst hier gespeichert, damit das Popup
     // * INFO: nur einen Speichern-Button braucht und keine separate Zuordnen-Aktion.
-    if (synced.renamed || shouldAssignBrandschutzImage) {
-      let brandschutz = normalizeBrandschutz(await readJson(files.brandschutz, []));
+    const hasRenamedFirestopReferences = synced.renamed && currentBrandschutz.some(entry => [entry.foto_vorher, entry.foto_nachher].includes(synced.renamed.oldRelativePath));
+    if (hasRenamedFirestopReferences || shouldAssignBrandschutzImage) {
+      let brandschutz = currentBrandschutz;
       if (synced.renamed) {
         brandschutz = brandschutz.map((entry) => ({
           ...entry,
@@ -1811,7 +1831,8 @@ app.post("/anhaenge/:id/aktualisieren", requireAuth, async (req, res) => {
       }
       await writeJson(files.brandschutz, brandschutz);
     }
-    const target = req.body.returnKategorie ? `/anhaenge?kategorie=${encodeURIComponent(req.body.returnKategorie)}` : "/anhaenge";
+    const returnCategory = PHOTO_CATEGORIES.includes(req.body.returnKategorie) ? updatedTarget.category : req.body.returnKategorie;
+    const target = returnCategory ? `/anhaenge?kategorie=${encodeURIComponent(returnCategory)}` : "/anhaenge";
     okOrRedirect(req, res, target, "Anhang wurde aktualisiert.");
   } catch (error) {
     fail(req, res, "/anhaenge", error);
@@ -1859,6 +1880,7 @@ app.post("/anhaenge/:id/zuordnen", requireAuth, async (req, res) => {
     }
 
     const brandschutz = normalizeBrandschutz(await readJson(files.brandschutz, []));
+    if (attachmentDisplayCategory(target, brandschutz) !== "Brandschottungsfotos") throw new Error("Bitte das Bild zuerst als Brandschottungsfoto einordnen.");
     const nextBrandschutz = assignAttachmentToBrandschutz(
       brandschutz,
       target.relativePath,

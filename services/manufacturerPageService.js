@@ -42,6 +42,7 @@ function pdfEndpoint(u){
  if(u.hostname==='support.industry.siemens.com')return u.pathname==='/teddatasheet/'&&u.searchParams.get('format')==='pdf'&&/^[\w.-]{5,40}$/.test(u.searchParams.get('mlfbs')||'');
  if(/(^|\.)phoenixcontact\.com$/i.test(u.hostname))return /\/[^/]+-\d{6,10}$/.test(u.pathname)&&u.searchParams.get('type')==='pdf';
  if(u.hostname==='datasheet.weidmueller.com')return /^\/pdf\/[a-z]{2}(?:-[a-z]{2})?\/\d{10}\/scope\/\d+\/$/i.test(u.pathname);
+ if(/(^|\.)xtralis\.com$/i.test(u.hostname))return /^\/file\/\d+$/.test(u.pathname)&&!u.search;
  return false;
 }
 function originalPdfUrl(raw,base){
@@ -112,7 +113,21 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  const heading=decode(cleanHtml(html).match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i)?.[1]?.replace(/<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>/g,' ')||'');
  const primary=primaryArticle(text.slice(0,3000));
  const inHeading=hasIdentifier(heading,wanted);
+ // Systemzubehör nur mit eigenem Artikelabschnitt und exakt gebundenem Original-Link.
+ const accessoryHeadings=[...clean.matchAll(/<h[2-6]\b[^>]*>([\s\S]*?)<\/h[2-6]\s*>/gi)]
+  .map(match=>pageContent(match[1])).filter(label=>label.length<=200&&hasIdentifier(label,wanted));
+ const accessoryLink=linkedPdf(clean,pageUrl,sourceUrl);
+ const accessory=accessoryHeadings.length===1&&accessoryLink.linked&&hasIdentifier(accessoryLink.label,wanted)
+  &&hasIdentifier(decode(new URL(sourceUrl).pathname.split('/').pop()),wanted);
  const direct=hasIdentifier(primary?.text||'',wanted);
+ // OBO publishes the type first and its distinct order number immediately
+ // afterwards. Bind only that own header, exact product URL and exact PDF path.
+ const headerNumber=/^\d{6,10}$/.test(wanted)&&/(^|\.)obo\.(?:de|global)$/i.test(new URL(pageUrl).hostname)
+  &&new RegExp('(?:^|[-/])'+wanted+'(?:\\.html|/|$)').test(new URL(pageUrl).pathname)
+  &&hasIdentifier(decode(new URL(sourceUrl).pathname).replace(/[_.\/]/g,' '),wanted)
+  &&new RegExp('^\\s*Typ\\s+[^\\n]{1,80}\\n[|\\s]*Art[.]?\\s*(?:Nr[.]?|nummer)\\s*'+wanted+'(?=\\s|$)','i').test(pageContent(clean.match(/<\/h1\s*>([\s\S]{0,2000})/i)?.[1]||'').trim().slice(0,400))
+  &&accessoryLink.linked;
+ const articleRow=publishedArticleRow(clean,pageUrl,sourceUrl,wanted);
  // A variants page is selected by BOTH its product URL and its own exact PDF endpoint.
  // An accessory link or a matching row on an unrelated product page cannot select a product.
  const urlId=(value,id)=>hasIdentifier(decode(value).replace(/[./_-]/g,' '),id.replace(/[./_-]/g,' '));
@@ -124,7 +139,7 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  const family=model.match(/^(.{4,})\s+\d+(?:[.,]\d+)?$/)?.[1];
  const familyAlias=documentModel&&family&&hasIdentifier(heading,family)&&labeledIds(text).some(x=>hasIdentifier(x.text,documentModel)&&hasIdentifier(text.slice(Math.max(0,x.index-120),x.index),model));
  const familyRow=!documentModel&&familyRowEvidence(clean,pageUrl,sourceUrl,model,heading);
- const matched=direct||inHeading||selected||Boolean(gtinAlias)||Boolean(familyAlias)||Boolean(familyRow);
+ const matched=direct||inHeading||selected||accessory||headerNumber||articleRow||Boolean(gtinAlias)||Boolean(familyAlias)||Boolean(familyRow);
  let sourceGtins=[];
  if(matched){
   // Keep GTIN evidence in the target's own labeled block, never a neighbour's row.
@@ -133,7 +148,22 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
   if(gtinAlias)sourceGtins=[documentModel];
  }
  if(familyRow)sourceGtins=familyRow.gtins;
- return {matched:matched&&!familyRow?.familyTarget,text,sourceGtins,...(familyRow?.article?{documentModel:familyRow.article}:{}),...(familyRow?.familyTarget?{familyTarget:familyRow.familyTarget}:{}),via:familyRow?'manufacturer_family_row':inHeading?'product_heading':selected?'selected_product_download':gtinAlias?'confirmed_gtin_alias':'primary_article'};
+ return {matched:matched&&!familyRow?.familyTarget,text,sourceGtins,...(familyRow?.article?{documentModel:familyRow.article}:{}),...(familyRow?.familyTarget?{familyTarget:familyRow.familyTarget}:{}),via:familyRow?'manufacturer_family_row':inHeading?'product_heading':selected?'selected_product_download':accessory?'accessory_document':headerNumber?'product_header_article':articleRow?'manufacturer_article_table':gtinAlias?'confirmed_gtin_alias':'primary_article'};
+}
+function publishedArticleRow(html,pageUrl,sourceUrl,model){
+ if(!/^\d{4,10}$/.test(model)||!hasIdentifier(decode(new URL(sourceUrl).pathname.split('/').pop()).replace(/[_.]/g,' '),model))return false;
+ const hits=[];
+ // Leaf tables only: an outer layout table must never join neighbouring rows.
+ for(const table of html.matchAll(/<table\b[^>]*>((?:(?!<table\b|<\/table\s*>)[\s\S])*)<\/table\s*>/gi)){
+  const rows=[...table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)].map(r=>[...r[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)].map(c=>c[1]));
+  for(let i=0;i<rows.length;i++){
+   const column=rows[i].findIndex(c=>/^Art(?:ikel)?[.\s-]*(?:Nr[.]?|nummer)$/i.test(pageContent(c).trim()));
+   if(column<0)continue;
+   for(const cells of rows.slice(i+1))if(cells.length===rows[i].length&&pageContent(cells[column]).trim()===model&&linkedPdf(cells.join(' '),pageUrl,sourceUrl).linked)hits.push(cells);
+   break;
+  }
+ }
+ return hits.length===1;
 }
 function familyRowEvidence(html,pageUrl,sourceUrl,model,heading){
  const page=new URL(pageUrl),pdf=new URL(sourceUrl);

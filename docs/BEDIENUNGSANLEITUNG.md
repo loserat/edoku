@@ -215,13 +215,19 @@ Unter **Export → PDF-Trennstreifen** die gewünschten Titeloptionen einstellen
 
 ![Optionen und Aktion zum separaten Erzeugen der Trennstreifen](screenshots/2026-11-17/10-trennstreifen.jpg)
 
-### Ordnerrücken
+### Ordnerrücken auf Klebeetiketten
+
+Die vorhandenen Profile sind selbstklebende A4-Ordneretiketten, keine Einsteckschilder. Etikettenmaße, Bogenränder, Feldabstände und Ausrichtung müssen zum tatsächlich verwendeten Bogen passen. Weitere Maße oder Herstellerprofile erst nach Prüfung der jeweiligen Druckvorlage verwenden.
 
 1. **Export → Ordnerrücken** öffnen.
 2. Zum vorhandenen Etikettenbogen **Avery Zweckform 61x192-R** oder **38x192-R** wählen.
-3. Anzahl manuell festlegen oder **Nach PDF-Seiten** auswählen.
-4. Bei automatischer Berechnung den Wert **PDF-Seiten je Ordner** passend zur tatsächlichen Ablage setzen; Standard ist 80.
-5. Gewünschte bedruckte Bereiche auswählen, **Ordnerrücken erzeugen** wählen und einen Probeausdruck prüfen.
+3. Unter **Textausrichtung** zwischen **Längs zum Rücken** und **Quer zum Rücken** wählen. Quer ist am aufgestellten Ordner waagerecht lesbar. Logo und sämtliche Texte sind in beiden Richtungen immer mittig ausgerichtet. **Firmenlogo drucken** verwendet das unter Einstellungen → Ersteller hinterlegte PNG-/JPG-Logo; ohne druckbares Logo steht mehr Textbreite zur Verfügung.
+4. **Manuell** oder **Automatisch** wählen. Bei automatischer Berechnung den Wert **Seiten je Ordner** passend zur tatsächlichen Ablage setzen; Standard ist 80.
+5. Unter **Beschriftung** die gewünschten Angaben auswählen. Links aktualisieren sich Layoutschema, Ordnerzahl und benötigte A4-Bögen direkt. Mit den Pfeilen zwischen Bögen wechseln; **Vorschau drehen** wechselt nur die Leserichtung der Vorschau.
+6. Im A4-Bogen bereits verbrauchte Etiketten **anklicken und abwählen**. Graue Felder mit „Leer lassen“ bleiben im PDF vollständig leer. Die Ordnernummern verteilen sich fortlaufend auf die übrigen Felder und bei Bedarf auf den nächsten Bogen. Mit **Alle Felder nutzen** die Auswahl zurücksetzen. Felder lassen sich auch mit Tab und Leertaste/Enter bedienen.
+7. **PDF erzeugen** wählen und anschließend über **Erzeugtes PDF öffnen** die tatsächliche Druckdatei prüfen. Etiketten mit 100 % / tatsächlicher Größe drucken und einen Probeausdruck prüfen.
+
+**Änderungen verwerfen** stellt die zuletzt gespeicherten Werte wieder her und gibt alle Druckfelder frei. Die Feldauswahl gilt nur für den aktuellen Druckauftrag; nach dem Erzeugen und beim Formatwechsel sind alle Felder wieder nutzbar. Andere Bögen lassen sich über die Pfeile einstellen. Vollständig abgewählte Bögen bleiben im PDF als leere Seiten enthalten. Änderungen an den Feldern erzeugen und verändern noch kein PDF; Einstellungen werden weiterhin beim Erzeugen gespeichert. Die Layoutvorschau zeigt Bogenpositionen und Beschriftung vereinfacht, keine verbindliche Typografie des Druck-PDFs. Auf kleinen Bildschirmen stehen Vorschau und Einstellungen untereinander.
 
 ![Ordnerrücken mit Formatwahl, manueller oder seitenbasierter Anzahl und Textoptionen](screenshots/2026-11-17/11-ordnerruecken.jpg)
 

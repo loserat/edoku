@@ -2,14 +2,16 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.3.3-beta.4` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
-| HTTP-API | `3.17.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
-| MCP-Server | `3.18.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
+| Anwendung | `0.3.3-beta.12` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| HTTP-API | `3.20.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
+| MCP-Server | `3.21.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 69 REST-Operationen / 58 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
-| Aufgabenvertrag | `2.7` | `services/documentationWorkflowService.js` |
-| Herstellerlinks | `manufacturer_link_discovery_v2` | `services/manufacturerLinkService.js` |
-| Fortschritt | `documentation_inputs_v1` | `services/documentationProgressService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v11` | `services/productDocumentVerificationService.js` |
+| Aufgabenvertrag | `2.9` | `services/documentationWorkflowService.js` |
+| Ausführung | `autonomous_workflow_v3` | `services/autonomousWorkflowService.js` |
+| Belegabgleich | `article_evidence_review_v1` | `services/articleRecoveryService.js` |
+| Herstellerlinks | `manufacturer_link_discovery_v3` | `services/manufacturerLinkService.js` |
+| Fortschritt | `documentation_inputs_v2` | `services/documentationProgressService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v13` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
 

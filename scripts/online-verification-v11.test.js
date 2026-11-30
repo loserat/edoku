@@ -67,13 +67,15 @@ test('Echter API/MCP-Folgeplan gibt einmaligen Linkabruf vor, erhält Daten/Frei
   const devices=await readJson(files.geraetelisten),before=f.db.prepare('SELECT count(*) n FROM document_proposals').get().n;
   await client.initialize();const response=(await client.rpc('tools/call',{name:'edoku_next_action',arguments:{projectId:'same',limit:1}})).result;
   assert.ok(!response.isError,JSON.stringify(response));const plan=response.structuredContent.data;
-  assert.equal(plan.contractVersion,'2.7');assert.equal(plan.execution.action,'continue');assert.equal(plan.nextAction.code,'REFRESH_MANUFACTURER_LINKS');
+  assert.equal(plan.contractVersion,'2.9');assert.equal(plan.execution.action,'continue');assert.equal(plan.nextAction.code,'REFRESH_MANUFACTURER_LINKS');
   assert.deepEqual(plan.nextAction.call.arguments,{projectId:'same',jobId:job.id,manufacturerPageUrl:original.sources[0],listId:'devices',position:1,category:'Datenblätter'});
   assert.ok(Buffer.byteLength(JSON.stringify(plan))<7168);
   assert.equal((await request('/projects/second/datasheet-coverage?articleId='+article.id)).data.data.total,0);
   const written=await request('/projects/same/datasheet-searches',{method:'POST',headers:{'If-Match':plan.projectETag},body:{articleId:article.id,outcome:'blocked',blockerCode:'PDF_LINK_UNCONFIRMED',reason:'Aktuelle Seite enthält weiterhin kein exakt zugeordnetes PDF.',sources:original.sources,evidence:{sourceLabel:'Synthetischer Nachtest',sourceQuote:'Kein aktuelles Original verlinkt.'}}});assert.equal(written.status,200);
-  const after=(await request('/projects/same/next-action?view=compact')).data.data;assert.equal(after.execution.action,'wait');assert.equal(after.execution.stopReason,'source_blockers');
+  let after=(await request('/projects/same/next-action?view=compact')).data.data;assert.equal(after.execution.action,'continue');assert.equal(after.nextAction.code,'DISCOVER_ALTERNATIVE_SOURCE');
+  const exhausted=await request('/projects/same/datasheet-searches',{method:'POST',headers:{'If-Match':after.projectETag},body:{articleId:article.id,outcome:'reviewed',reviewOf:after.nextAction.recovery.fingerprint,reason:'Bekannte Produktseite und alternative Originalquellen ohne neues PDF abgeglichen.',sources:original.sources,evidence:{sourceLabel:'Synthetischer Quellenabgleich',sourceQuote:'Keine neue passende Quelle nach begrenztem Abgleich.'}}});assert.equal(exhausted.status,200);
+  after=(await request('/projects/same/next-action?view=compact')).data.data;assert.equal(after.execution.action,'wait');assert.equal(after.execution.stopReason,'source_blockers');
   assert.equal(f.db.prepare('SELECT count(*) n FROM document_proposals').get().n,before);assert.deepEqual(await readJson(files.geraetelisten),devices);
-  const history=(await readJson(files.projekt)).datenblattRecherche;assert.deepEqual(history[0],original);assert.equal(history.length,2);
+  const history=(await readJson(files.projekt)).datenblattRecherche;assert.deepEqual(history[0],original);assert.equal(history.length,3);assert.ok(history[2].review);
  }finally{await client.close();await f.cleanup();}
 });
