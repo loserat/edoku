@@ -1,14 +1,44 @@
 # Tests
 
+## Konsolidierter Prüfstand 0.3.4
+
+Der endgültige lokale Docker-Code mit HTTP-API 3.23.0, MCP 3.24.0 und Produktprüfung V16 wurde mit 455 Anwendungstests geprüft: 454 bestanden, ein optionaler Skip, null Fehler. Zusätzlich acht Sicherungs-, acht MCP-Starter-, Quellsyntax- und Vertragsprüfungen erfolgreich. Die Prüfung umfasst die nachfolgenden aktuellen Ergänzungen; frühere Zahlen bleiben ausdrücklich historische Nachweise.
+
+Der vollständige Lauf verwendet getrennte künstliche Daten. Echte Dateivorschläge, Sicherung/Wiederherstellung, lokale Installation, GitHub-Prüfung und Online-Deployment sind zusätzliche voneinander getrennte Nachweise. Erfolgreiche Tests bedeuten keine fachliche Anlagenabnahme oder uneingeschränkte Beschaffbarkeit aller Herstellerunterlagen. Gedruckte Etiketten-/Trennstreifenmaße weiterhin am eigenen Drucker prüfen.
+
+## Telegärtner-Produkttabellen V16
+
+`scripts/telegaertner-table.test.js` prüft gestapelte aktuelle/alte Bestellnummern anhand künstlicher mehrzeiliger Tabellen. Positive Fälle je eigener Produktzeile und exakter Altartikelnummer; Gegenfälle mit Teilnummern, fremdem Hersteller, fehlender Produkt-/Quellenbindung, Verpackungszeilen, fehlenden Barcodes, widersprüchlichen Paarungen und doppelten Artikelzeilen. Varianten dürfen keine Nachbarfarben oder Ausführungen übernehmen. Gezielte Wiederaufnahme nur für passende V15-Prüfsperren.
+
+Der getrennte API-/MCP-Test erzeugt ein künstliches Original-PDF und durchläuft den tatsächlichen PDF-Leser. Unpassende Varianten und fremde Artikel bleiben gesperrt; ein passendes Dokument erzeugt ausschließlich pending. Vorhandene Geräte und Anhänge bleiben identisch. Keine Freigabe über API/MCP.
+
+## Browser-Originale mit beobachtetem Quellenbeleg
+
+API 3.23.0 / MCP 3.24.0: getrennte künstliche API-/MCP-/GUI-Fälle prüfen PDF-Hash, exakte Quellenadressen, öffentliche Herstellerziele, Belegalter und aktive Inhalte. Fremde Artikel/Varianten bleiben abgewiesen; passende Originale erzeugen nur pending. Ohne zusätzliche manuelle Quellenbestätigung keine GUI-Übernahme. Geänderte gespeicherte Belege bleiben gesperrt; spätere Einzelprüfung nutzt das ursprüngliche Original mit unverändertem Beobachtungszeitpunkt. Vollständige Browsertexte werden nicht in Standardantworten ausgegeben. Details und aktuelle datierte Nachweise bleiben intern.
+
+## Zusätzliche Dialogkorrektur in der noch unveröffentlichten 0.3.4
+
+Nach letzter bestätigter Einzelentscheidung ohne verbleibende Vorschläge schließt das Prüffenster und lädt die Arbeitsliste einmal als Fragment. `review-navigation.test.js` führt die tatsächlichen Frontendskripte aus und prüft Freigabe/Ablehnung/Zurückziehen, eigenständige Rückkehr zur Liste, offene frühere Dateien, fehlende Zähler, fehlerhafte Speicherantworten sowie fremde Nachrichtenquellen und Aktualisierungsfehler. Der echte GUI-HTTP-Test kontrolliert nach der letzten Einzelprüfung `remainingPending=0` und `nextUrl=null`. 14 gezielte Navigations-/Arbeitsflächen-/Original-/Zurückziehungsprüfungen bestanden. Künstlicher Browsertest: erste Datei führt zur zweiten mit leerer Sichtungsbestätigung; letzte Entscheidung schließt das Fenster, entfernt den iframe und aktualisiert den Dateizähler auf null. Keine realen Dateien für Tests freigegeben. Die vollständige Suite sowie Sicherung/Wiederherstellung bleiben Voraussetzung für eine lokale Aktivierung.
+
+## Basisabnahme 0.3.4 vor der Dialogkorrektur
+
+Der Quellstand **0.3.4** wurde am 01.12.2026 mit künstlichen Daten in einem isolierten Node-22-Container erneut geprüft: **443 Anwendungstests, 442 bestanden, ein optionaler Hersteller-Downloadtest übersprungen, null Fehler**. Zusätzlich zwei Vertragsgenerator-, acht Sicherungs- und acht MCP-Startertests bestanden. Quellsyntax (225 JavaScript-Dateien / 53 Templates), generierte Referenz und Paket-/Lock-Konsistenz geprüft; alle Fachdateien und Abhängigkeiten gegenüber beta.22 unverändert. Kein reales Projekt und keine echte Datei wurde für diese Prüfungen freigegeben.
+
+Die Versionsanhebung verändert gegenüber 0.3.3-beta.22 ausschließlich Paket-/Lock-Version und Produktdokumentation. Fachlogik, Schnittstellen, Abhängigkeiten und Datenbankschema bleiben gleich. Die 443 Anwendungstests des finalen beta.22-Abbilds ergaben 442 bestanden, einen optionalen Hersteller-Downloadtest übersprungen und null Fehler; zusätzliche Sicherungs-/Starter-/Quell-/Vertragsprüfungen bestanden. Dies bleibt ein datierter Vorversionsnachweis.
+
+Für 0.3.4 sind Paket-/Lock-Konsistenz, unveränderte Fachdateien, Quellsyntax, erzeugter API-/MCP-Vertrag und der Anwendungslauf in einer getrennten künstlichen Umgebung erneut geprüft. Aktueller Schnittstellenumfang: 72 HTTP-Operationen und 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben). Ein bestandener Quelltest ist kein gebautes oder aktiviertes 0.3.4-Abbild. Physische Druckprüfung, vollständige Browser-/Barrierefreiheitsabnahme und fachliche Anlagenfreigabe bleiben getrennt.
+
+Die Ordnerrücken-Tabellenansicht prüft feste Hauptabschnitte, tatsächliche Textpositionen je Informationszeile, ausgeblendete Angaben und unveränderte Tabellengeometrie bei deaktiviertem Logo. Der unabhängige Layoutkern wird ohne edoku-/DOM-/PDF-Umgebung in Node und einem isolierten Browserkontext geladen; gleiche Ausgaben, unveränderte Eingaben und Parametergrenzen werden geprüft. Die datierten Release-Nachweise unten bleiben historische Prüfstände.
+
 ## Geprüfter Quellstand 0.3.3-beta.12
 
 Der bereinigte Veröffentlichungsstand vom 30.11.2026 wurde getrennt mit künstlichen Daten geprüft: 422 Anwendungstests, davon 421 bestanden und ein bestehender optionaler Hersteller-Downloadtest übersprungen; keine Fehler. Zusätzlich zwei API-/MCP-Dokumentationstests, fünf Speicherpflegetests, acht Sicherungstests und acht MCP-Startertests bestanden. Syntax für 213 JavaScript-Dateien / 50 Templates und generierter Vertrag aktuell.
 
 Browser- und PDF-Prüfungen der betroffenen Oberflächen erfolgten in getrennten künstlichen Umgebungen. Der Stand ist keine tatsächliche Druckabnahme, Safari-Vollabnahme oder fachliche Anlagenfreigabe. Quellprüfung, gebautes Abbild, lokale Aktivierung und Online-Deployment getrennt nachweisen.
 
-Die Ordnerrücken-Prüfung umfasst eingebettete Firmenlogo-Bildressourcen, Abschalten des Logos, beide tatsächlichen PDF-Textrotationen und Textkoordinaten innerhalb der gewählten Etiketten für beide Formate. Lange Titel und fehlende Logo-Dateien dürfen keine zusätzlichen Etiketten/Seiten erzeugen. GUI-POST speichert Textausrichtung und Logooption unter dem bestehenden Formularschutz.
+Die Ordnerrücken-Prüfung umfasst eingebettete Firmenlogo-Bildressourcen, Abschalten des Logos, beide tatsächlichen PDF-Textrotationen und Textkoordinaten innerhalb der gewählten Etiketten für alle vier Formate. Lange Titel und fehlende Logo-Dateien dürfen keine zusätzlichen Etiketten/Seiten erzeugen. GUI-POST speichert Textausrichtung und Logooption unter dem bestehenden Formularschutz.
 
-`scripts/export-counting.test.js` prüft die Ordnerrücken-Feldauswahl über den echten GUI-POST einschließlich CSRF-/Projektversionsschutz. Abgewählte Felder bleiben in beiden Avery-Formaten auch über mehrere Bögen ohne PDF-Inhalt; Ordnernummern bleiben vollständig und fortlaufend. Ungültige Auswahl erhält Einstellungen und vorhandenes PDF. Die Auswahl wird nicht dauerhaft gespeichert; bestehende Projektinhalte bleiben erhalten.
+`scripts/export-counting.test.js` prüft die Ordnerrücken-Feldauswahl über den echten GUI-POST einschließlich CSRF-/Projektversionsschutz. Abgewählte Felder bleiben in allen vier Avery-Formaten auch über mehrere Bögen ohne PDF-Inhalt; Ordnernummern bleiben vollständig und fortlaufend. Ungültige Auswahl erhält Einstellungen und vorhandenes PDF. Die Auswahl wird nicht dauerhaft gespeichert; bestehende Projektinhalte bleiben erhalten.
 
 `scripts/review-original-verification.test.js` reproduziert mit künstlichen PDFs einen veränderten Herstellerdownload nach der Einreichung. Der echte GUI-Weg muss die gesichtete Originaldatei mit gleicher Prüfsumme übernehmen können; fehlende Sichtung, ein verfälschter Prüfnachweis und eine andere Geräteposition bleiben gesperrt. Keine echte Datei wird dabei gesichtet oder freigegeben.
 
@@ -23,9 +53,9 @@ Automatisierte Prüfungen verwenden künstliche Projekte oder getrennte Kopien. 
 
 ## Remote-MCP ab 0.3.3-beta.1
 
-`npm run test:remote-mcp` prüft mit künstlichen Konten den echten HTTP-Transport: Default aus, HTTPS-/Proxy-/Host-/Origin-Prüfung, reine Bearer-Anmeldung, ungültige und abgelaufene/widerrufene Schlüssel, Rollenwechsel, beide SDK-Protokollwege, 22/58 Werkzeuge, Rechte-/Projektgrenzen, ETags, lokale Dateipfadsperre, Bodylimit und verbotene Batches. Lang laufende und abgebrochene Aufrufe bleiben bis Arbeitsende begrenzt. GUI-Tests prüfen Adminschalter und erhaltene Schlüssel; bestehende API-/Assistententests sichern weiterhin die manuelle Einzelprüfung.
+`npm run test:remote-mcp` prüft mit künstlichen Konten den echten HTTP-Transport: Default aus, HTTPS-/Proxy-/Host-/Origin-Prüfung, reine Bearer-Anmeldung, ungültige und abgelaufene/widerrufene Schlüssel, Rollenwechsel, beide SDK-Protokollwege, 23/61 Werkzeuge, Rechte-/Projektgrenzen, ETags, lokale Dateipfadsperre, Bodylimit und verbotene Batches. Lang laufende und abgebrochene Aufrufe bleiben bis Arbeitsende begrenzt. GUI-Tests prüfen Adminschalter und erhaltene Schlüssel; bestehende API-/Assistententests sichern weiterhin die manuelle Einzelprüfung.
 
-Der Katalogtest prüft ab MCP 3.16.1 bereits den ersten Remote-Abruf auf 58 beziehungsweise 22 eindeutige Werkzeuge ohne Folgeseiten, unveränderte Schemas gegenüber STDIO, die Grenze von 128 KiB, bestehende Cursor und weiterhin kleine lokale Seiten. Zusätzlich im tatsächlichen Codex-Client den vollständigen Online-Katalog prüfen; ein Testhelfer, der Folgeseiten automatisch zusammenführt, reicht dafür nicht.
+Der Katalogtest prüft ab MCP 3.16.1 bereits den ersten Remote-Abruf auf 61 beziehungsweise 23 eindeutige Werkzeuge ohne Folgeseiten, unveränderte Schemas gegenüber STDIO, die Grenze von 128 KiB, bestehende Cursor und weiterhin kleine lokale Seiten. Zusätzlich im tatsächlichen Codex-Client den vollständigen Online-Katalog prüfen; ein Testhelfer, der Folgeseiten automatisch zusammenführt, reicht dafür nicht.
 
 HTTPS-Terminierung wird im Integrationstest durch einen vertrauten Testproxy nachgebildet. Das ersetzt keine Zertifikats-/Proxy-/Verbindungsprüfung auf dem Ziel-VPS. Browserprüfung der Remote-Konfiguration und tatsächlicher Online-Rollout werden getrennt nachgewiesen.
 
@@ -96,3 +126,47 @@ Die Referenzprüfung umfasst gültige Anker, alte/aktuelle Doppelbezüge, mehrer
 ## Selbstständige Agentenabläufe
 
 `node --test scripts/context-free-workflow.test.js` prüft erledigte Sammelfragenteile, ausdrücklich weiter notwendige Bestätigungsfragen, einmalige Quellenabgleiche, Befund-/Versionskonflikte, neue Evidenz statt Wiederholung und kleine bestätigte Schreibantworten bei großen Aufträgen. Verwendet ausschließlich getrennte künstliche Projekte. Werkzeugaufrufe und Antwortbytes werden gemessen; ohne Modellaufruf werden keine Modell-Tokens geschätzt. Ein solcher Protokolltest ist kein Nachweis einer erfolgreichen Recherche beliebiger echter Herstellerunterlagen oder einer fachlichen Anlagenabnahme.
+
+
+## Trennstreifen und Druckvorschau
+
+`npm run test:exports` umfasst `separator-printing.test.js`: eigenständiger Node-/Browserkern, tatsächliche Papiermaße, Kapitelreihenfolge und Auswahlfehler; echte native/A4-PDFs einschließlich ungerader Resthälfte, langer Titel, optionaler Logos/Projektangaben und unterdrückter Fußzeile. Fehler müssen vorhandene Dateien unverändert lassen; erfolgreiche Neuausgabe muss die Vorgängerdatei erhalten. Der GUI-Test prüft Anmeldung, CSRF-/Projektversion, Auswahl vor Speicherung, gespeicherte Optionen ohne dauerhafte Kapitelauswahl und unveränderte Projektdaten.
+
+Zusätzlich die Oberfläche mit künstlichen Daten in schmalen und hohen Ansichten prüfen: Vorschauseiten, Auswahl aller/keiner Kapitel, direkt wirksame Beschriftung, Verwerfen, getrennt scrollbare Optionen und erreichbare Ausgabeaktion. Erzeugte PDFs rendern und visuell prüfen; Browser-/Exporttests ersetzen keinen Probeausdruck am tatsächlich verwendeten Drucker.
+
+
+## Aufrechte Ordnerrücken-Vorschau
+
+`export-counting.test.js` prüft die eigenständige Vorschaugeometrie für beide Avery-Formate und beide Beschriftungsrichtungen: aufrechte Einzelflächen, Original-Feldnummern, gültige Bogengrenzen und unveränderte Druckprofile. Vorhandene PDF- und GUI-Tests prüfen weiter Druckpositionen, ausgelassene Felder und gespeicherte Druckoptionen.
+
+Im Browser zusätzlich den sofort sichtbaren vollständigen Bogen, direkte Feldauswahl, Zoom/Einpassen und Größenwechsel prüfen. Die Inhalte müssen aufrecht bleiben, die Auswahl eines verbrauchten Feldes muss dieselbe Original-Feldnummer betreffen. Zoom darf keine Speicherung auslösen; die GUI darf keinen Dropdown zum Ansichtswechsel enthalten. Überbreite Vergrößerungen müssen im Vorschaufenster erreichbar bleiben, ohne horizontalen Seitenüberlauf; Verwerfen und Neuaufruf stellen den vollständigen Blattbogen wieder her. PDF-Ausrichtung bleibt unabhängig von der Ansicht.
+
+
+## Fixierte Untermenüs
+
+Export und eine lange Einstellungsseite tatsächlich vertikal scrollen und im Browser prüfen, dass das Untermenü unterhalb der sichtbaren Hauptleiste bleibt. Große und schmale Fenster sowie einen Größenwechsel bei gescrollter Seite prüfen; bei mehrzeiliger Kopfzeile dürfen die Leisten nicht überlappen. Horizontaler Menüscrollbereich, ausreichender Abstand für Sprungziele und unveränderte Tabwechsel beachten. Sicherheitsprotokoll verwendet dieselbe Einstellungsleiste. Reine Browserprüfung mit künstlichen Daten, keine echten Einstellungen zur Layoutprüfung speichern.
+
+
+## Assistenten-Untermenü und Fragmentaktualisierung
+
+`documentation-workflow.test.js` prüft die Untermenüs aller fünf Assistentenansichten außerhalb der Arbeitsfläche, genau eine Leiste und die aktive Markierung. Arbeitslistenfragmente müssen aktuelle Zähler mitliefern und dürfen weder Dateisichtung noch Freigabe auslösen. Zusätzlich im Browser den Settings-Dialog, einen künstlichen Dateivorschlag und die Aktualisierung nach einer Einzelentscheidung ohne Seitenneuladung prüfen. Menü bei Scrollen und Fenstergrößenwechsel sichtbar halten; keine zusätzliche Leiste im Prüf-Frame. Reale Daten bleiben dabei unangetastet.
+
+
+## Lange Avery-Ordneretiketten
+
+`export-counting.test.js` prüft zusätzlich L4758 / 38 × 297 mm und L4759 / 61 × 297 mm: tatsächliche A4-PDFs über mehrere Bögen, Drucktexte und Logos innerhalb belegter Spalten, leere abgewählte Felder, Rotation und mittige Ausrichtung in beiden Leserichtungen, proportionale Tabellenzeilen sowie unveränderte Profile. Der echte GUI-POST muss beide Formatkeys speichern, nach erneutem Öffnen auswählen und PDFs des gewählten Formats erzeugen. Vorschau und PDF nutzen denselben Kern; keine stille Rückkehr zum Kurzformat. Technische Prüfungen ersetzen keinen physischen Probeausdruck.
+
+Die Langformat-Tests prüfen zusätzlich tatsächliche Text- und Logo-Mittelpunkte relativ zur nutzbaren Fläche sowie Textgrenzen vor der Griffloch-Sicherheitszone. Die Lochmarkierung folgt der rotierten Vorschau, wird im PDF aber nicht gedruckt.
+
+
+## Abnahme und Einweisung
+
+`project-protocols.test.js`: echte zweitseitige Protokoll-PDFs mit vorausgefüllten Projekt-/Firmendaten und offenen Ereignis-/Signaturfeldern. Allgemeines Projekt-Datum nicht als Termin verwenden. Fachunterkapitel und allgemeine Kapitelvorlage ohne Duplikate, mehrere mehrdeutige Ziele und falsche Dateitypen prüfen. Original-PDF bei Regeneration und tatsächlichem Gesamt-PDF-Export vorziehen, Quellbytes unverändert erhalten, fehlendes Original nicht durch Entwurf verdecken. Echter GUI-Upload sowie Agentenvorschlag und künstliche manuelle Einzelprüfung mit getrennten Fixture-Daten; ungeprüfter Vorschlag ersetzt keine Vorlage, Übernahme ohne Sichtung bleibt gesperrt.
+
+## Schneider-Produktkopf V14
+
+`scripts/schneider-product-header.test.js` prüft Artikelüberschrift, Herkunft und exakt gebundenen PDF-Endpunkt inklusive falscher Nachbarartikel/Suffixe, fremder Hosts, Skripte und fehlender Links. API/MCP-Integration mit künstlichen Daten prüft Linkermittlung, echte PDF-Extraktion, Ablehnung eines fremden Artikels sowie ausschließlich offene Dateivorschläge bei erhaltenen Geräten und Anhängen.
+
+## Kandidatenauswahl
+
+`scripts/article-candidates.test.js` nutzt ausschließlich künstliche Daten für Kandidatenbegrenzung, vertrauenswürdige Herstellerquelle, ETags, Benutzer-/Projekt-/Scope-Grenzen, idempotente Wiederholung, Unknown-/None-Entscheidungen und deren Historie, geschützte Altbezüge, sichere Wiederanwendung einer gespeicherten Wahl, alte Artikelziele und begrenzte Kandidatenrecherche. API und echter MCP werden aufgerufen; falsches Original muss blockieren und eine andere explizit gewählte passende Unterlage ausschließlich pending bleiben. GUI-Tests prüfen die eigenständige Entscheidung, CSRF-/Projektbezug und null Dateifreigaben. Der frühere Katalogumfang ist im aktuellen Vertrag gezielt auf 61 (23 Lesen / 38 Schreiben) angehoben; historische Testnachweise bleiben unverändert.

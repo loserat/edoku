@@ -41,5 +41,63 @@ test('GUI: nach Freigabe in der Mitte weiter, auch ohne JavaScript; frühere Gir
   response=await approve('TRILUX letztes');assert.equal(response.status,200);value=await response.json();assert.equal(value.nextUrl,null);assert.equal(value.earlierPending,1);assert.equal(value.remainingPending,1);
   const current=service.get('alice',job.id);assert.equal(current.documents.filter(x=>x.state==='approved').length,3);assert.equal(current.documents.find(x=>x.title==='GIRA offen').state,'pending');
   assert.equal(f.db.prepare('SELECT COUNT(*) n FROM document_review_views WHERE proposal_id=?').get(docs['GIRA offen'].id).n,0);
+  response=await approve('GIRA offen');assert.equal(response.status,200);value=await response.json();
+  assert.equal(value.remainingPending,0);assert.equal(value.earlierPending,0);assert.equal(value.nextUrl,null);
+  assert.equal(service.get('alice',job.id).documents.filter(x=>x.state==='approved').length,4);
  }finally{await f.cleanup();}
+});
+
+// Execute the actual browser scripts against a small DOM/event contract. HTTP and
+// message boundaries stay controlled; real project files and approvals are absent.
+async function reviewClient(options={}){
+ const {embedded=true,nextUrl=null,state='approved',ok=true}=options,remainingPending=Object.hasOwn(options,'remainingPending')?options.remainingPending:0;
+ const fs=require('node:fs/promises'),vm=require('node:vm');
+ const listeners=new Map(),messages=[],events=[],children=[],navigations=[];
+ const node=()=>({hidden:false,setAttribute(){},removeAttribute(){},addEventListener(){},focus(){}});
+ const tabs=node(),actions=node();
+ const review={dataset:{reviewProject:'synthetic',reviewJob:'job_test',reviewId:'doc_test'},querySelector:s=>s==='[data-review-tabs]'?tabs:s==='[data-review-actions]'?actions:null,querySelectorAll:()=>[]};
+ let current=review;
+ const host={querySelector:s=>s==='[data-review-id]'?current:null,querySelectorAll:()=>[],contains:()=>true,setAttribute(){},removeAttribute(){},append:n=>children.push(n),replaceChildren(){current=null;children.length=0;}};
+ const document={querySelector:s=>s==='[data-review-host]'?host:null,createElement:tag=>({...node(),tag,textContent:''}),addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);},dispatchEvent(event){events.push(event.type);for(const fn of listeners.get(event.type)||[])fn(event);}};
+ const window={},parent=embedded?{postMessage:data=>messages.push(data)}:window;
+ const location={origin:'https://edoku.invalid',href:'https://edoku.invalid/assistent/auftraege/job_test/dateien/doc_test',search:'',replace:url=>navigations.push(url)};
+ const context={document,window,parent,location,URL,URLSearchParams,Event,AbortSignal,FormData:class{*[Symbol.iterator](){yield ['reviewed','on'];}},history:{replaceState(){}},fetch:async(url,options)=>({ok,status:ok?200:409,json:async()=>options?.method==='POST'?{ok,projectId:'synthetic',jobId:'job_test',proposalId:'doc_test',state,nextUrl,remainingPending,earlierPending:remainingPending}:{ok:true,projectId:'synthetic',jobId:'job_test',proposalId:'next',state:'pending',html:'next file',viewVersion:'v2'}})};
+ vm.runInNewContext(await fs.readFile(require('node:path').join(__dirname,'../public/js/assistant-review.js'),'utf8'),context);
+ for(const fn of listeners.get('DOMContentLoaded'))fn();
+ const form={action:'/decision',matches:()=>true,reportValidity:()=>true};
+ for(const fn of listeners.get('submit'))await fn({target:form,preventDefault(){}});
+ return {saved:messages.find(x=>x.type==='edoku-review-saved'),events,children,navigations,reviewPresent:!!current};
+}
+
+test('Prüfclient beendet erst nach bestätigter letzter Einzelentscheidung; Standalone kehrt zur Liste zurück',async()=>{
+ for(const state of ['approved','rejected','withdrawn']){
+  const result=await reviewClient({state});assert.equal(result.saved.queueComplete,true,state);assert.equal(result.saved.state,state);assert.equal(result.reviewPresent,false);assert.equal(result.children.length,0);assert.ok(result.events.includes('edoku-review-dispose'));assert.deepEqual(result.navigations,[]);
+ }
+ const standalone=await reviewClient({embedded:false});assert.equal(standalone.saved,undefined);assert.deepEqual(standalone.navigations,['/assistent/auftraege/job_test?ansicht=dateien&filter=pending']);
+ for(const options of [{remainingPending:1},{remainingPending:undefined},{nextUrl:'/assistent/auftraege/job_test/dateien/next'},{ok:false}]){
+  // An explicitly absent count must stay absent rather than receive the default.
+  const result=await reviewClient({...options,remainingPending:Object.hasOwn(options,'remainingPending')?options.remainingPending:0});
+  if(options.ok===false)assert.equal(result.saved,undefined);else assert.equal(result.saved.queueComplete,false);
+  assert.deepEqual(result.navigations,[]);
+ }
+});
+
+async function workspaceClient(options={}){
+ const {origin='https://edoku.invalid',sourceMatches=true,projectId='synthetic',refreshFails=false}=options,queueComplete=Object.hasOwn(options,'queueComplete')?options.queueComplete:true;
+ const fs=require('node:fs/promises'),vm=require('node:vm'),listeners=new Map(),messages=new Map();let frame={},closed=0,fetches=0;
+ const text={textContent:''},updates={dataset:{projectId:'synthetic'},hidden:true,querySelector:()=>text},target={innerHTML:'before',querySelector:()=>null};
+ const drawer={querySelector:s=>s==='iframe'?(frame?{contentWindow:frame}:null):s==='[data-drawer-content]'?{replaceChildren(){frame=null;}}:null,addEventListener:(type,fn)=>listeners.set('drawer:'+type,fn),close(){closed++;listeners.get('drawer:close')?.();}};
+ const document={querySelector:s=>s==='[data-work-drawer]'?drawer:s==='[data-assistant-updates]'?updates:s==='[data-workspace-content]'?target:null,querySelectorAll:()=>[],addEventListener:(type,fn)=>{if(type==='DOMContentLoaded')listeners.set(type,fn);},getElementById:()=>null};
+ const window={addEventListener:(type,fn)=>messages.set(type,fn)},location={origin:'https://edoku.invalid',href:'https://edoku.invalid/assistent/auftraege/job_test?ansicht=dateien',search:'?ansicht=dateien'};
+ const context={document,window,location,URL,URLSearchParams,Event,HTMLIFrameElement:class{},confirm:()=>true,fetch:async()=>{fetches++;if(refreshFails)throw Error('offline');return{ok:true,json:async()=>({ok:true,projectId:'synthetic',html:'empty current file list',viewVersion:'v2'})};}};
+ vm.runInNewContext(await fs.readFile(require('node:path').join(__dirname,'../public/js/assistant-workspace.js'),'utf8'),context);listeners.get('DOMContentLoaded')();
+ messages.get('message')({origin,source:sourceMatches?frame:{},data:{type:'edoku-review-saved',projectId,jobId:'job_test',queueComplete}});
+ await new Promise(resolve=>setImmediate(resolve));return{closed,fetches,html:target.innerHTML,notice:text.textContent,updatesHidden:updates.hidden};
+}
+
+test('Prüfdialog schließt und aktualisiert einmal; fremde oder nicht abgeschlossene Meldungen schließen ihn nicht',async()=>{
+ const done=await workspaceClient();assert.equal(done.closed,1);assert.equal(done.fetches,1);assert.equal(done.html,'empty current file list');
+ for(const queueComplete of [false,undefined,'true'])assert.equal((await workspaceClient({queueComplete})).closed,0);
+ for(const options of [{origin:'https://foreign.invalid'},{sourceMatches:false},{projectId:'other'}]){const result=await workspaceClient(options);assert.equal(result.closed,0);assert.equal(result.fetches,0);}
+ const offline=await workspaceClient({refreshFails:true});assert.equal(offline.closed,1);assert.equal(offline.fetches,1);assert.equal(offline.updatesHidden,false);assert.match(offline.notice,/Entscheidung gespeichert/);
 });

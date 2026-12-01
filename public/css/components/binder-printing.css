@@ -60,3 +60,10 @@ body:has(#ordnerruecken:not([hidden])) .autosave-status { display:none; }
 .binder-logo-option { display:flex; align-items:center; gap:7px; margin:0; font-size:12px; font-weight:400; }
 .binder-logo-option input { margin:0; width:14px; height:14px; }
 .binder-printing .binder-logo-option span { margin:0; font-weight:400; }
+
+[data-binder-printing] .binder-paper-stage { display:block; overflow:auto; overscroll-behavior:contain; }
+.binder-preview-canvas { display:flex; align-items:center; justify-content:center; }
+[data-binder-printing] .binder-paper { max-width:none; flex-shrink:0; }
+.binder-preview-toolbar { display:flex; align-items:center; justify-content:flex-end; gap:8px; width:100%; }
+.binder-preview-zoom { display:flex; gap:5px; }
+.binder-preview-zoom .secondary { min-height:30px; margin:0; padding:5px 9px; font-size:12px; }

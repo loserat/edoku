@@ -18,13 +18,14 @@ async function destination(raw,lookup,signal){
   if(signal.aborted)throw failure('SOURCE_TIMEOUT','Herstellerdownload hat zu lange gedauert.');
   url.hash='';return {url,hostname,address:records[0]};
 }
-function openResponse(target,signal){
+function openResponse(target,signal,{kind='pdf'}={}){
   return new Promise((resolve,reject)=>{
     const pinned=(hostname,options,callback)=>{
       if(hostname!==target.hostname)return callback(failure('SOURCE_ADDRESS_BLOCKED','Downloadziel wurde geändert.'));
       const a=target.address;return options?.all?callback(null,[a]):callback(null,a.address,a.family);
     };
-    const req=https.get(target.url,{agent:false,lookup:pinned,autoSelectFamily:false,signal,maxHeaderSize:16384,headers:{Accept:'application/pdf, application/octet-stream;q=0.8','Accept-Encoding':'identity','User-Agent':'edoku-MCP/2.3.0'}},response=>resolve(response));
+    const accept=kind==='html'?'text/html, application/xhtml+xml;q=0.9, */*;q=0.1':'application/pdf, application/octet-stream;q=0.8';
+    const req=https.get(target.url,{agent:false,lookup:pinned,autoSelectFamily:false,signal,maxHeaderSize:16384,headers:{Accept:accept,'Accept-Encoding':'identity','User-Agent':`edoku/${require('../package.json').version} (manufacturer-document-verification)`}},response=>resolve(response));
     req.on('error',reject);
   });
 }
@@ -35,13 +36,14 @@ async function downloadResource(sourceUrl,{lookup=dns.lookup,request=openRespons
   const limitError=()=>failure('SOURCE_FILE_LIMIT',kind==='html'?'Herstellerseite überschreitet die begrenzte HTML-Prüfung.':'Das PDF darf höchstens 14 MiB groß sein.');
   try{
     for(let hop=0;hop<=5;hop++){
-      const target=await destination(current,lookup,controller.signal),response=await request(target,controller.signal);
+      const target=await destination(current,lookup,controller.signal),response=await request(target,controller.signal,{kind});
       try{
         const status=response.statusCode;
         if([301,302,303,307,308].includes(status)){
           if(hop===5||!response.headers.location)throw failure('SOURCE_REDIRECT_LIMIT','Zu viele oder ungültige Weiterleitungen.');
           current=new URL(response.headers.location,target.url).href;continue;
         }
+        if(status===403&&response.headers['cf-mitigated']==='challenge')throw Object.assign(failure('SOURCE_ACCESS_CHALLENGE','Der Hersteller verlangt eine Browser-Zugriffsprüfung; automatischer Abruf bleibt gesperrt.'),{httpStatus:status});
         if(status!==200)throw Object.assign(failure('SOURCE_HTTP_ERROR','Der Herstellerdownload ist nicht erfolgreich (HTTP '+status+').'),{httpStatus:status});
         if(response.headers['content-encoding']&&response.headers['content-encoding']!=='identity')throw failure('SOURCE_ENCODING_UNSUPPORTED','Komprimierte Downloadantwort nicht unterstützt; direkte PDF-Adresse verwenden.');
         if(Number(response.headers['content-length'])>transferLimit)throw limitError();
@@ -61,6 +63,10 @@ async function downloadResource(sourceUrl,{lookup=dns.lookup,request=openRespons
   }finally{clearTimeout(timer);}
 }
 async function downloadPdf(sourceUrl,options){return (await downloadResource(sourceUrl,options)).bytes;}
+async function assertPublicSource(url,{lookup=dns.lookup}={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+ try{await destination(url,lookup,controller.signal);}finally{clearTimeout(timer);}
+}
 async function rootDirectory(documentRoot){
   if(!documentRoot||!path.isAbsolute(documentRoot))throw failure('DOCUMENT_ROOT_UNAVAILABLE','Der lokale edoku-Eingangsordner ist nicht eingerichtet.');
   try{const root=await fs.realpath(documentRoot);if(!(await fs.stat(root)).isDirectory())throw Error();return root;}
@@ -95,4 +101,4 @@ async function resolveDocumentSource({documentRoot,filePath,sourceUrl,projectId}
   finally{await handle?.close();}
   return {bytes,filename:digest+'.pdf',source:'manufacturer_url'};
 }
-module.exports={resolveDocumentSource,downloadPdf,downloadResource,publicAddress,MAX_BYTES,openResponse};
+module.exports={resolveDocumentSource,downloadPdf,downloadResource,publicAddress,MAX_BYTES,openResponse,assertPublicSource};

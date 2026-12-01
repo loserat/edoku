@@ -66,6 +66,8 @@ test('Linkermittlung bleibt auch bei vielen langen Links kompakt und folgt keine
   assert.equal(calls,2);assert.equal(result.state,'found');assert.ok(result.candidates.length>0&&result.candidates.length<=3);assert.equal(result.candidateCount,15);assert.equal(result.moreCandidates,true);assert.ok(encodedBytes(result)<=6144);
   const blocked=await createManufacturerLinkService(f.root,{sourceLoader:async()=>{throw Object.assign(Error(),{code:'SOURCE_ADDRESS_BLOCKED'});}}).inspect('alice','same',f.job.id,{manufacturerPageUrl:page,listId:'devices',position:1});
   assert.equal(blocked.state,'blocked');assert.equal(blocked.reason,'SOURCE_ADDRESS_BLOCKED');assert.equal(blocked.htmlRequests,1);
+  const before=capture(f),challenge=await createManufacturerLinkService(f.root,{sourceLoader:async()=>{throw Object.assign(Error(),{code:'SOURCE_ACCESS_CHALLENGE',httpStatus:403});}}).inspect('alice','same',f.job.id,{manufacturerPageUrl:page,listId:'devices',position:1});
+  assert.equal(challenge.state,'blocked');assert.equal(challenge.sourceFailure.httpStatus,403);assert.equal(challenge.sourceFailure.code,'SOURCE_ACCESS_CHALLENGE');assert.equal(challenge.resolution.owner,'maintainer');assert.equal(challenge.resolution.askUser,false);assert.equal(challenge.resolution.continueIndependent,true);assert.equal(challenge.proposalCreated,false);assert.deepEqual(capture(f),before);
  }finally{await f.cleanup();}
 });
 test('HTTP und echter MCP: Rechte, Auftrag/Ziel, 54 Werkzeuge und vollständige Ergebnisse unter 8 KiB',async()=>{
@@ -78,7 +80,7 @@ test('HTTP und echter MCP: Rechte, Auftrag/Ziel, 54 Werkzeuge und vollständige 
   assert.equal((await f.request(url.replace('projects/same','projects/second'),{token:f.token})).status,404);
   assert.equal((await f.request(url+'&bad=true',{token:f.token})).status,400);
   assert.equal((await f.request(url.replace('position=1','position=2'),{token:f.token})).status,404);
-  await client.initialize();const tools=(await client.rpc('tools/list',{})).result.tools;assert.equal(tools.length,22);assert.ok(!tools.some(t=>/approve/.test(t.name)));
+  await client.initialize();const tools=(await client.rpc('tools/list',{})).result.tools;assert.equal(tools.length,23);assert.ok(!tools.some(t=>/approve/.test(t.name)));
   const result=(await client.rpc('tools/call',{name:'edoku_find_manufacturer_documents',arguments:{projectId:'same',jobId:f.job.id,...args}})).result;
   assert.ok(!result.isError,JSON.stringify(result));assert.equal(result.structuredContent.data.candidates[0].sourceUrl,pdf);assert.ok(Buffer.byteLength(JSON.stringify(result))<8192);assert.deepEqual(capture(f),before);
  }finally{await client.close();await f.cleanup();}

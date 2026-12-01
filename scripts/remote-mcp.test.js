@@ -44,22 +44,22 @@ test('Remote-MCP: auslieferungssicher, HTTPS/Bearer, Protokoll, Benutzergrenzen 
    for(const body of ['{','[]',JSON.stringify([message('tools/list')])]){const bad=await remote(f,null,{body});assert.ok(bad.status>=400||bad.data?.error,bad.text);}
    const tooLarge=await remote(f,null,{body:JSON.stringify(message('unknown',{large:'x'.repeat(MAX_BODY_BYTES)}))});assert.equal(tooLarge.status,413,tooLarge.text);
   });
-  await t.test('Alle 58 Werkzeuge nur mit ausdrücklichem Schreibmodus, keine Freigabewerkzeuge',async()=>{
-   assert.equal((await list(f)).length,22);
-   const full=await list(f,{route:'/mcp?access=write'});assert.equal(full.length,58);assert.ok(!full.some(tool=>/approve|release_document/.test(tool.name)));
+  await t.test('Alle 61 Werkzeuge nur mit ausdrücklichem Schreibmodus, keine Freigabewerkzeuge',async()=>{
+   assert.equal((await list(f)).length,23);
+   const full=await list(f,{route:'/mcp?access=write'});assert.equal(full.length,61);assert.ok(!full.some(tool=>/approve|release_document/.test(tool.name)));
    assert.ok((await call(f,'edoku_patch_project',{projectId:'same',etag:'"project:1"',changes:{projektname:'verboten'}})).data.error||(await call(f,'edoku_patch_project',{})).data.result?.isError);
-   const limited=f.makeToken('alice',{scopes:['projects:read'],projectIds:['same']});assert.equal((await list(f,{route:'/mcp?access=write',token:limited.token})).length,22);
-   await settings.save({...(await settings.read()),allowWrites:false});assert.equal((await list(f,{route:'/mcp?access=write'})).length,22);
+   const limited=f.makeToken('alice',{scopes:['projects:read'],projectIds:['same']});assert.equal((await list(f,{route:'/mcp?access=write',token:limited.token})).length,23);
+   await settings.save({...(await settings.read()),allowWrites:false});assert.equal((await list(f,{route:'/mcp?access=write'})).length,23);
    await settings.save({...(await settings.read()),allowWrites:true});
   });
   await t.test('Direkte Clients erhalten den vollständigen begrenzten Katalog im ersten Abruf',async()=>{
    const first=await remote(f,message('tools/list'),{route:'/mcp?access=write'});
-   assert.equal(first.status,200,first.text);assert.equal(first.data.result.tools.length,58);
+   assert.equal(first.status,200,first.text);assert.equal(first.data.result.tools.length,61);
    assert.equal(first.data.result.nextCursor,undefined);assert.ok(Buffer.byteLength(JSON.stringify(first.data.result))<=128*1024);
-   const names=first.data.result.tools.map(tool=>tool.name);assert.equal(new Set(names).size,58);
+   const names=first.data.result.tools.map(tool=>tool.name);assert.equal(new Set(names).size,61);
    for(const name of ['edoku_next_action','edoku_identity','edoku_propose_document','edoku_repair_document_references'])assert.ok(names.includes(name),name);
    assert.ok(!names.some(name=>/approve|freigeben/i.test(name)));
-   const read=await remote(f,message('tools/list'));assert.equal(read.data.result.tools.length,22);assert.equal(read.data.result.nextCursor,undefined);
+   const read=await remote(f,message('tools/list'));assert.equal(read.data.result.tools.length,23);assert.equal(read.data.result.nextCursor,undefined);
    const local=mcpClient(f.base,f.key.token,true);
    try {
     await local.initialize();const page=await local.rawRpc('tools/list',{});
@@ -79,7 +79,7 @@ test('Remote-MCP: auslieferungssicher, HTTPS/Bearer, Protokoll, Benutzergrenzen 
    const limited=f.makeToken('alice',{scopes:['projects:read'],projectIds:['same']});const denied=await call(f,'edoku_get_project',{projectId:'second'},{token:limited.token});assert.ok(denied.data.result.isError);
    const revoked=f.makeToken();f.tokens.revoke('alice',revoked.id);assert.equal((await remote(f,message('tools/list'),{token:revoked.token})).status,401);
    const expired=f.makeToken();f.db.prepare("UPDATE api_tokens SET expires_at='2000-01-01' WHERE id=?").run(expired.id);assert.equal((await remote(f,message('tools/list'),{token:expired.token})).status,401);
-   f.db.prepare("UPDATE users SET role='viewer' WHERE id='bob'").run();assert.equal((await list(f,{token:bob.token,route:'/mcp?access=write'})).length,22);
+   f.db.prepare("UPDATE users SET role='viewer' WHERE id='bob'").run();assert.equal((await list(f,{token:bob.token,route:'/mcp?access=write'})).length,23);
    f.db.prepare("UPDATE users SET status='disabled' WHERE id='bob'").run();assert.equal((await remote(f,message('tools/list'),{token:bob.token})).status,401);
    f.db.prepare("UPDATE users SET status='active',password_hash='changed' WHERE id='bob'").run();assert.equal((await remote(f,message('tools/list'),{token:bob.token})).status,401);
   });
@@ -90,7 +90,7 @@ test('Remote-MCP: auslieferungssicher, HTTPS/Bearer, Protokoll, Benutzergrenzen 
    const stale=await call(f,'edoku_patch_project',{projectId:'same',etag:before.etag,changes:{projektname:'Alt'}},{route:'/mcp?access=write'});assert.ok(stale.data.result.isError);
    const proposal=await call(f,'edoku_propose_document',{projectId:'same',jobId:'no-job',filePath:'/app/config/systemEinstellungen.json',metadata:{title:'Test',category:'Allgemein',sourceLabel:'Test',reason:'Test'}},{route:'/mcp?access=write'});assert.ok(proposal.data.result.isError);assert.match(proposal.text,/REMOTE_FILE_PATH_UNSUPPORTED/);
    for(const table of ['document_review_views','document_proposals']){const exists=f.db.prepare("SELECT 1 FROM sqlite_master WHERE name=? AND type='table'").get(table);if(exists)assert.equal(f.db.prepare('SELECT count(*) n FROM '+table).get().n,0);}
-   const stdio=mcpClient(f.base,f.key.token,true);try{await stdio.initialize();assert.equal((await stdio.rpc('tools/list',{})).result.tools.length,58);}finally{await stdio.close();}
+   const stdio=mcpClient(f.base,f.key.token,true);try{await stdio.initialize();assert.equal((await stdio.rpc('tools/list',{})).result.tools.length,61);}finally{await stdio.close();}
   });
   await t.test('Ausschalten wirkt sofort; Konfigurationsfehler scheitern geschlossen',async()=>{
    await settings.save({...(await settings.read()),remoteMcpEnabled:false});assert.equal((await remote(f,message('tools/list'))).status,404);

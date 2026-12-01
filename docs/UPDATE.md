@@ -1,5 +1,11 @@
 # Update und Datenerhalt
 
+## Versionsstand 0.3.4
+
+0.3.4 fasst die 0.3.3-Beta-Entwicklung bis beta.22 und die anschließenden Korrekturen an Dateiprüfung, Browseroriginalen und Produkttabellen zusammen. HTTP-API 3.23.0 / MCP 3.24.0, Produktprüfung V16, weiterhin 61 Werkzeuge. Gegenüber beta.22 keine neue Migration oder Abhängigkeit; frühere Prüfcaches werden durch die Regelversion getrennt. Nur gezielt korrigierte ältere Prüfblocker werden erneut angeboten. Gespeicherte Quellen, Dateientscheidungen und Originale bleiben erhalten. Von älteren Ständen kommende Installationen müssen zusätzlich die nachfolgend beschriebenen vorhandenen Upgrade-Schritte beachten.
+
+Vor Aktivierung vollständig sichern und getrennt wiederherstellen. Bestehende Datenordner und eigene Konfiguration erhalten; keine neutralen Startdaten darüberkopieren. Danach Einstellungen → System, Anmeldung, API-/MCP-Verbindung und erhaltene Projekte prüfen. Eine Agentenauswahl ersetzt keine manuelle Dateifreigabe. Quellstand, gebautes Abbild und tatsächliche Aktivierung getrennt dokumentieren; ein Versionswechsel oder Push allein aktualisiert keinen laufenden Container.
+
 Bestehende Installationen bewusst mit geprüfter Sicherung und Wiederherstellungsprobe aktualisieren. Daten, Konten und Dateientscheidungen erhalten; tatsächliche laufende Version nach dem Wechsel prüfen.
 
 

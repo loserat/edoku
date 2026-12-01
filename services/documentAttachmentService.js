@@ -1,8 +1,11 @@
+const {resolveProtocolTarget}=require('./projectProtocolService');
 const { normalizeAttachments } = require("./attachmentService");
 
 // * INFO: Kategorien, die als importierte Dokumentations-PDFs im Inhaltsverzeichnis
 // * INFO: erscheinen. Andere Anhänge bleiben reine Dateien oder Bildzuordnungen.
 const DOCUMENT_ATTACHMENT_CATEGORIES = [
+  {category:'Abnahmeprotokolle',kapitel:'8',title:'Abnahmeprotokolle',sortierung:8010},
+  {category:'Einweisungsprotokolle',kapitel:'9',title:'Einweisungsprotokolle',sortierung:9010},
   { category: "Anlagenbeschreibungen", kapitel: "3.1", title: "Anlagenbeschreibungen", sortierung: 3010 },
   { category: "Betriebsanweisungen", kapitel: "4", title: "Betriebsanweisungen", sortierung: 4000 },
   { category: "Nachweise", kapitel: "11", title: "Nachweise", sortierung: 11000 },
@@ -201,7 +204,7 @@ function prepareDocumentationAttachmentEntries(matrix, rawAttachments, projekt =
       return {
         id: `attachment-${entry.id}`,
         attachmentId: entry.id,
-        matrixDocumentId: entry.matrixDocumentId || "",
+        matrixDocumentId: entry.matrixDocumentId || resolveProtocolTarget(matrix,entry,false),
         kapitel: originalKapitel,
         originalKapitel,
         parentKapitel: originalKapitel,
@@ -233,6 +236,7 @@ function updateAttachmentDocumentMeta(rawAttachments, attachmentId, values) {
     const categoryMeta = defaultDocumentMetaForCategory(values.category || entry.category);
     return {
       ...entry,
+      ...(values.matrixDocumentId!==undefined?{matrixDocumentId:String(values.matrixDocumentId)}:{}),
       title: String(values.title || entry.title || entry.originalName || "").trim(),
       category: String(values.category || entry.category || "Allgemein").trim() || "Allgemein",
       kapitel: String(values.kapitel || categoryMeta.kapitel || "").trim(),

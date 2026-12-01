@@ -3,12 +3,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const layouts=JSON.parse(form.dataset.layouts),project=JSON.parse(form.dataset.project),pages=Number(form.dataset.pages)||0;
   const countInput=form.elements.ordnerAnzahl,capacity=form.elements.seitenProOrdner,svg=form.querySelector('[data-binder-sheet]'),labels=form.querySelector('[data-binder-labels]');
   const savedCapacity=document.createElement('input');savedCapacity.type='hidden';savedCapacity.name='seitenProOrdner';form.append(savedCapacity);
-  let sheet=0,turned=false,mode=form.elements.anzahlModus.value,manualCount=countInput.value;
+  let sheet=0,mode=form.elements.anzahlModus.value,manualCount=countInput.value;
+  let zoom=null,currentScale=1,previewPlan=null,previewKey='';
+  const stage=form.querySelector('.binder-paper-stage'),canvas=form.querySelector('[data-binder-canvas]');
   const initialManualCount=countInput.defaultValue;
   let logoReady=false;const logo=new Image();
   const measure=document.createElement('canvas').getContext('2d');
   const skipped=new Set();let selectedFormat=form.elements.format.value;
   const create=(name,attrs,text)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',name);Object.entries(attrs).forEach(([key,value])=>node.setAttribute(key,String(value)));if(text!==undefined)node.textContent=text;return node;};
+  function resizePreview(){
+    if(!previewPlan||stage.clientWidth<1||stage.clientHeight<1)return;
+    const width=Math.max(1,stage.clientWidth-16),height=Math.max(1,stage.clientHeight-16);
+    currentScale=typeof zoom==='number'?zoom:Math.min(2,Math.max(0.1,Math.min(width/previewPlan.width,height/previewPlan.height)));
+    svg.style.width=`${previewPlan.width*currentScale}px`;svg.style.height=`${previewPlan.height*currentScale}px`;
+    canvas.style.width=`${Math.max(width,previewPlan.width*currentScale)}px`;canvas.style.height=`${Math.max(height,previewPlan.height*currentScale)}px`;
+    form.querySelector('[data-binder-zoom-out]').disabled=currentScale<=0.25;
+    form.querySelector('[data-binder-zoom-in]').disabled=currentScale>=4;
+  }
   function update() {
     const nextMode=form.elements.anzahlModus.value;
     if (nextMode!==mode) { if(nextMode==='manuell')countInput.value=manualCount;else manualCount=countInput.value;mode=nextMode; }
@@ -23,20 +34,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const sheets=Math.floor(lastSlot/layout.rowsPerPage)+1,visibleSheets=Math.max(sheets,skipped.size?Math.floor(Math.max(...skipped)/layout.rowsPerPage)+1:1);
     form.elements.ausgelasseneFelder.value=JSON.stringify([...skipped].sort((a,b)=>a-b));
     const focusedSlot=document.activeElement?.getAttribute('data-binder-slot');
-    sheet=Math.max(0,Math.min(sheet,visibleSheets-1));svg.setAttribute('viewBox',`0 0 ${layout.pageWidth} ${layout.pageHeight}`);labels.replaceChildren();
+    sheet=Math.max(0,Math.min(sheet,visibleSheets-1));
+    const direction=form.elements.textausrichtung.value==='quer'?'quer':'laengs',key=`${layout.key}/${direction}`;
+    if(previewKey!==key){zoom=null;previewKey=key;stage.scrollTo(0,0);}
+    previewPlan=BinderLabelLayout.previewLayout(layout,direction==='quer');
+    svg.setAttribute('viewBox',`0 0 ${previewPlan.width} ${previewPlan.height}`);labels.replaceChildren();
+    form.querySelector('[data-binder-selection]').hidden=skipped.size===0;
+    form.querySelector('[data-binder-preview-info]').textContent=`A4 · ${previewPlan.width>previewPlan.height?'Querformat · Leseansicht':'Hochformat'}`;
     const enabled=name=>form.elements[name].checked;
     const title=enabled('showProjektname')?project.name:(project.number||project.client||project.property||'Dokumentation');
     const details=[enabled('showProjektnummer')?project.number:'',enabled('showAuftraggeber')?project.client:'',enabled('showLiegenschaft')?project.property:'',enabled('showBaumassnahme')?project.measure:''].filter(Boolean).join(' | ');
-    for (let row=0;row<layout.positions.length;row++) {
-      const p=layout.positions[row],slot=sheet*layout.rowsPerPage+row,index=assigned.get(slot),filled=index!==undefined,excluded=skipped.has(slot);
+    const fields=[['showProjektnummer','Projektnummer',project.number],['showLiegenschaft','Liegenschaft',project.property],['showAuftraggeber','Auftraggeber',project.client],['showBaumassnahme','Baumaßnahme',project.measure]].filter(([key])=>enabled(key));
+    for (const p of previewPlan.positions) {
+      const row=p.row,slot=sheet*layout.rowsPerPage+row,index=assigned.get(slot),filled=index!==undefined,excluded=skipped.has(slot);
       const field=create('g',{'data-binder-slot':slot,role:'checkbox',tabindex:0,'aria-checked':String(!excluded),'aria-label':`Bogen ${sheet+1}, Feld ${row+1}${excluded?': bleibt leer':filled?`: Ordner ${index+1}`:': verfügbar'}`});
       field.append(create('rect',{x:p.x,y:p.y,width:p.width,height:p.height,fill:excluded?'#f1f5f9':filled?'#eff8ff':'#fff',stroke:excluded?'#94a3b8':'#60a5fa','stroke-width':1,...(excluded?{'stroke-dasharray':'4 4'}:{})}));
       field.append(create('text',{x:p.x+9,y:p.y+13,'font-family':'Arial, sans-serif','font-size':8,fill:excluded?'#64748b':'#1d4ed8'},`${excluded?'−':'✓'} ${row+1}`));
+      if(p.cutout){
+        const hole=create('circle',{cx:p.x+p.cutout.x,cy:p.y+p.cutout.y,r:p.cutout.radius,fill:'#fff',stroke:'#94a3b8','stroke-width':0.8,'stroke-dasharray':'3 3','data-binder-cutout':''});
+        hole.append(create('title',{},'Griffloch · bleibt unbedruckt'));field.append(hole);
+      }
       labels.append(field);
       if(!filled){field.append(create('text',{x:p.x+p.width/2,y:p.y+p.height/2,'text-anchor':'middle','font-family':'Arial, sans-serif','font-size':11,fill:'#64748b'},excluded?'Leer lassen':'Frei'));continue;}
-      const direction=form.elements.textausrichtung.value==='quer'?'quer':'laengs';
       const spec=layout.labelLayouts[direction][logoReady&&enabled('showLogo')?'mitLogo':'ohneLogo'];
-      const group=create('g',{transform:`translate(${p.x+p.width/2} ${p.y+p.height/2}) rotate(${(direction==='quer'?90:0)+(turned?180:0)})`,'font-family':'Helvetica, Arial, sans-serif'});
+      const group=create('g',{transform:`translate(${p.x+(spec.previewOrigin?.x??p.width/2)} ${p.y+(spec.previewOrigin?.y??p.height/2)})`,'font-family':'Helvetica, Arial, sans-serif','data-binder-content':''});
       if(spec.logo)group.append(create('image',{...spec.logo,href:form.dataset.logoUrl,preserveAspectRatio:'xMidYMid meet'}));
       const drawText=(region,value,bold=false,color='#111827')=>{
         measure.font=`${bold?'bold ':''}${region.size}px Arial`;
@@ -53,22 +74,34 @@ document.addEventListener('DOMContentLoaded', () => {
         group.append(text);
       };
       drawText(spec.heading,'DOKUMENTATION',false,'#64748b');
-      group.append(create('line',{x1:spec.heading.x,x2:spec.heading.x+spec.heading.width,y1:spec.heading.y+spec.heading.height+5,y2:spec.heading.y+spec.heading.height+5,stroke:'#cbd5e1','stroke-width':0.6}));
       drawText(spec.title,title,true);
-      drawText(spec.details,direction==='quer'?details.split(' | ').join('\n\n'):details,false,'#475569');
+      if(spec.table){
+        const t=spec.table;group.append(create('rect',{...t,fill:'none',stroke:'#94a3b8','stroke-width':0.65,'data-binder-table':''}));
+        const line=y=>group.append(create('line',{x1:t.x,x2:t.x+t.width,y1:y,y2:y,stroke:'#94a3b8','stroke-width':0.65}));
+        spec.tableLines.forEach(line);
+        BinderLabelLayout.tableRows(spec,fields.map(([,label,value])=>({label,value}))).forEach(row=>{
+          if(row.separator!==null)line(row.separator);
+          drawText(row.labelRegion,row.label,false,'#64748b');
+          if(row.value!=null&&row.value!=='')drawText(row.valueRegion,row.value,false,'#334155');
+        });
+      }else{
+        group.append(create('line',{x1:spec.heading.x,x2:spec.heading.x+spec.heading.width,y1:spec.heading.y+spec.heading.height+5,y2:spec.heading.y+spec.heading.height+5,stroke:'#cbd5e1','stroke-width':0.6}));
+        drawText(spec.details,details,false,'#475569');
+      }
+
       if(enabled('showOrdnernummer'))drawText(spec.number,count>1?`Ordner ${index+1} / ${count}`:'Dokumentationsordner',true);
       if(enabled('showFormatHint'))drawText(spec.format,layout.label,false,'#64748b');
       field.append(group);
     }
     if(focusedSlot!==null&&focusedSlot!==undefined)labels.querySelector(`[data-binder-slot="${focusedSlot}"]`)?.focus({preventScroll:true});
-    form.querySelector('[data-binder-format-info]').textContent=`${layout.label} · ${layout.rowsPerPage} Rücken je Bogen`;
+    form.querySelector('[data-binder-format-info]').textContent=`${layout.label} · ${layout.rowsPerPage} Rücken je Bogen${layout.cutout?' · Griffloch bleibt frei':''}`;
     form.querySelector('[data-binder-summary]').textContent=`${count} Ordner · ${sheets} ${sheets===1?'A4-Bogen':'A4-Bögen'}`;
     form.querySelector('[data-binder-page]').textContent=`Bogen ${sheet+1} von ${visibleSheets}`;
     form.querySelector('[data-binder-selection]').textContent=skipped.size?`${skipped.size} ${skipped.size===1?'Feld bleibt':'Felder bleiben'} leer · nur für diesen Druckauftrag`:'Alle Felder nutzbar';
     form.querySelector('[data-binder-all]').disabled=skipped.size===0;
     form.querySelector('[data-binder-previous]').disabled=sheet===0;form.querySelector('[data-binder-next]').disabled=sheet===visibleSheets-1;
+    resizePreview();
   }
-  form.querySelector('[data-binder-field-actions]').hidden=false;
   function toggleField(event){
     const field=event.target.closest('[data-binder-slot]');if(!field)return;
     const slot=Number(field.dataset.binderSlot);
@@ -79,12 +112,16 @@ document.addEventListener('DOMContentLoaded', () => {
   svg.addEventListener('keydown',event=>{if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleField(event);}});
   form.querySelector('[data-binder-all]').addEventListener('click',()=>{skipped.clear();sheet=0;update();});
   form.querySelector('[data-binder-navigation]').hidden=false;
-  const rotate=form.querySelector('[data-binder-rotate]');rotate.hidden=false;
-  rotate.addEventListener('click',()=>{turned=!turned;rotate.setAttribute('aria-pressed',String(turned));update();});
+  form.querySelector('[data-binder-field-actions]').hidden=false;
+  form.querySelector('[data-binder-preview-tools]').hidden=false;
+  form.querySelector('[data-binder-zoom-in]').addEventListener('click',()=>{zoom=Math.min(4,currentScale*1.25);resizePreview();});
+  form.querySelector('[data-binder-zoom-out]').addEventListener('click',()=>{zoom=Math.max(0.25,currentScale/1.25);resizePreview();});
+  form.querySelector('[data-binder-fit]').addEventListener('click',()=>{zoom='fit';stage.scrollTo(0,0);resizePreview();});
   form.addEventListener('input',update);
   form.querySelector('[data-binder-previous]').addEventListener('click',()=>{sheet--;update();});
   form.querySelector('[data-binder-next]').addEventListener('click',()=>{sheet++;update();});
-  form.addEventListener('reset',()=>setTimeout(()=>{skipped.clear();sheet=0;mode=form.elements.anzahlModus.value;manualCount=initialManualCount;update();},0));
+  form.addEventListener('reset',()=>setTimeout(()=>{skipped.clear();sheet=0;zoom=null;stage.scrollTo(0,0);mode=form.elements.anzahlModus.value;manualCount=initialManualCount;update();},0));
   if(form.dataset.logoUrl){logo.onload=()=>{logoReady=true;update();};logo.onerror=()=>{form.querySelector('[data-binder-logo-status]').hidden=false;};logo.src=form.dataset.logoUrl;}
   update();
+  new ResizeObserver(resizePreview).observe(stage);
 });

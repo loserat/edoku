@@ -22,8 +22,10 @@ const jobUpdate = z.object({
   requirements: z.array(requirement).max(100).optional()
 }).strict().refine(value => Object.keys(value).length > 0);
 const documentInput = z.object({
+  browserSource: require('./browserSourceSchemas').browserSource.optional(),
   fireProtectionDocument: require('./fireProtectionSchemas').document.optional().describe('Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.'),
   manufacturerPageUrl: z.url().max(2000).optional().describe('Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.'),
+  matrixDocumentId: id.optional().describe('Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.'),
   title: z.string().trim().min(1).max(200), category: z.enum(categories).describe("Passende Kategorie nach dem Dokumentinhalt wählen: technische Produktdaten als Datenblätter, Bedienungs-/Montageanleitungen als Bedienungsanleitungen. Wird in der Einzelprüfung vorausgewählt und zur Vorsortierung verwendet; der Benutzer kann sie korrigieren."),
   sourceUrl: z.string().max(2000).refine(value => { try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password; } catch { return false; } }).optional(),
   sourceLabel: z.string().trim().min(1).max(300), reason: z.string().trim().min(1).max(2000),
@@ -35,8 +37,8 @@ const documentInput = z.object({
   projectDocument: projectDocument.optional(),
   deviceReferences: z.array(deviceReference).max(100).default([]).describe("Konkrete Gerätepositionen aus den gelesenen Projektlisten, einschließlich Brandschutzmaterial (keine erfundenen einzelnen Schotts). listId, Position, Hersteller und Modell müssen zum Bestand passen. Nicht eindeutig zuordenbare Geräte zuerst als Rückfrage klären. Gerätebezüge aus requirementIds werden ergänzt.")
 }).strict();
-const approvalInput = z.object({ title: z.string().trim().min(1).max(200), category: z.enum(categories), stockwerk: z.string().max(100).default(""), anlage: z.string().max(200).default(""), deviceReferences: z.array(deviceReference).max(100).optional() }).strict();
-const prepareDocumentInput = documentInput.omit({ projectDocument: true, category: true, deviceReferences: true, fireProtectionDocument: true }).extend({ category: z.enum(["Anlagenbeschreibungen", "Betriebsanweisungen", "Nachweise", "Allgemein"]).optional(), content: projectDocument }).strict();
+const approvalInput = z.object({ matrixDocumentId:id.optional(), title: z.string().trim().min(1).max(200), category: z.enum(categories), stockwerk: z.string().max(100).default(""), anlage: z.string().max(200).default(""), deviceReferences: z.array(deviceReference).max(100).optional() }).strict();
+const prepareDocumentInput = documentInput.omit({ browserSource:true,matrixDocumentId:true,projectDocument: true, category: true, deviceReferences: true, fireProtectionDocument: true }).extend({ category: z.enum(["Anlagenbeschreibungen", "Betriebsanweisungen", "Nachweise", "Allgemein"]).optional(), content: projectDocument }).strict();
 const replacementsInput = z.object({ version: z.string().regex(/^[a-f0-9]{64}$/), replacements: z.array(z.object({ previousId: id, replacementId: id }).strict()).min(1).max(20) }).strict();
 const withdrawalInput = z.object({
   version: z.string().regex(/^[a-f0-9]{64}$/),

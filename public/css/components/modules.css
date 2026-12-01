@@ -1222,7 +1222,7 @@
   padding-bottom: 10px;
 }
 
-.settings-top-tabs {
+:is(.settings-top-tabs, .assistant-top-tabs) {
   align-items: center;
   background: var(--surface-solid);
   border: 0;
@@ -1245,10 +1245,10 @@
   width: 100%;
 }
 
-.settings-top-tabs > :first-child { margin-inline-start: auto; }
-.settings-top-tabs > :last-child { margin-inline-end: auto; }
+:is(.settings-top-tabs, .assistant-top-tabs) > :first-child { margin-inline-start: auto; }
+:is(.settings-top-tabs, .assistant-top-tabs) > :last-child { margin-inline-end: auto; }
 
-.settings-top-tabs :is(button, a) {
+:is(.settings-top-tabs, .assistant-top-tabs) :is(button, a) {
   align-items: center;
   background: transparent;
   border: 1px solid transparent;
@@ -1268,30 +1268,30 @@
   white-space: nowrap;
 }
 
-.settings-top-tabs :is(button, a):hover {
+:is(.settings-top-tabs, .assistant-top-tabs) :is(button, a):hover {
   background: var(--ui-hover);
   border-color: transparent;
   color: var(--text);
 }
 
-.settings-top-tabs :is([aria-pressed="true"], [aria-current="page"]) {
+:is(.settings-top-tabs, .assistant-top-tabs) :is([aria-pressed="true"], [aria-current="page"]) {
   background: color-mix(in srgb, var(--accent) 13%, var(--surface-solid));
   border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
   color: var(--accent-dark);
 }
 
-.settings-top-tabs :is(button, a):focus-visible {
+:is(.settings-top-tabs, .assistant-top-tabs) :is(button, a):focus-visible {
   outline-offset: -2px;
 }
 
-.settings-top-tabs .icon {
+:is(.settings-top-tabs, .assistant-top-tabs) .icon {
   flex: 0 0 14px;
   height: 14px;
   width: 14px;
 }
 
 @media (max-width: 760px) {
-  .settings-top-tabs {
+  :is(.settings-top-tabs, .assistant-top-tabs) {
     height: 44px;
     min-height: 44px;
     padding-block: 3px;
@@ -1299,7 +1299,7 @@
     scroll-padding-inline: 16px;
   }
 
-  .settings-top-tabs :is(button, a) {
+  :is(.settings-top-tabs, .assistant-top-tabs) :is(button, a) {
     min-height: 36px;
   }
 }

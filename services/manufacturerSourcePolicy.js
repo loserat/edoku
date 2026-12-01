@@ -39,6 +39,6 @@ function aliasFor(manufacturer,model,extra={}){
 function confirmedAlias(manufacturer,model,documentModel,extra={}){return aliasFor(manufacturer,model,extra)===documentModel;}
 function publisherNames(manufacturer){
  const name=key(manufacturer);
- return ({abbstotz:['ABB'],abbstriebeljohn:['ABB','STRIEBEL & JOHN'],striebeljohn:['STRIEBEL & JOHN','ABB'],berker:['Berker','Hager']})[name]||[manufacturer];
+ return ({rm:['R&M','Reichle & De-Massari'],abbstotz:['ABB'],abbstriebeljohn:['ABB','STRIEBEL & JOHN'],striebeljohn:['STRIEBEL & JOHN','ABB'],berker:['Berker','Hager']})[name]||[manufacturer];
 }
 module.exports={trustedPage,domainsFor,confirmedAlias,aliasFor,publisherNames};

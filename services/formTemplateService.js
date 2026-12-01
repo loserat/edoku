@@ -2,6 +2,16 @@
 // * INFO: Gespeicherte Konfigurationen können diese Werte überschreiben.
 const { updateStandardText, upgradeDeclarationTemplate } = require('./declarationTextService');
 const DEFAULT_FORM_TEMPLATES = {
+  abnahme: {
+    name:'VOB-Abnahmeprotokoll', titelPraefix:'',titelFallback:'VOB-Abnahmeprotokoll',
+    bodyText:'Leistungsumfang, Befund, Mängel, Vorbehalte und Einwendungen gemeinsam festhalten. Ergebnis und Unterschriften erst beim tatsächlichen Termin ergänzen.',
+    showProjectHeader:true,showSignature:true,showFooter:true,fontSizeTitle:19,fontSizeBody:9,margin:48,spacing:1,titleAlign:'left'
+  },
+  einweisung: {
+    name:'Einweisungsprotokoll',titelPraefix:'',titelFallback:'Einweisungsprotokoll',
+    bodyText:'Die Einweisung ist auf die tatsächlich ausgeführte Anlage und die vereinbarten Bedienungsaufgaben abzustimmen. Behandelte Themen, Teilnehmende und offene Punkte beim Termin dokumentieren.',
+    showProjectHeader:true,showSignature:true,showFooter:true,fontSizeTitle:19,fontSizeBody:9,margin:48,spacing:1,titleAlign:'left'
+  },
   konformitaet: {
     name: "Konformitätserklärung",
     titelPraefix: "",

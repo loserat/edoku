@@ -9,7 +9,7 @@ async function browser(f,user='alice'){
  return request;
 }
 test('Katalog bleibt aus dem Vertrag abgeleitet, vollständig, paginiert und ohne Eingabeschemas',()=>{
- const overview=presentation.summary(),names=[];assert.equal(overview.total,58);assert.equal(overview.read,22);assert.equal(overview.write,36);assert.equal(overview.clientStatus,'unknown');
+ const overview=presentation.summary(),names=[];assert.equal(overview.total,61);assert.equal(overview.read,23);assert.equal(overview.write,38);assert.equal(overview.clientStatus,'unknown');
  for(let offset=0;offset<overview.total;offset+=12){const page=presentation.toolPage({offset});assert.ok(page.items.length<=12);page.items.forEach(tool=>{assert.ok(!tool.inputSchema);assert.ok(tool.description.length<=220);names.push(tool.name);});}
  assert.equal(new Set(names).size,overview.total);assert.equal(overview.groups.reduce((n,g)=>n+g.count,0),overview.total);
  assert.ok(presentation.toolPage({mode:'read'}).items.every(t=>t.readOnly));assert.ok(presentation.toolPage({mode:'write'}).items.every(t=>!t.readOnly));
@@ -26,7 +26,7 @@ test('Sitzungsdiagnose schützt eigene Zugänge, Projektgrenzen und Bestand',asy
   assert.equal((await ui('/integrationen/diagnose?keyId='+foreign.id)).status,404);
   assert.equal((await ui('/integrationen/diagnose?projectId=unbekannt')).status,404);
   for(const query of ['limit=58','offset=-1','search='+('x'.repeat(81)),'group=bad','mode=bad','url=https://example.com'])assert.equal((await ui('/integrationen/werkzeuge?'+query)).status,400);
-  const catalog=await(await ui('/integrationen/werkzeuge?mode=read')).json();assert.equal(catalog.total,22);assert.equal(catalog.items.length,12);assert.ok(JSON.stringify(catalog).length<6000);
+  const catalog=await(await ui('/integrationen/werkzeuge?mode=read')).json();assert.equal(catalog.total,23);assert.equal(catalog.items.length,12);assert.ok(JSON.stringify(catalog).length<6000);
   assert.equal((await fetch(f.base+'/integrationen/werkzeuge',{redirect:'manual',headers:{Authorization:'Bearer '+own.token}})).status,302);
   await fs.writeFile(path.join(f.root,'config/integrationen.json'),JSON.stringify({apiEnabled:false,allowWrites:false,defaultTokenDays:30,maxTokenDays:90}));
   const disabled=await(await ui('/integrationen/diagnose?profile=full')).json();assert.equal(disabled.checks.find(c=>c.id==='api').state,'error');assert.equal(disabled.checks.find(c=>c.id==='writes').state,'error');

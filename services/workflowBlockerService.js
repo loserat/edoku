@@ -1,4 +1,6 @@
 const rules = [
+  [/BROWSER_(?:SOURCE|ORIGINAL)_/i,'BROWSER_SOURCE_INVALID','technical','maintainer','Browserbeleg, Originalbytes, Quellenbindung und Aufnahmezeit gezielt prüfen; keine Artikelangabe erfinden und keine Einzelprüfung umgehen.'],
+  [/SOURCE_ACCESS_CHALLENGE/i,'SOURCE_ACCESS_CHALLENGE','technical','maintainer','Hersteller verlangt eine Browser-Zugriffsprüfung. Erreichbare offizielle Alternativquelle oder unterstützten Herstellerzugang prüfen; keine Challenge umgehen und keine Artikelangabe erneut erfragen.'],
   [/manufacturer_(?:not_in_pdf|conflict)/i,'MANUFACTURER_UNCONFIRMED','identity','agent','Hersteller im Original oder durch eine streng artikelgebundene Originalherkunft belegen; fremde Unterlagen nicht übernehmen.'],
   [/PDF_DIMENSION_LAYOUT_UNSUPPORTED|dimension_layout_unconfirmed/i,'PDF_DIMENSION_LAYOUT_UNSUPPORTED','technical','maintainer','Maßtabelle des artikelgebundenen Original-PDFs technisch prüfen; belegte Produktmaße nicht erneut erfragen.'],
   [/dimension_table_conflict|dimension_mismatch/i,'DOCUMENT_DIMENSION_CONFLICT','identity','user_or_source','Belegte Maße und widersprüchliche Originalangaben gezielt abgleichen; Gerätewerte nicht zur Umgehung ändern.'],

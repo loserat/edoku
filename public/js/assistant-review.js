@@ -11,12 +11,20 @@ document.addEventListener('DOMContentLoaded', () => {
       tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1;
     });
   }
+  function protocolTarget(review){
+    const category=review.querySelector('[name="category"]')?.value,field=review.querySelector('[data-protocol-target]');if(!field)return;
+    const enabled=['Abnahmeprotokolle','Einweisungsprotokolle'].includes(category),select=field.querySelector('select');field.hidden=!enabled;select.disabled=!enabled;
+    for(const option of select.options){option.hidden=!!option.dataset.category&&option.dataset.category!==category;option.disabled=option.hidden;}
+    if(select.selectedOptions[0]?.disabled)select.value='';
+  }
+  document.addEventListener('change',event=>{if(host.contains(event.target)&&event.target.name==='category')protocolTarget(host.querySelector('[data-review-id]'));});
   function initializePanels() {
     const review = host.querySelector('[data-review-id]'); if (!review) return;
     review.querySelector('[data-review-tabs]').hidden = false;
     review.querySelector('[data-review-actions]')?.removeAttribute('hidden');
     review.querySelectorAll('[data-review-decision]').forEach(pane => { pane.hidden = true; });
     review.querySelectorAll('[data-review-action="approve"]').forEach(button => { button.hidden = false; });
+    protocolTarget(review);
     selectPane(review, 'file');
   }
   document.addEventListener('click', event => {
@@ -54,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function buttons() {
     host.querySelectorAll('button[type="submit"]').forEach(button => {
       const form = button.form;
-      button.disabled = busy || uncertain || (form.matches('[data-document-approval]') && (!form.elements.reviewed.checked || !form.elements.revision.value));
+      button.disabled = busy || uncertain || (form.matches('[data-document-approval]') && (!form.elements.reviewed.checked || (form.elements.browserSourceReviewed&&!form.elements.browserSourceReviewed.checked) || !form.elements.revision.value));
     });
   }
   function statusButton(label) {
@@ -104,8 +112,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if(value.projectId!==current.reviewProject||value.jobId!==current.reviewJob||value.proposalId!==current.reviewId)throw Error('Unerwartete Speicherantwort.');
       committed=true;
-      notify({type:'edoku-review-saved',projectId:value.projectId,jobId:value.jobId,proposalId:value.proposalId,state:value.state});
+      const queueComplete=!value.nextUrl&&value.remainingPending===0;
+      notify({type:'edoku-review-saved',projectId:value.projectId,jobId:value.jobId,proposalId:value.proposalId,state:value.state,queueComplete});
       document.dispatchEvent(new Event('edoku-review-saved'));
+      if(queueComplete){
+        document.dispatchEvent(new Event('edoku-review-dispose'));
+        host.replaceChildren();
+        if(parent===window)location.replace('/assistent/auftraege/'+encodeURIComponent(value.jobId)+'?ansicht=dateien&filter=pending');
+        return;
+      }
       if(value.nextUrl){
         try{await loadReview(value.nextUrl);}catch(error){
           document.dispatchEvent(new Event('edoku-review-dispose'));

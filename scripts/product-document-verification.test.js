@@ -263,7 +263,7 @@ test('MCP: ohne lokalen Dateipfad prüfen/vorschlagen, kompakte Befunde und kein
  const f=await preparedFixture(),client=mcpClient(f.base,f.key.token,true);
  try{
   await client.initialize();const tools=(await client.rpc('tools/list',{})).result.tools;
-  assert.equal(tools.length,58);assert.ok(!tools.some(t=>/approve/.test(t.name)));
+  assert.equal(tools.length,61);assert.ok(!tools.some(t=>/approve/.test(t.name)));
   const t=tools.find(t=>t.name==='edoku_propose_document');assert.ok(t.inputSchema.properties.mode);assert.ok(t.inputSchema.properties.metadata.properties.manufacturerPageUrl);
   const s=await f.source('mcp'),args={projectId:'same',jobId:f.job.id,mode:'check',metadata:f.meta(s)};
   const call=async a=>(await client.rpc('tools/call',{name:t.name,arguments:a})).result;

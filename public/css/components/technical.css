@@ -17,6 +17,19 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 html { overflow-x: visible; scroll-padding-top: 88px; }
+html:has(.export-tabs, .settings-top-tabs, .assistant-top-tabs) {
+  scroll-padding-top: calc(var(--site-header-height, 68px) + var(--page-submenu-height, 40px) + 12px);
+}
+@media screen {
+  .export-page-layout > .export-tabs, .settings-top-tabs, .assistant-top-tabs {
+    position: sticky;
+    top: var(--site-header-height, 68px);
+    z-index: 19;
+  }
+}
+@media (max-width: 1020px) {
+  :root { --site-header-height: 128px; }
+}
 /* Gleiche Kopfzeilenbreite auf kurzen und langen Seiten; ältere Safari-Versionen reservieren rechts Platz. */
 @media screen {
   html { overflow-y: scroll; }

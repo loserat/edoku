@@ -85,8 +85,8 @@ test('GUI ergänzt nur eine Zuordnung und schützt CSRF, Projektversion und deak
   const login=await(await request('/login')).text(),csrf=login.match(/name="csrf-token" content="([a-f0-9]+)"/)[1];
   assert.equal((await request('/login',{method:'POST',body:new URLSearchParams({email:'alice',password:f.password,_csrf:csrf})})).status,302);
   const page=await(await request('/systemauswahl')).text(),token=page.match(/name="_csrf" value="([a-f0-9]+)"/)[1],revision=page.match(/name="_projectRevision" value="([^"]+)"/)[1];
-  assert.match(page,/data-add-system/);assert.match(page,/Alpha · A1/);assert.match(page,/href="\/systemauswahl"/);
-  const areasPage=await(await request('/leistungsbereiche')).text();assert.match(areasPage,/href="\/systemauswahl"/);
+  assert.match(page,/data-add-system/);assert.match(page,/Alpha · A1/);assert.doesNotMatch(page,/href="\/systemauswahl"/);
+  const areasPage=await(await request('/leistungsbereiche')).text();assert.doesNotMatch(areasPage,/href="\/systemauswahl"/);
   const post=fields=>request('/systemauswahl',{method:'POST',body:new URLSearchParams({_csrf:token,_projectRevision:revision,...fields})});
   const fields={leistungsbereich:area,add:'1',hersteller:'Beta',systemart:'Testart',herstellerSystem:'B1',enabled:'1',dokumentarten:'Datenblatt'};
   assert.equal((await request('/systemauswahl',{method:'POST',body:new URLSearchParams(fields)})).status,403);

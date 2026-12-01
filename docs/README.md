@@ -1,6 +1,6 @@
 # Dokumentation
 
-Quellstand **0.3.3-beta.12** · HTTP-API **3.20.0** / MCP **3.21.0**. [Änderungen](RELEASE_NOTES.md) · [Update und Datenerhalt](UPDATE.md).
+Quellstand **0.3.4** · HTTP-API **3.23.0** / MCP **3.24.0**. [Änderungen](RELEASE_NOTES.md) · [Update und Datenerhalt](UPDATE.md).
 
 ## Nutzung
 
@@ -14,7 +14,7 @@ Quellstand **0.3.3-beta.12** · HTTP-API **3.20.0** / MCP **3.21.0**. [Änderung
 
 - [Überblick und Agentenablauf](API_MCP.md).
 - [HTTP-API](API.md), [Docker und MCP-Client](CODEX_DOCKER_MCP.md).
-- [Erzeugte Referenz](api/README.md): 69 HTTP-Operationen und 58 MCP-Werkzeuge.
+- [Erzeugte Referenz](api/README.md): 72 HTTP-Operationen und 61 MCP-Werkzeuge.
 
 ## Installation und Betrieb
 

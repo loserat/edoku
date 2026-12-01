@@ -2,7 +2,8 @@
 function attach(task,{projectId,jobId,etag}) {
   if (!task) return task;
   const scope = {projectId,...(jobId?{jobId}:{})};
-  if (task.tool === 'edoku_repair_document_references') task.call = {tool:task.tool,arguments:{projectId,attachmentId:task.attachmentId,mode:'preview'}};
+  if(task.candidateGroupId)task.contextRead={tool:'edoku_article_candidates',arguments:{projectId,groupId:task.candidateGroupId,limit:1}};
+  else if (task.tool === 'edoku_repair_document_references') task.call = {tool:task.tool,arguments:{projectId,attachmentId:task.attachmentId,mode:'preview'}};
   else if (task.code === 'LINK_EXISTING_DATASHEET' && task.documents?.length === 1) task.call = {tool:task.tool,arguments:{projectId,etag,input:{attachmentId:task.documents[0].id,devices:task.devices}}};
   else if (task.target?.kind === 'requirement') task.contextRead = {tool:'edoku_documentation_status',arguments:{...scope,section:'requirements',entryId:task.target.requirementId,limit:1}};
   else if (task.target?.kind === 'article') task.contextRead = {tool:'edoku_datasheet_coverage',arguments:{projectId,articleId:task.target.articleId,limit:1}};

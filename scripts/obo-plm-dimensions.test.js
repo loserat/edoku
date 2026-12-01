@@ -74,7 +74,7 @@ test('Echte API/MCP: OBO-PDF bleibt Vorschlag, technische Befunde sind eindeutig
   assert.ok(!plan.agentActions.items.some(row=>row.code==='ASK_TARGETED_QUESTION'&&['wallThicknessMm','fireResistanceMinutes','ortDerAusfuehrung','ausfuehrungsdatum','abmessung'].includes(row.target.key)));
   const proposed=await call('edoku_propose_document',{projectId:'same',jobId:job.id,metadata});assert.equal(proposed.state,'pending');assert.equal(proposed.attachmentId,null);assert.equal(proposed.productVerification.state,'matched');assert.equal(proposed.productVerification.targets[0].variantEvidence,'obo_plm_bound_dimensions');
   assert.deepEqual(f.db.prepare('SELECT * FROM document_proposals WHERE id=?').get(kept.id),protectedRows[0]);assert.deepEqual(f.db.prepare('SELECT * FROM document_review_views').all(),views);assert.deepEqual(await readJson(files.geraetelisten),lists);
-  const catalog=(await client.rpc('tools/list',{})).result.tools;assert.equal(catalog.length,58);assert.ok(!catalog.some(row=>/approve|freigeben/i.test(row.name)));
+  const catalog=(await client.rpc('tools/list',{})).result.tools;assert.equal(catalog.length,61);assert.ok(!catalog.some(row=>/approve|freigeben/i.test(row.name)));
  }finally{await client.close();await f.cleanup();}
 });
 

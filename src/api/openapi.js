@@ -25,6 +25,11 @@ function operation(operationId, scope, response, { parameters = [], input, etag 
 }
 const p = [projectParam];
 const paths = {
+  '/projects/{projectId}/article-candidates':{
+    get:operation('listArticleCandidates','projects:read, devices:read, documents:read, assistant:read',output.record,{parameters:[...p,...Object.entries(z.toJSONSchema(require('./candidateSchemas').query).properties).map(([name,schema])=>({name,in:'query',schema}))]}),
+    post:operation('proposeArticleCandidates','projects:read, projects:write, devices:read, documents:read, assistant:read, assistant:write',output.record,{parameters:p,etag:true,input:require('./candidateSchemas').propose,status:'201'})
+  },
+  '/projects/{projectId}/article-candidates/{groupId}/decisions':{post:operation('decideArticleCandidate','projects:read, projects:write, devices:read, devices:write, documents:read, assistant:read, assistant:write',output.record,{parameters:[...p,param('groupId')],etag:true,input:require('./candidateSchemas').decision})},
   '/projects/{projectId}/assistant/jobs/{jobId}/manufacturer-links': { get: operation('discoverManufacturerLinks', 'projects:read, devices:read, documents:read, assistant:read', output.record, { parameters: [...p, {name:'jobId',in:'path',required:true,schema:{type:'string'}}, ...Object.entries(z.toJSONSchema(require('./manufacturerLinkSchemas').query).properties).map(([name,schema])=>({name,in:'query',required:['manufacturerPageUrl','listId','position'].includes(name),schema}))] }) },
   '/projects/{projectId}/fire-protection-guide': { get: operation('getFireProtectionGuide', 'projects:read, devices:read, assistant:read', output.record, { parameters: [...p, ...Object.entries(z.toJSONSchema(require('./fireProtectionSchemas').guideQuery).properties).map(([name, schema]) => ({ name, in: 'query', schema }))] }) },
   '/projects/{projectId}/reset-preview':{get:operation('previewProjectReset','projects:read, devices:read, documents:read, assistant:read, exports:read',output.record,{parameters:p})},
@@ -69,7 +74,8 @@ manufacturerDoc.responses['201']=manufacturerDoc.responses['200'];
 paths['/projects/{projectId}/assistant/jobs/{jobId}/manufacturer-documents']={post:manufacturerDoc};
 const proposal = operation("proposeDocument", "assistant:write", output.proposal, { parameters: [...p, jobParam], status: "201" });
 proposal.description += " Nur Zwischenablage, keine Projektübernahme. Freigaben sind ausschließlich in der angemeldeten GUI möglich. Identische Dateien pro Auftrag werden anhand SHA-256 dedupliziert. Multipart-Anfrage höchstens 15 MiB.";
-proposal.requestBody = { required: true, content: { "multipart/form-data": { schema: { type: "object", required: ["metadata", "file"], additionalProperties: false, properties: { metadata: { type: "string", description: "JSON-kodierte Dokumentmetadaten. Projekttexte ausschließlich über prepare-document vorbereiten.", contentSchema: z.toJSONSchema(documentInput.omit({ projectDocument: true })) }, file: { type: "string", format: "binary" } } } } } };
+proposal.requestBody = { required: true, content: { "multipart/form-data": { schema: { type: "object", required: ["metadata", "file"], additionalProperties: false, properties: { mode:{type:"string",enum:["check","propose"],default:"propose",description:"check benötigt Browserbeleg plus Original-PDF und erzeugt keinen Vorschlag."}, metadata: { type: "string", description: "JSON-kodierte Dokumentmetadaten. Projekttexte ausschließlich über prepare-document vorbereiten.", contentSchema: z.toJSONSchema(documentInput.omit({ projectDocument: true })) }, file: { type: "string", format: "binary" } } } } } };
+proposal.responses[200]=manufacturerDoc.responses[200];
 paths["/projects/{projectId}/assistant/jobs/{jobId}/documents"] = { post: proposal };
 paths["/projects/{projectId}/export-jobs"] = { get: operation("listExportJobs", "exports:read", output.page(output.exportJob), { parameters: [...p, ...pages] }), post: operation("queueExport", "exports:write", output.exportJob, { parameters: p, input: exportJobInput, key: true, status: "202" }) };
 paths["/projects/{projectId}/export-jobs/{exportId}"] = { get: operation("getExportJob", "exports:read", output.exportJob, { parameters: [...p, exportParam] }) };

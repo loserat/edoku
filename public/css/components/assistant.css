@@ -391,3 +391,6 @@
  .assistant-review .panel-head h2 { font-size:16px; }
  .assistant-panel-body .assistant-pdf .assistant-actions { flex-wrap:wrap; }
 }
+
+/* Zähler im gemeinsamen kompakten Untermenü; die Leiste selbst nutzt die Einstellungsnavigation. */
+.assistant-top-tabs a > span { padding:1px 5px; border-radius:5px; background:var(--surface-muted); color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums; }

@@ -20,7 +20,7 @@ test('Exportansicht stellt gespeicherte Ordnerrückenoptionen mit gemeinsamen La
     const login=await(await request('/login')).text(),csrf=login.match(/name="csrf-token" content="([a-f0-9]+)"/)[1];
     assert.equal((await request('/login',{method:'POST',body:new URLSearchParams({email:'alice',password:f.password,_csrf:csrf})})).status,302);
     const response=await request('/export');assert.equal(response.status,200);const html=await response.text();
-    assert.match(html,/data-binder-printing/);assert.match(html,/data-layouts=/);assert.match(html,/38x192-r/);assert.match(html,/61x192-r/);
+    assert.match(html,/data-binder-printing/);assert.match(html,/data-binder-zoom-in/);assert.doesNotMatch(html,/data-binder-view|data-binder-current-field|data-binder-reading-field/);assert.match(html,/data-layouts=/);assert.match(html,/38x192-r/);assert.match(html,/61x192-r/);assert.match(html,/L4758 · 38 × 297 mm/);assert.match(html,/L4759 · 61 × 297 mm/);
     for(const name of ['anzahlModus','ordnerAnzahl','seitenProOrdner','showProjektname','showOrdnernummer','showFormatHint','textausrichtung','showLogo'])assert.ok(html.includes('name="'+name+'"'));
     assert.match(html,/Layoutschema/);assert.match(html,/PDF erzeugen/);
     assert.match(html,/name="ausgelasseneFelder" value="\[\]"/);assert.match(html,/Alle Felder nutzen/);
@@ -32,10 +32,19 @@ test('Exportansicht stellt gespeicherte Ordnerrückenoptionen mit gemeinsamen La
     const generated=await request('/export/ordnerruecken',{method:'POST',body:new URLSearchParams({...fields,ausgelasseneFelder:'[0,2]'})});
     assert.equal(generated.status,302);
     const saved=JSON.parse(await fs.readFile(settingsPath));assert.equal(saved.export.ordnerruecken.ordnerAnzahl,3);assert.equal(saved.export.ordnerruecken.textausrichtung,'quer');assert.equal(saved.export.ordnerruecken.showLogo,true);assert.equal(Object.hasOwn(saved.export.ordnerruecken,'ausgelasseneFelder'),false);
-    const reopened=await(await request('/export')).text();assert.match(reopened,/name="ausgelasseneFelder" value="\[\]"/);
+    const reopened=await(await request('/export')).text();assert.match(reopened,/data-pdf-preview-search/);assert.match(reopened,/data-pdf-current-title/);assert.match(reopened,/data-pdf-preview-open/);assert.match(reopened,/pdf-workspace\.css/);assert.doesNotMatch(reopened.slice(reopened.indexOf('<section id="pdf"'),reopened.indexOf('<section id="trennstreifen"')),/<small>[^<]*04_Generiert\//);assert.match(reopened,/name="ausgelasseneFelder" value="\[\]"/);
     async function filesIn(dir){const entries=await fs.readdir(dir,{withFileTypes:true});return(await Promise.all(entries.map(e=>e.isDirectory()?filesIn(path.join(dir,e.name)):path.join(dir,e.name)))).flat();}
     const files=(await filesIn(path.join(f.root,'storage'))).filter(p=>p.includes('Ordnerruecken')&&p.endsWith('.pdf'));
     assert.equal(files.length,1);const output=await PDFDocument.load(await fs.readFile(files[0]));assert.equal(output.getPageCount(),2);
+    for(const format of ['38x297-r','61x297-r']){
+      const pageHtml=await(await request('/export')).text();
+      const posted=await request('/export/ordnerruecken',{method:'POST',body:new URLSearchParams({...fields,format,ordnerAnzahl:'6',_projectRevision:pageHtml.match(/name="_projectRevision" value="([^"]+)"/)[1],ausgelasseneFelder:'[0]'})});
+      assert.equal(posted.status,302);
+      assert.equal(JSON.parse(await fs.readFile(settingsPath)).export.ordnerruecken.format,format);
+      const freshHtml=await(await request('/export')).text();assert.ok(freshHtml.includes('value="'+format+'" selected'));
+      const outputs=(await filesIn(path.join(f.root,'storage'))).filter(p=>p.includes('Ordnerruecken_Avery_Zweckform_'+format.toUpperCase())&&!p.includes('.previous')&&p.endsWith('.pdf'));
+      assert.equal(outputs.length,1);const actual=await PDFDocument.load(await fs.readFile(outputs[0]));assert.equal(actual.getPageCount(),format==='61x297-r'?3:2);
+    }
     assert.deepEqual(await fs.readFile(path.join(f.root,'storage/users/alice/projects/same/data/projekt.json')),f.original);
 
   } finally { await f.cleanup(); }
@@ -46,11 +55,15 @@ test('Ordnerrücken: gemeinsame A4-Positionen, Bogenwechsel und gespeicherte Bes
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'edoku-binder-layout-'));
   try {
     const layouts=getOrdnerRueckenLayouts();
-    assert.deepEqual(layouts.map(x=>[x.key,x.rowsPerPage]),[['38x192-r',7],['61x192-r',4]]);
+    assert.deepEqual(layouts.map(x=>[x.key,x.rowsPerPage]),[['38x192-r',7],['61x192-r',4],['38x297-r',5],['61x297-r',3]]);
     layouts[0].positions[0].x=-100;
     for (const layout of getOrdnerRueckenLayouts()) {
       assert.equal(layout.positions.length,layout.rowsPerPage);
-      for (const p of layout.positions) { assert.ok(p.x>0&&p.y>0);assert.ok(p.x+p.width<=layout.pageWidth&&p.y+p.height<=layout.pageHeight); }
+      for (const p of layout.positions) { assert.ok(p.x>0&&p.y>=0);assert.ok(p.x+p.width<=layout.pageWidth&&p.y+p.height<=layout.pageHeight); }
+      if(layout.key.endsWith('297-r')){
+        const mm=2.83464567,width=layout.key==='38x297-r'?38:61,left=width===38?10:13.5;
+        layout.positions.forEach((p,i)=>{assert.ok(Math.abs(p.x/mm-(left+i*width))<1e-6);assert.equal(p.y,0);assert.ok(Math.abs(p.width/mm-width)<1e-6);assert.ok(Math.abs(p.height/mm-297)<1e-6);});
+      }
       const count=layout.rowsPerPage+1;
       const files=await generateOrdnerruecken(root,{projektname:'Kuenstlicher Ordnertest',projektnummer:'BINDER-TEST',liegenschaft:'Testhalle'},settings,{format:layout.key,ordnerAnzahl:count,showFormatHint:true});
       const pdf=await PDFDocument.load(await fs.readFile(files[0]));assert.equal(pdf.getPageCount(),2);
@@ -67,7 +80,7 @@ test('Ordnerrücken lassen verbrauchte Felder im echten PDF frei und nummerieren
     for(const layout of getOrdnerRueckenLayouts()) {
       const options={format:layout.key,ordnerAnzahl:layout.rowsPerPage-1,ausgelasseneFelder:[0,2,4],showOrdnernummer:true};
       const plan=getOrdnerRueckenPrintPlan(options);assert.equal(plan.sheets,2);
-      assert.deepEqual(plan.placements.slice(0,2).map(p=>p.row),[1,3]);
+      assert.deepEqual(plan.placements.slice(0,2).map(p=>p.row),[1,3%layout.rowsPerPage]);
       const [file]=await generateOrdnerruecken(root,{projektname:'Synthetic fields'},settings,options);
       const loading=getDocument({data:new Uint8Array(await fs.readFile(file)),useSystemFonts:true});
       try {
@@ -75,8 +88,8 @@ test('Ordnerrücken lassen verbrauchte Felder im echten PDF frei und nummerieren
         for(let sheet=0;sheet<document.numPages;sheet++) {
           const page=await document.getPage(sheet+1),items=(await page.getTextContent()).items.filter(i=>i.str.trim());
           for(const item of items) {
-            const y=layout.pageHeight-item.transform[5];
-            const row=layout.positions.findIndex(p=>y>=p.y&&y<=p.y+p.height);
+            const x=item.transform[4],y=layout.pageHeight-item.transform[5];
+            const row=layout.positions.findIndex(p=>x>=p.x&&x<=p.x+p.width&&y>=p.y&&y<=p.y+p.height);
             assert.ok(plan.placements.some(p=>p.sheet===sheet&&p.row===row),'PDF-Text in abgewähltem Feld: '+item.str);
           }
           for(const p of plan.placements.filter(p=>p.sheet===sheet))assert.ok(items.some(i=>i.str===`Ordner ${p.index+1} / ${plan.count}`));
@@ -112,13 +125,20 @@ test('Ordnerrücken-Firmenlayout druckt Logo und beide Textausrichtungen innerha
       try {
         const pdf=await task.promise,items=(await(await pdf.getPage(1)).getTextContent()).items.filter(i=>i.str.trim());
         const title=items.find(i=>i.str==='Projekt');assert.ok(title);
-        assert.ok(direction==='quer'?Math.abs(title.transform[0])<0.01&&Math.abs(title.transform[1])>1:title.transform[0]<-1&&Math.abs(title.transform[1])<0.01,'Tatsächliche Textrotation');
+        const angle=layout.labelLayouts[direction].mitLogo.angle*Math.PI/180;
+        assert.ok(Math.abs(title.transform[0]/title.height-Math.cos(angle))<0.01&&Math.abs(title.transform[1]/title.height+Math.sin(angle))<0.01,'Tatsächliche Textrotation');
+        const horizontal=(direction==='quer')===(layout.positions[0].height>layout.positions[0].width);
         for(const item of items){
-          const y=layout.pageHeight-item.transform[5],position=layout.positions.slice(1,3).find(p=>y>=p.y&&y<=p.y+p.height);
+          const x=item.transform[4]+item.width*Math.cos(angle)/2,y=layout.pageHeight-item.transform[5]+item.width*Math.sin(angle)/2,position=layout.positions.slice(1,3).find(p=>x>=p.x&&x<=p.x+p.width&&y>=p.y&&y<=p.y+p.height);
           assert.ok(position,'Text in verbrauchtem oder fremdem Feld');
-          const actual=direction==='quer'?layout.pageHeight-(item.transform[5]-item.width/2):item.transform[4]-item.width/2;
-          const expected=direction==='quer'?position.y+position.height/2:position.x+position.width/2;
+          const actual=horizontal?x:y;
+          const origin=layout.labelLayouts[direction].mitLogo.origin;
+          const expected=horizontal?position.x+(origin?.x??position.width/2):position.y+(origin?.y??position.height/2);
           assert.ok(Math.abs(actual-expected)<0.7,'Textzeile nicht mittig: '+item.str);
+        }
+        if(layout.cutout)for(const item of items){
+          const maxY=layout.pageHeight-item.transform[5]+Math.max(0,item.width*Math.sin(angle))+item.height;
+          assert.ok(maxY<layout.cutout.y-layout.cutout.radius-layout.cutout.safeMargin,'Text reicht in den Griffloch-Sicherheitsbereich: '+item.str);
         }
         const page=await pdf.getPage(1),operators=await page.getOperatorList(),stack=[],centres=[];
         let transform=[1,0,0,1,0,0];
@@ -127,10 +147,13 @@ test('Ordnerrücken-Firmenlayout druckt Logo und beide Textausrichtungen innerha
           if(op===OPS.save)stack.push([...transform]);
           else if(op===OPS.restore)transform=stack.pop();
           else if(op===OPS.transform)transform=Util.transform(transform,args);
-          else if(op===OPS.paintImageXObject||op===OPS.paintInlineImageXObject)centres.push({x:transform[0]/2+transform[2]/2+transform[4],y:layout.pageHeight-(transform[1]/2+transform[3]/2+transform[5])});
+          else if(op===OPS.paintImageXObject||op===OPS.paintInlineImageXObject){
+            centres.push({x:transform[0]/2+transform[2]/2+transform[4],y:layout.pageHeight-(transform[1]/2+transform[3]/2+transform[5])});
+            if(layout.cutout){const bottom=layout.pageHeight-Math.min(transform[5],transform[1]+transform[5],transform[3]+transform[5],transform[1]+transform[3]+transform[5]);assert.ok(bottom<layout.cutout.y-layout.cutout.radius-layout.cutout.safeMargin,'Firmenlogo ragt in die Griffloch-Sicherheitszone');}
+          }
         }
         assert.equal(centres.length,showLogo?2:0);
-        for(const centre of centres){const position=layout.positions.slice(1,3).find(p=>centre.y>=p.y&&centre.y<=p.y+p.height);assert.ok(position);assert.ok(Math.abs(direction==='quer'?centre.y-position.y-position.height/2:centre.x-position.x-position.width/2)<0.7,'Logo nicht mittig');}
+        for(const centre of centres){const position=layout.positions.slice(1,3).find(p=>centre.x>=p.x&&centre.x<=p.x+p.width&&centre.y>=p.y&&centre.y<=p.y+p.height);assert.ok(position);assert.ok(Math.abs(horizontal?centre.x-position.x-(layout.labelLayouts[direction].mitLogo.origin?.x??position.width/2):centre.y-position.y-(layout.labelLayouts[direction].mitLogo.origin?.y??position.height/2))<0.7,'Logo nicht mittig');}
 
       } finally {await task.destroy();}
     }
@@ -139,6 +162,81 @@ test('Ordnerrücken-Firmenlayout druckt Logo und beide Textausrichtungen innerha
     const [missing]=await generateOrdnerruecken(root,{projektname:'Projekt'},{...settings,ersteller:{logoPfad:'creator/missing.png'}},{textausrichtung:'quer',showLogo:true});
     assert.match(await pdfText(missing),/Projekt/);
   } finally {await fs.rm(root,{recursive:true,force:true});}
+});
+
+test('Quer bedruckte Klebeetiketten haben feste Tabellenabschnitte und eigene Informationszeilen', async () => {
+  const {generateOrdnerruecken,getOrdnerRueckenLayouts}=require('../services/pdfService');
+  const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'edoku-binder-table-'));
+  try {
+    await fs.mkdir(path.join(root,'storage/creator'),{recursive:true});
+    await fs.copyFile(require('../services/brandingAssetService').pdfBrandIcon(),path.join(root,'storage/creator/test.png'));
+    const project={projektname:'Gitterprojekt',projektnummer:'PN-TEST',liegenschaft:'Testhalle',auftraggeber:'Musterbetrieb',baumassnahme:'Sanierung'};
+    for(const layout of getOrdnerRueckenLayouts()) {
+      const spec=layout.labelLayouts.quer.mitLogo;
+      assert.deepEqual(spec.table,layout.labelLayouts.quer.ohneLogo.table,'Logooption verschiebt keine Tabellenabschnitte');
+      assert.equal(spec.tableLines.length,3);assert.ok(!layout.labelLayouts.laengs.mitLogo.table,'Längslayout bleibt ohne Tabelle');
+      let titlePosition;
+      for(const showLogo of [true,false]) {
+        const [file]=await generateOrdnerruecken(root,project,{...settings,ersteller:{logoPfad:'creator/test.png'}},{format:layout.key,ordnerAnzahl:1,textausrichtung:'quer',ausgelasseneFelder:[0],showLogo,showAuftraggeber:true,showBaumassnahme:true});
+        const task=getDocument({data:new Uint8Array(await fs.readFile(file)),useSystemFonts:true});
+        try {
+          const pdf=await task.promise;assert.equal(pdf.numPages,1);
+          const items=(await(await pdf.getPage(1)).getTextContent()).items;
+          const title=items.find(i=>i.str==='Gitterprojekt'||i.str==='Gitter');assert.ok(title);
+          if(titlePosition)assert.deepEqual(title.transform,titlePosition,'Logo aus darf Projektzeile nicht versetzen');else titlePosition=title.transform;
+          const position=layout.positions[1],centreX=position.x+(spec.origin?.x??position.width/2),centreY=position.y+(spec.origin?.y??position.height/2),rowHeight=spec.details.height/4;
+          const fields=[['Projektnummer','PN-TEST'],['Liegenschaft','Testhalle'],['Auftraggeber','Musterbetrieb'],['Baumaßnahme','Sanierung']];
+          fields.forEach((texts,row)=>texts.forEach(value=>{const item=items.find(i=>i.str===value);assert.ok(item,'Tabelleninhalt fehlt: '+value);const a=spec.angle*Math.PI/180,localY=-Math.sin(a)*(item.transform[4]-centreX)+Math.cos(a)*(layout.pageHeight-item.transform[5]-centreY);assert.ok(localY>=spec.details.y+row*rowHeight&&localY<=spec.details.y+(row+1)*rowHeight,'Inhalt außerhalb seiner Tabellenzeile: '+value);}));
+        } finally {await task.destroy();}
+      }
+      const [hidden]=await generateOrdnerruecken(root,project,settings,{format:layout.key,textausrichtung:'quer',showProjektnummer:false,showLiegenschaft:false,showAuftraggeber:false,showBaumassnahme:false});
+      const text=await pdfText(hidden);assert.ok(!text.includes('PN-TEST')&&!text.includes('Musterbetrieb')&&!text.includes('Sanierung'),'Ausgeblendete Angaben bleiben im PDF ausgeblendet');
+    }
+  } finally {await fs.rm(root,{recursive:true,force:true});}
+});
+
+test('Etiketten-Layoutkern funktioniert ohne edoku, DOM oder PDF-Abhängigkeit in Node und Browser', async () => {
+  const vm=require('node:vm'),layoutCore=require('../public/js/binder-label-layout');
+  const source=await fs.readFile(path.join(__dirname,'../public/js/binder-label-layout.js'),'utf8'),browser={};
+  vm.runInNewContext(source,browser);
+  for(const dimensions of [[544,173],[544,108],[108,842],[173,842]]) {
+    const server=layoutCore.createLayout(...dimensions,true,true),client=browser.BinderLabelLayout.createLayout(...dimensions,true,true);
+    assert.equal(JSON.stringify(client),JSON.stringify(server));
+    const fields=[{label:'Projekt',value:'TEST'},{label:'Objekt',value:'Halle'}],before=JSON.stringify({server,fields});
+    assert.equal(JSON.stringify(layoutCore.tableRows(server,fields)),JSON.stringify(browser.BinderLabelLayout.tableRows(client,fields)));
+    assert.equal(JSON.stringify({server,fields}),before,'Wiederverwendbarer Kern verändert keine Eingabedaten');
+    assert.equal(layoutCore.tableRows(server,[]).length,0);
+    assert.throws(()=>layoutCore.tableRows(server,Array(5).fill({label:'Zu viele',value:'Zeilen'})),RangeError);
+  }
+  assert.throws(()=>layoutCore.createLayout(-1,173,true,true),TypeError);
+});
+
+test('Aufrechte Leseansicht erhält Druckfelder und Druckgeometrie in allen Formaten und Richtungen', () => {
+  const {previewLayout}=require('../public/js/binder-label-layout');
+  for(const profile of require('../services/pdfService').getOrdnerRueckenLayouts()){
+    const original=JSON.stringify(profile);
+    for(const crosswise of [false,true]){
+      const sheet=previewLayout(profile,crosswise),spec=profile.labelLayouts[crosswise?'quer':'laengs'].mitLogo;
+      const rotate=crosswise!==(profile.positions[0].height>profile.positions[0].width);
+      assert.equal(sheet.width,rotate?profile.pageHeight:profile.pageWidth);
+      assert.equal(sheet.height,rotate?profile.pageWidth:profile.pageHeight);
+      assert.deepEqual(sheet.positions.map(p=>p.row),profile.positions.map((p,row)=>row));
+      if(profile.cutout){
+        assert.ok(Math.abs(profile.cutout.y/2.83464567-219)<1e-6);assert.ok(Math.abs(profile.cutout.radius/2.83464567-14.5)<1e-6);
+        for(const field of sheet.positions){assert.equal(field.cutout.x,rotate?profile.cutout.y:profile.cutout.x);assert.equal(field.cutout.y,rotate?profile.positions[0].width-profile.cutout.x:profile.cutout.y);}
+      }
+      for(const field of sheet.positions){
+        assert.ok(field.x>=0&&field.y>=0&&field.x+field.width<=sheet.width&&field.y+field.height<=sheet.height);
+        assert.equal(field.width,spec.width);assert.equal(field.height,spec.height);
+        const detail=previewLayout(profile,crosswise,field.row);
+        assert.equal(detail.positions.length,1);assert.equal(detail.positions[0].row,field.row);
+        assert.equal(detail.width,spec.width+24);assert.equal(detail.height,spec.height+24);
+      }
+    }
+    assert.equal(JSON.stringify(profile),original,'Leserichtung verändert weder Druckprofil noch Inhaltsflächen');
+    assert.throws(()=>previewLayout(profile,true,profile.positions.length),RangeError);
+  }
 });
 
 const doc = (id, kapitel, extra = {}) => ({ id, kapitel, titel: id, aktiv: true, export: true, sortierung: kapitel.split(".").reduce((n, p, i) => n + Number(p) * (i ? 10 : 1000), 0), ...extra });

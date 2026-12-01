@@ -139,7 +139,7 @@ for (const mode of ['structured', 'text']) test('Echter MCP: kompakte Defaults, 
     await seedWork(f); const before = capture(f);
     client = mcpClient(f.base, f.key.token, false, '', mode); await client.initialize();
     const catalog = (await client.rpc('tools/list', {})).result.tools;
-    assert.equal(catalog.length, 22); assert.ok(!catalog.some(tool => /approve/.test(tool.name)));
+    assert.equal(catalog.length, 23); assert.ok(!catalog.some(tool => /approve/.test(tool.name)));
     const status = catalog.find(tool => tool.name === 'edoku_documentation_status'); assert.equal(status.inputSchema.properties.view.default, 'compact');
     const call = async (name, args) => {
       const result = (await client.rpc('tools/call', { name, arguments: { projectId: 'same', ...args } })).result;

@@ -82,7 +82,7 @@ test('HTTP und echter MCP: kompakte Recherchehilfe, Pagination, Autorisierung un
     assert.equal((await f.request(query, { token: bob })).status, 404);
     await client.initialize();
     const tools = (await client.rpc('tools/list', {})).result.tools;
-    assert.equal(tools.length, 22); assert.ok(tools.find(t => t.name === 'edoku_fire_protection_guide').annotations.readOnlyHint);
+    assert.equal(tools.length, 23); assert.ok(tools.find(t => t.name === 'edoku_fire_protection_guide').annotations.readOnlyHint);
     for (const section of ['summary','documents','questions','sources']) {
       const r = (await client.rpc('tools/call', { name: 'edoku_fire_protection_guide', arguments: { projectId: 'same', jobId: f.job.id, manufacturer: 'OBO', model: 'PLM D 0404 FS', section, limit: 10 } })).result;
       assert.ok(!r.isError, JSON.stringify(r)); assert.ok(Buffer.byteLength(JSON.stringify(r)) < 8192);

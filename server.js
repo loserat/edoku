@@ -1,3 +1,5 @@
+const {protocolKind,protocolTargets,resolveProtocolTarget,assertProtocolPdf}=require('./services/projectProtocolService');
+const SeparatorLayout=require('./public/js/separator-layout');
 const crypto = require("crypto");
 const fs = require("fs");
 const fsp = require("fs/promises");
@@ -52,7 +54,7 @@ const { brandschutzPhotosRelevant, inspectBrandschutzPhotos } = require("./servi
 const { buildExportPreview } = require("./services/exportPreviewService");
 const { listPdfPreviewFiles, listFinalExportFiles, resolvePdfPreviewFile, resolveExportDownloadFile } = require("./services/pdfPreviewService");
 const { buildExportliste, prepareFinalExport } = require("./services/exportService");
-const { generateBrandschutzPdf, generateDeckblaetter, generateFormularPdfs, generateGeraetelisten, generateInhaltsverzeichnis, generateOrdnerruecken, generateTrennstreifen, getOrdnerRueckenLayouts, getOrdnerRueckenPrintPlan } = require("./services/pdfService");
+const { generateBrandschutzPdf, generateDeckblaetter, generateFormularPdfs, generateGeraetelisten, generateInhaltsverzeichnis, generateOrdnerruecken, generateTrennstreifen, getOrdnerRueckenLayouts, getOrdnerRueckenPrintPlan, getTrennstreifenEntries } = require("./services/pdfService");
 const { sortDocuments } = require("./services/chapterNumberingService");
 const { BRANDSCHUTZ_REQUIRED_FIELDS, addBrandschutzEintrag, normalizeBrandschutz, normalizePostedBrandschutz } = require("./services/brandschutzService");
 const {
@@ -1009,6 +1011,7 @@ app.get("/export", requireAuth, async (req, res, next) => {
       finalExportFiles,
       ordnerrueckenSettings,
       binderLayouts: getOrdnerRueckenLayouts(),
+      separatorEntries:getTrennstreifenEntries(data.projekt,data.matrix,data.geraetelisten,data.anhaenge,data.leistungsbereiche),
       estimatedBinderCount: estimateBinderCount(data)
     });
   } catch (error) {
@@ -1146,10 +1149,16 @@ app.post("/export/trennstreifen", requireAuth, async (req, res) => {
   const data = await loadCurrent(req);
   const settingsPath = path.join(CONFIG_DIR, "systemEinstellungen.json");
   // * INFO: Die Trennstreifen-Optionen werden gespeichert, damit die UI nach dem Generieren stabil bleibt.
-  const separatorOptions = {
-    showInnenText: req.body.showInnenText === "1",
-    showRegisterTitel: req.body.showRegisterTitel === "1"
-  };
+  const modern=req.body.selectionPresent==='1';
+  let separatorOptions,selectedIds;
+  try {
+    separatorOptions=SeparatorLayout.normalizeOptions({format:req.body.format,
+      showInnenText:req.body.showInnenText==='1',showRegisterTitel:req.body.showRegisterTitel==='1',
+      showProjektinfo:req.body.showProjektinfo==='1',showLogo:req.body.showLogo==='1',
+      showGuides:modern?req.body.showGuides==='1':true,showCutMarks:modern?req.body.showCutMarks==='1':true});
+    selectedIds=modern?(req.body.entryIds===undefined?[]:Array.isArray(req.body.entryIds)?req.body.entryIds:[req.body.entryIds]):undefined;
+    SeparatorLayout.createPlan(getTrennstreifenEntries(data.projekt,data.matrix,data.geraetelisten,data.anhaenge,data.leistungsbereiche),{...separatorOptions,selectedIds});
+  }catch(error){error.status=400;throw error;}
   const currentSettings = mergeSystemSettings(await readJson(settingsPath, DEFAULT_SYSTEM_SETTINGS));
   const updatedSettings = {
     ...currentSettings,
@@ -1159,7 +1168,7 @@ app.post("/export/trennstreifen", requireAuth, async (req, res) => {
     }
   };
   await writeJson(settingsPath, updatedSettings);
-  const generated = await generateTrennstreifen(ROOT_DIR, data.projekt, data.matrix, updatedSettings, data.geraetelisten, data.anhaenge, data.leistungsbereiche, separatorOptions);
+  const generated = await generateTrennstreifen(ROOT_DIR, data.projekt, data.matrix, updatedSettings, data.geraetelisten, data.anhaenge, data.leistungsbereiche, {...separatorOptions,selectedIds});
   redirectWithFlash(res, "/export", "success", `Trennstreifen wurden separat generiert (${generated.length} PDF).`);
 });
 
@@ -1174,7 +1183,7 @@ app.post("/export/ordnerruecken", requireAuth, async (req, res) => {
     ? "38x192-r"
     : req.body.format === "breit"
       ? "61x192-r"
-      : ["38x192-r", "61x192-r"].includes(req.body.format)
+      : getOrdnerRueckenLayouts().some(layout => layout.key === req.body.format)
         ? req.body.format
         : "61x192-r";
   const binderOptions = {
@@ -1729,6 +1738,7 @@ app.get("/anhaenge", requireAuth, async (req, res, next) => {
       documentAttachmentCategories: DOCUMENT_ATTACHMENT_CATEGORIES,
       categoryDefaults,
       selectedKategorie,
+      protocolTargets:protocolTargets(data.matrix),
       stockwerke: mergeStockwerkOptions(
         data.projekt.stockwerke,
         data.anhaenge.map((entry) => entry.stockwerk)
@@ -1755,8 +1765,10 @@ app.post("/anhaenge/upload", requireAuth, async (req, res) => {
     upload.fields.category = allowedCategories.includes(req.query.kategorie) ? req.query.kategorie : "Brandschutz";
     const categoryDefaults = defaultDocumentMetaForCategory(upload.fields.category);
     if (!upload.fields.kapitel) upload.fields.kapitel = categoryDefaults.kapitel || "";
+    upload.fields.matrixDocumentId=resolveProtocolTarget(await readJson(files.dokumentenmatrix,[]),upload.fields);
     let nextAttachments = await readJson(files.anhaenge, []);
     const uploadFiles = upload.files && upload.files.length ? upload.files : [upload.file].filter(Boolean);
+    for(const file of uploadFiles)assertProtocolPdf(upload.fields.category,require('./services/attachmentService').detectAttachmentMime(file.buffer));
     for (const file of uploadFiles) {
       nextAttachments = await saveAttachment(ROOT_DIR, files, nextAttachments, { ...upload, file });
     }
@@ -1781,7 +1793,10 @@ app.post("/anhaenge/:id/aktualisieren", requireAuth, async (req, res) => {
     if (req.body.brandschutzSlot && attachmentDisplayCategory({ ...current, category: req.body.category }, currentBrandschutz) !== "Brandschottungsfotos") {
       throw new Error("Bitte das Bild zuerst als Brandschottungsfoto einordnen.");
     }
+    assertProtocolPdf(req.body.category,current.mimeType);
+    const matrixDocumentId=protocolKind({category:req.body.category})?resolveProtocolTarget(await readJson(files.dokumentenmatrix,[]),{...current,...req.body}):current.matrixDocumentId||'';
     const nextAttachments = updateAttachmentDocumentMeta(attachments, req.params.id, {
+      matrixDocumentId,
       title: req.body.title,
       category: req.body.category,
       kapitel: req.body.kapitel,

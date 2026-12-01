@@ -4,7 +4,7 @@
 
 edoku verbindet Projektstammdaten, Gerätelisten, Brandschutz und technische Unterlagen zu einer geordneten PDF-/ZIP-Dokumentation. Du arbeitest in der Weboberfläche oder verbindest einen Agenten wie Codex über den integrierten **MCP-Server**. edoku gibt den Projektaufbau und die nächsten Aufgaben vor; der Agent ergänzt belegte Informationen und schlägt passende Herstellerunterlagen vor.
 
-**Version `0.3.3-beta.12`** · HTTP-API `3.20.0` / MCP `3.21.0` · **58 MCP-Werkzeuge** · Docker und SQLite.
+**Version `0.3.4`** · HTTP-API `3.23.0` / MCP `3.24.0` · **61 MCP-Werkzeuge** · Docker und SQLite.
 
 [![Prüfung für main](https://github.com/loserat/edoku/actions/workflows/local-beta.yml/badge.svg?branch=main)](https://github.com/loserat/edoku/actions/workflows/local-beta.yml)
 
@@ -18,7 +18,9 @@ edoku verbindet Projektstammdaten, Gerätelisten, Brandschutz und technische Unt
 
 Der Agent kann Material zuordnen, Geräte und Leistungsbereiche pflegen, Herstellerdatenblätter und erforderliche Anleitungen recherchieren, PDFs auf Artikel-/Variantenpassung prüfen lassen und Dateien zur manuellen Prüfung vorschlagen. Gespeicherte Fakten und Entscheidungen erlauben die Fortsetzung in einem neuen Chat. Offene Freigaben blockieren keine unabhängige Recherche.
 
-Der MCP-Adapter verwendet dieselbe geschützte HTTP-API wie andere Integrationen. 22 Werkzeuge lesen, 36 bearbeiten im Rahmen des API-Schlüssels. Gezieltes Löschen, Wiederherstellung und Projektreset haben eigene Schutzregeln und benötigen einen ausdrücklichen Auftrag. **edoku startet selbst keinen eingebauten KI-Agenten.** Der Client führt die von edoku berechneten Schritte aus und benötigt für Recherchen Zugriff auf die Herstellerquellen. Für den VPS gibt es einen standardmäßig ausgeschalteten Remote-Zugang unter `/mcp` mit bestehendem Bearer-API-Schlüssel. OAuth wird nicht angeboten. [Remote-Einrichtung](docs/CODEX_DOCKER_MCP.md#remote-mcp-auf-dem-vps).
+Die Produktprüfung berücksichtigt auch eindeutig zugeordnete Telegärtner-Tabellen mit aktueller und alter Bestellnummer in derselben Zelle. Varianten bleiben an die jeweilige Produktzeile gebunden; die manuelle Einzeldateifreigabe bleibt erforderlich.
+
+Der MCP-Adapter verwendet dieselbe geschützte HTTP-API wie andere Integrationen. 23 Werkzeuge lesen, 38 bearbeiten im Rahmen des API-Schlüssels. Gezieltes Löschen, Wiederherstellung und Projektreset haben eigene Schutzregeln und benötigen einen ausdrücklichen Auftrag. **edoku startet selbst keinen eingebauten KI-Agenten.** Der Client führt die von edoku berechneten Schritte aus und benötigt für Recherchen Zugriff auf die Herstellerquellen. Für den VPS gibt es einen standardmäßig ausgeschalteten Remote-Zugang unter `/mcp` mit bestehendem Bearer-API-Schlüssel. OAuth wird nicht angeboten. [Remote-Einrichtung](docs/CODEX_DOCKER_MCP.md#remote-mcp-auf-dem-vps).
 
 [Anbindung und Ablauf](docs/API_MCP.md) · [Manuelle Dateiprüfung](docs/DOKU_ASSISTENT.md).
 
@@ -33,9 +35,11 @@ Der MCP-Adapter verwendet dieselbe geschützte HTTP-API wie andere Integrationen
 ## Aktueller Funktionsumfang
 
 - **Aufgabensteuerung:** Materialquelle, eindeutige Artikel, gespeicherte Antworten und Ausschlüsse berücksichtigen. Konkrete nächste Aktionen und technische Blocker getrennt liefern; Angaben, freigegebene Originale und PDF-Ausgabe getrennt zählen.
+- **Artikel- und Dokumentauswahl:** Bis zu drei belegte Alternativen mit Quellen und Unterschieden vergleichen. „Keiner passt“ und „Weiß ich nicht“ bleiben gespeichert. Auswahl, technische PDF-Prüfung und manuelle Dateifreigabe sind getrennte Schritte.
 - **Herstellerunterlagen:** Produktseite, Original-PDF, Artikelnummer und Variante prüfen. Bereits gespeicherte geprüfte Originale bei der manuellen Freigabe berücksichtigen; eine Quellenregistrierung allein bestätigt keinen Artikel.
 - **Anhänge und Prüfung:** Kompakte scrollbare Dateilisten, getrennte Fotos und Brandschottungsfotos, zentrierte Dialoge und klare Prüfreihenfolge. Jede Datei weiterhin einzeln sichten und manuell freigeben.
-- **Ordneretiketten:** A4-Layoutvorschau, manuelle oder seitenbasierte Anzahl, frei wählbare Druckfelder sowie Firmenlogo und mittige Beschriftung längs oder quer zum Rücken. Unterstützte Klebeetikettenmaße: 61 × 192 und 38 × 192 mm.
+- **Abnahme und Einweisung:** automatisch vorbereitete Protokollvorlagen; passende hochgeladene Original-PDFs haben im Export Vorrang. Termine, Ergebnisse und Unterschriften werden nicht erfunden.
+- **Ordneretiketten:** A4-Layoutvorschau, manuelle oder seitenbasierte Anzahl, frei wählbare Druckfelder sowie Firmenlogo und mittige Beschriftung längs oder quer zum Rücken. Unterstützte Klebeetikettenmaße: 61 × 192, 38 × 192, 61 × 297 und 38 × 297 mm; Griffloch bei Langformaten freihalten.
 
 Die Entwicklungsnachweise verwenden künstliche Daten oder getrennte Kopien. Sie ersetzen keine fachliche Anlagenabnahme oder tatsächliche Druckprüfung. Quellstand, Tests, Docker-Abbild, lokale Aktivierung und Online-Deployment sind getrennte Zustände. Für bestehende Installationen gilt die [Update-Anleitung](docs/UPDATE.md); aktuelle Prüfungen und Grenzen stehen unter [Tests](docs/TESTS.md).
 
@@ -49,7 +53,7 @@ Echte Aufnahmen der Anwendung vom 17.11.2026, ausschließlich mit künstlichen T
 
 ## Vom Projekt zur Dokumentation
 
-Der lokal aktivierte **Doku-Assistent** zeigt offene Punkte eigener Aufträge direkt. Der verbundene MCP-Agent recherchiert Herstellerunterlagen und stellt echte Rückfragen im Chat. Vorbereitete Dateien bleiben außerhalb der Projektanhänge, bis du sie einzeln geöffnet, gesichtet und ausdrücklich übernommen hast. Dauerhafte PDF-/ZIP-Aufträge warten auf fehlende Angaben und Dateientscheidungen. edoku startet selbst keinen KI-Prozess. [Ablauf und Grenzen](docs/DOKU_ASSISTENT.md).
+Der **Doku-Assistent** zeigt offene Punkte eigener Aufträge direkt. Der verbundene MCP-Agent recherchiert Herstellerunterlagen und stellt echte Rückfragen im Chat. Vorbereitete Dateien bleiben außerhalb der Projektanhänge, bis du sie einzeln geöffnet, gesichtet und ausdrücklich übernommen hast. Dauerhafte PDF-/ZIP-Aufträge warten auf fehlende Angaben und Dateientscheidungen. edoku startet selbst keinen KI-Prozess. [Ablauf und Grenzen](docs/DOKU_ASSISTENT.md).
 
 1. **Projekt auswählen oder anlegen:** Stammdaten, Auftraggeber und Objektstruktur erfassen.
 2. **Leistungsbereiche festlegen:** Passende Gerätelisten und Dokumentvorgaben auswählen.
@@ -69,7 +73,7 @@ Die [bebilderte Bedienungsanleitung](docs/BEDIENUNGSANLEITUNG.md) erklärt jeden
 | Anhänge | Pläne, Messprotokolle, Nachweise, PDFs und Bilder nach Kategorien |
 | Brandschutz | Schottungen, Foto-1-/Foto-2-Zuordnung und Warnungen bei fehlenden referenzierten Dateien |
 | PDF und ZIP | Inhaltsverzeichnis, Deckblätter, Formulare, Listen, Gesamt-PDF, Kapitelordner und Reihenfolgeprotokoll |
-| Druckhilfen | Separate Trennstreifen sowie Ordnerrücken für `61x192-R` und `38x192-R` |
+| Druckhilfen | Separate Trennstreifen sowie Ordnerrücken für vier Avery-Formate (L4758, L4759, L4760, L4761) |
 | Konten | Eigene Projektbereiche, Rollen, Kontosperre und standardmäßig geschlossene Registrierung |
 | Oberfläche | Helle/dunkle Darstellung, gemeinsame Navigation und konfigurierbare Themes |
 | Betrieb | Eingebettetes SQLite, fünf dauerhafte Datenordner, Sicherheitsprotokoll und geprüfte Sicherungswerkzeuge |
@@ -93,7 +97,7 @@ Danach [http://localhost:3000](http://localhost:3000) öffnen. Der Port muss fre
 
 Der mehrstufige Docker-Build enthält Node.js 22, die SQLite-Anbindung und Python für Sicherungswerkzeuge. Beim ersten Start einer echten Neuinstallation entsteht `storage/app.db`. Beide SQLite-Stufen werden für neue Installationen aktiviert; bestehende Installationen wechseln nach geprüfter Sicherung ausdrücklich.
 
-Für Coolify **Dockerfile** mit internem Port `3000` oder die separate `docker-compose.coolify.yml` verwenden. HTTPS, eigene Erstzugangsvariablen und dauerhafte Volumes einrichten. Der Healthcheck `/ready` prüft die tatsächliche SQLite-Bereitschaft. Lokal ergänzt `/api/v1` echte Projektzugriffe mit begrenzbaren API-Schlüsseln und einem lokalen MCP-Adapter. Schreibfunktionen umfassen wiederholungssichere Projektanlage, Stammdaten, Gerätepositionen, Bereichs-/System-/Dokumentauswahl und dauerhafte PDF-/ZIP-Aufträge. Jede vorgeschlagene Datei verlangt weiterhin deine Einzelfreigabe in der GUI. Die lokale Codex-Anbindung ist geprüft; eine Online-Bereitstellung dieses Stands wurde nicht durchgeführt. Die bisherige Demo-API unter `/api` bleibt getrennt erhalten.
+Für Coolify **Dockerfile** mit internem Port `3000` oder die separate `docker-compose.coolify.yml` verwenden. HTTPS, eigene Erstzugangsvariablen und dauerhafte Volumes einrichten. Der Healthcheck `/ready` prüft die tatsächliche SQLite-Bereitschaft. Lokal ergänzt `/api/v1` echte Projektzugriffe mit begrenzbaren API-Schlüsseln und einem lokalen MCP-Adapter. Schreibfunktionen umfassen wiederholungssichere Projektanlage, Stammdaten, Gerätepositionen, Bereichs-/System-/Dokumentauswahl und dauerhafte PDF-/ZIP-Aufträge. Jede vorgeschlagene Datei verlangt weiterhin deine Einzelfreigabe in der GUI. Lokale und entfernte Anbindung verwenden denselben Vertrag. Die tatsächlich laufende Version jeder Installation separat prüfen. Die bisherige Demo-API unter `/api` bleibt getrennt erhalten.
 
 [Coolify einrichten](docs/COOLIFY.md) · [SQLite verstehen](docs/SQLITE_PROJEKTDATEN.md) · [API und MCP einrichten](docs/API.md)
 
@@ -111,9 +115,10 @@ Eine Kopie auf einem weiteren Datenträger und regelmäßige Wiederherstellungsp
 
 ## Geprüft und noch offen
 
-- **Automatisiert:** 109 Prüfungen im Node-22-Testabbild bestanden: 101 Node.js- und acht Python-Prüfungen. Paketprüfung am 17.11.2026: keine bekannten npm-Lücken im geprüften Stand.
-- **Mit Projektkopien:** Acht bestehende Projekte vor/nach SQLite-Stufe 2 technisch verglichen, einschließlich 249 tatsächlicher PDF-Seiten, Projektpaketen und Rückimporten. Originalbestand erhalten.
-- **Online:** HTTPS, Anmeldung, Speichern/Wiederladen, Erhalt über einen Containerwechsel sowie PDF-/ZIP-Erzeugung auf der Testinstanz geprüft. Das künstliche Projekt meldet 15 fehlende PDF-Quellen; der Export ist fachlich unvollständig. Der Download wurde in dieser Runde nicht unabhängig geprüft.
+- **Automatisiert:** Anwendungstests mit künstlichen Projekten sowie Vertrags-, Sicherungs-, Starter- und Syntaxprüfungen. Die datierten Abnahmen und zusätzlichen Regressionstests stehen unter [Prüfumfang und Grenzen](docs/TESTS.md); ein Testlauf belegt keinen Online-Rollout.
+- **Historisch:** Paketprüfung vom 17.11.2026 und damalige Projekt-/Onlineprüfungen sind zeitgebundene Nachweise; sie belegen keinen aktuellen Online- oder Sicherheitsstand.
+- **Historisch mit Projektkopien:** Acht bestehende Projekte vor/nach SQLite-Stufe 2 technisch verglichen, einschließlich 249 tatsächlicher PDF-Seiten, Projektpaketen und Rückimporten. Originalbestand erhalten.
+- **Historischer Online-Test:** HTTPS, Anmeldung, Speichern/Wiederladen, Erhalt über einen Containerwechsel sowie PDF-/ZIP-Erzeugung auf der Testinstanz geprüft. Das künstliche Projekt meldet 15 fehlende PDF-Quellen; der Export ist fachlich unvollständig. Der Download wurde in dieser Runde nicht unabhängig geprüft.
 - **Offen:** Fachliche Abnahme, externe Sicherungsorganisation, physische Druckprüfung, weitere Browser-/Barrierefreiheitsfälle, eigener Benutzer-Passwortwechsel und eine vollständige Betriebs-/Sicherheitsabnahme.
 
 Die Nachweise sind datiert. Ein lokaler Testlauf ist kein GitHub-CI-Lauf. [Prüfumfang](docs/TESTS.md) · [Online-Prüfstand](docs/TECHNIK.md) · [Offene Punkte](docs/TESTS.md)

@@ -294,6 +294,7 @@ async function saveAttachment(rootDir, files, existingRaw, upload) {
       bereich: String(upload.fields.bereich || "").trim(),
       messart: String(upload.fields.messart || "").trim(),
       normgrundlage: String(upload.fields.normgrundlage || "").trim(),
+      ...(upload.fields.matrixDocumentId?{matrixDocumentId:String(upload.fields.matrixDocumentId)}:{}),
       datum: String(upload.fields.datum || "").trim(),
       export: upload.fields.export === undefined ? true : upload.fields.export === "on",
       sortierung: Number.isFinite(sortierung) ? sortierung : null,

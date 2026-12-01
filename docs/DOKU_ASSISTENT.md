@@ -1,8 +1,14 @@
 # Doku-Assistent
 
+**Aufgaben, Dateien prüfen, Datenblätter, Ausgabe, Verlauf und Einstellungen** stehen direkt unter der Hauptnavigation in einer kompakten, zentrierten Untermenüleiste. Sie bleibt beim Scrollen sichtbar und lässt sich auf schmalen Fenstern horizontal scrollen. Die Zähler aktualisieren sich nach einer Dateientscheidung zusammen mit der Arbeitsliste, ohne die Seite neu zu laden. „Einstellungen“ öffnet weiterhin den projektspezifischen Assistentendialog.
+
 Die Aufgabenübersicht zeigt eine flache Liste. Über „Jetzt bearbeiten“, „Wartet“ oder „Alle Aufgaben“ im Auswahlfeld die passende Ansicht wählen; die Suche grenzt Artikel oder Aufgaben gezielt ein. Die nächste verfügbare Aktion ist direkt in ihrer Zeile hervorgehoben. Lange Listen scrollen innerhalb des Listenbereichs. Einstellungen und Punktbearbeitung öffnen in einem eigenen Dialog ohne verschachtelte Aufklappbereiche. Die Einstellungen erscheinen in einem kompakten, mittig platzierten Fenster. Bei geringer Bildschirmhöhe scrollt dessen Inhalt; die Schließen-Schaltfläche bleibt erreichbar.
 
 Die Dateiprüfung öffnet mittig mit großer PDF-Vorschau. Rechts wechseln **Datei**, **Zuordnung** und **Details** zwischen den Angaben; verschachtelte Klappmenüs entfallen. Titel, Kategorie und ausgewählte Geräte sind direkt sichtbar. **Ablehnen** und **Zurückziehen** öffnen einen eigenen Begründungsschritt, aus dem sich zur Prüfung zurückkehren lässt. Quelle, Artikelprüfung, Anforderungsbezüge und Prüfsumme bleiben unter Details erhalten. Nach einer Entscheidung geht es zur nächsten Datei in der Prüfreihenfolge; jede neue Datei erfordert erneut deine Sichtung und Einzelfreigabe.
+
+Nach der letzten gespeicherten Einzelentscheidung schließt sich das Prüffenster automatisch und die Dateiliste aktualisiert sich. Bleibt ein Speichervorgang erfolglos oder eine andere Datei ungeprüft, wird die Prüfung nicht fälschlich abgeschlossen.
+
+Bei einem mit Browserbeleg eingereichten Original kennzeichnet edoku die Herkunft als beobachtete Browserquelle. Öffne und prüfe zusätzlich die Herstellerseite und den Original-Link und bestätige **„Browserquelle und Original-Link selbst geprüft“**. Die Artikel-/Variantenprüfung des PDFs ist davon getrennt; der Browserbeleg ist keine unabhängige Herkunftsbestätigung durch den Server. Ohne deine erforderlichen Einzelbestätigungen wird keine Datei übernommen.
 
 Mehrere Hinweise zur Gerätezuordnung derselben Unterlage werden gemeinsam dargestellt. Eine gespeicherte Zurückstellung an einer zugehörigen Frage bleibt in der Anzeige wartend. Das verändert keine gespeicherten Anforderungen, Dateientscheidungen oder Regeln des Agenten. Jede Datei weiterhin einzeln sichten und manuell freigeben.
 
@@ -63,3 +69,14 @@ Der Assistent gibt dem Agenten ein konkretes Feldziel, den bekannten Stand und d
 ## Angaben, Originale und Ausgabe
 
 In der Übersicht sind Angaben und freigegebene Unterlagen getrennt gezählt. Die PDF-Ausgabe ist ein eigener Schritt. Erzeugte Dateien erhöhen den inhaltlichen Fortschritt nicht. Technische Prüfsperren sind als solche gekennzeichnet; eine Benutzerantwort ersetzt keine Softwarekorrektur. Der Agent meldet konkrete Blocker mit Zuständigkeit, statt allein auf eine offene Dateifreigabe zu verweisen. Andere bearbeitbare Artikel werden weiter bearbeitet. [Berechnung und MCP-Folgeplan](API_MCP.md#fortschritt-und-eindeutige-wartegründe).
+
+## Artikel und Unterlagen auswählen
+
+Bei mehrdeutigen Angaben kann der Agent bis zu drei belegte Optionen vorlegen. In Datenblätter führt „Optionen“ zu einem zentrierten Vergleich mit Artikelnummer, Unterschieden, Herstellerlink und gegebenenfalls Unterlage. Du kannst einen tatsächlich verbauten Artikel bestätigen, eine Unterlage auswählen, „Keiner passt“ oder „Weiß ich nicht“ speichern. Empfehlung und Quellenbeleg helfen beim Vergleich, ersetzen keine Bestätigung.
+
+Die Auswahl ist keine Dateifreigabe. Danach prüft edoku das Original-PDF wie bisher; erst die gesonderte manuelle Einzelprüfung übernimmt die Datei. Bei technischen Fehlern zeigt edoku den offenen Prüfbefund. Frühere Antworten und Änderungen bleiben in der Auswahlhistorie erhalten. Bestehende Dateien und Anforderungen werden durch eine andere Artikelwahl nicht still überschrieben; solche Bezüge müssen vorher gesondert geklärt werden. Andere Artikel können unabhängig weiterbearbeitet werden.
+
+
+### Nach der letzten Dateientscheidung
+
+Sind nach einer erfolgreichen Einzelentscheidung keine Vorschläge des Auftrags mehr offen, schließt sich das Prüffenster automatisch. Arbeitsliste und Dateizähler aktualisieren sich ohne komplette Seitenneuladung. Eine direkt geöffnete Prüfansicht kehrt stattdessen zur Dateiliste zurück. Sind frühere übersprungene Dateien noch offen, bleiben diese gezielt erreichbar; es wird nicht automatisch wieder zur ersten Datei gesprungen. Fehler oder ein unklarer Speicherstatus schließen die Prüfung nicht automatisch.

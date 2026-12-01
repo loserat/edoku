@@ -33,6 +33,28 @@ test('Download sperrt Zugangsdaten, Sonderports, HTTP, HTML, zu große Antworten
 test('Zeitlimit umfasst auch eine hängende Namensauflösung',async()=>{
  await assert.rejects(downloadPdf('https://manufacturer.example',{timeoutMs:20,lookup:()=>new Promise(()=>{}),request:async()=>response()}),{code:'SOURCE_TIMEOUT'});
 });
+test('Hersteller-Challenge eindeutig melden; sonstige HTTP-Sperren nicht umdeuten oder wiederholen',async()=>{
+ let calls=0,destroyed=0;
+ await assert.rejects(downloadPdf('https://manufacturer.example/locked',{lookup:publicLookup,request:async()=>{calls++;return Object.assign(response(Buffer.from('<html>Challenge</html>'),403,{'cf-mitigated':'challenge'}),{destroy(){destroyed++;}});}}),e=>e.code==='SOURCE_ACCESS_CHALLENGE'&&e.httpStatus===403);
+ assert.equal(calls,1);assert.equal(destroyed,1);
+ for(const [status,headers]of [[403,{}],[404,{'cf-mitigated':'challenge'}]])await assert.rejects(downloadPdf('https://manufacturer.example/locked',{lookup:publicLookup,request:async()=>response(Buffer.alloc(0),status,headers)}),e=>e.code==='SOURCE_HTTP_ERROR'&&e.httpStatus===status);
+ const blocker=require('../services/workflowBlockerService').verificationResolution({state:'unclear',reason:'SOURCE_ACCESS_CHALLENGE'});
+ assert.equal(blocker.code,'SOURCE_ACCESS_CHALLENGE');assert.equal(blocker.owner,'maintainer');assert.equal(blocker.askUser,false);assert.equal(blocker.continueIndependent,true);
+});
+test('HTML-/PDF-Abrufe über alle Weiterleitungen mit ehrlicher edoku-Kennung und passendem Medientyp',async()=>{
+ const https=require('node:https'),{EventEmitter}=require('node:events'),original=https.get,seen=[];
+ https.get=(url,options,callback)=>{seen.push({url:url.href,options});queueMicrotask(()=>callback(seen.length%2===1?response(Buffer.alloc(0),302,{location:'/final'}):response(seen.length===2?Buffer.from('<h1>ART-100</h1>'):pdf)));return new EventEmitter();};
+ try{
+  await require('../services/mcpDocumentSourceService').downloadResource('https://manufacturer.example/start',{kind:'html',lookup:publicLookup});
+  await downloadPdf('https://manufacturer.example/start',{lookup:publicLookup});
+  assert.equal(seen.length,4);
+  for(const [i,{options}]of seen.entries()){
+   assert.match(options.headers['User-Agent'],/^edoku\/[\d.]+ \(manufacturer-document-verification\)$/);
+   assert.equal(options.headers.Accept,i<2?'text/html, application/xhtml+xml;q=0.9, */*;q=0.1':'application/pdf, application/octet-stream;q=0.8');
+   assert.equal(options.headers['Accept-Encoding'],'identity');assert.equal(options.headers.Cookie,undefined);assert.equal(options.headers.Authorization,undefined);assert.equal(options.rejectUnauthorized,undefined);
+  }
+ }finally{https.get=original;}
+});
 test('Browser-Container-Dateipfad wird mit Hersteller-URL übergeben; lokale Dateien bleiben nutzbar, Originale werden nicht überschrieben',async()=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'edoku-source-'));try{
   let downloads=0;const download=async url=>{downloads++;assert.equal(url,'https://manufacturer.example/sheet.pdf');return pdf;};

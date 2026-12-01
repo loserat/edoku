@@ -58,10 +58,24 @@ test('Arbeitslisten-Fragment aktualisiert Inhalte ohne neue Sichtungsnachweise o
  const f=await fixture();try{
   const token=f.makeToken('alice',{scopes}).token,req=(url,options={})=>f.request(url,{token,...options});
   const job=(await req('/projects/same/assistant/jobs',{method:'POST',body:{instruction:'Künstliche Arbeitsliste für gezielte Aktualisierung prüfen.'}})).data.data;
-  const ui=await reviewer(f.base,f.password);await ui.page('/assistent');
-  for(const url of ['/assistent?fragment=workspace','/assistent/auftraege/'+job.id+'?fragment=workspace']){
-   const response=await ui.request(url,{headers:{Accept:'application/json'}});assert.equal(response.status,200);const value=await response.json();assert.equal(value.projectId,'same');assert.match(value.html,/aria-label="Dokumentationsauftrag"/);assert.match(value.html,/Dateien prüfen<span>0<\/span>/);assert.doesNotMatch(value.html,/assistant-workspace-metrics/);assert.doesNotMatch(value.html,/<html|<dialog|<script/);assert.ok(value.viewVersion);
+  const ui=await reviewer(f.base,f.password);
+  for(const section of ['uebersicht','dateien','datenblaetter','export','verlauf']){
+   const page=await ui.page('/assistent?ansicht='+section);
+   assert.equal((page.match(/data-assistant-navigation\b/g)||[]).length,1);
+   assert.ok(page.indexOf('data-assistant-navigation')<page.indexOf('<main id="main-content"'),'Untermenü steht außerhalb der scrollenden Arbeitsfläche');
+   assert.doesNotMatch(page,/assistant-workspace-nav|data-assistant-navigation-update/);
+   assert.match(page,new RegExp('ansicht='+section+'" aria-current="page"'));
   }
+  for(const url of ['/assistent?fragment=workspace','/assistent/auftraege/'+job.id+'?fragment=workspace']){
+   const response=await ui.request(url,{headers:{Accept:'application/json'}});assert.equal(response.status,200);const value=await response.json();assert.equal(value.projectId,'same');assert.match(value.html,/<template data-assistant-navigation-update>/);assert.match(value.html,/aria-label="Dokumentationsauftrag"/);assert.match(value.html,/Dateien prüfen<span>0<\/span>/);assert.doesNotMatch(value.html,/assistant-workspace-metrics/);assert.doesNotMatch(value.html,/<html|<dialog|<script/);assert.ok(value.viewVersion);
+  }
+  const assistant=require('../services/documentAssistantService').createDocumentAssistantService(f.root,{db:f.db,verificationService:f.productVerification});
+  const pdf=await PDFDocument.create();pdf.addPage().drawText('Synthetic navigation count');
+  const proposal=await assistant.propose('alice',job.id,{title:'Künstliche Zählerprüfung',category:'Nachweise',sourceLabel:'Nur Testdaten',reason:'Menüzähler ohne Sichtung aktualisieren.'},{buffer:Buffer.from(await pdf.save()),originalName:'Test.pdf'});
+  const response=await ui.request('/assistent?fragment=workspace',{headers:{Accept:'application/json'}}),changed=await response.json();
+  assert.equal(response.status,200);assert.match(changed.html,/Dateien prüfen<span>1<\/span>/);
+  assert.equal(assistant.get('alice',job.id).documents.find(d=>d.id===proposal.id).state,'pending');
+  assert.equal(f.db.prepare('SELECT count(*) n FROM document_review_views').get().n,0,'Menüaktualisierung ist keine Dateisichtung');
  }finally{await f.cleanup();}
 });
 

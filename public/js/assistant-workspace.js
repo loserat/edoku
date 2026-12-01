@@ -5,17 +5,23 @@ document.addEventListener('DOMContentLoaded', () => {
   function show(content, trigger) {
     opener = trigger; dirty = false;
     const settings = trigger?.dataset.workDetail === 'assistant-settings';
-    const review = content instanceof HTMLIFrameElement;
+    const candidate = content instanceof HTMLIFrameElement && content.dataset.candidateReview === '1';
+    const review = content instanceof HTMLIFrameElement && !candidate;
     drawer.classList.toggle('assistant-settings-dialog', settings);
     drawer.classList.toggle('assistant-review-dialog', review);
-    drawer.setAttribute('aria-label', settings ? 'Einstellungen' : review ? 'Datei einzeln prüfen' : 'Aufgabe bearbeiten');
-    drawer.querySelector('.assistant-drawer-bar strong').textContent = settings ? 'Einstellungen' : review ? 'Datei prüfen' : 'Details';
+    drawer.classList.toggle('assistant-candidate-dialog', candidate);
+    drawer.setAttribute('aria-label', settings ? 'Einstellungen' : candidate ? 'Kandidaten vergleichen' : review ? 'Datei einzeln prüfen' : 'Aufgabe bearbeiten');
+    drawer.querySelector('.assistant-drawer-bar strong').textContent = settings ? 'Einstellungen' : candidate ? 'Auswahl prüfen' : review ? 'Datei prüfen' : 'Details';
     const slot = drawer.querySelector('[data-drawer-content]'); slot.replaceChildren(content);
     drawer.showModal(); drawer.querySelector('[data-close-drawer]').focus();
   }
   document.addEventListener('click', event => {
     const detail = event.target.closest('[data-work-detail]');
     if (detail && drawer) { const template = document.getElementById(detail.dataset.workDetail); if (template) show(template.content.cloneNode(true), detail); }
+    const candidateLink=event.target.closest('a[data-candidate-choice]');
+    if(candidateLink&&drawer&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&event.button===0){
+      event.preventDefault();const frame=document.createElement('iframe');frame.title='Kandidaten vergleichen';frame.dataset.candidateReview='1';frame.src=candidateLink.href+'?panel=1';show(frame,candidateLink);
+    }
     const link = event.target.closest('a[href*="/dateien/"]');
     if (link && drawer && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0 && /\/assistent\/auftraege\/[^/]+\/dateien\/[^/?]+$/.test(new URL(link.href).pathname)) {
       event.preventDefault(); const frame = document.createElement('iframe'); frame.title = 'Datei einzeln prüfen'; frame.className = 'assistant-review-frame'; frame.src = link.href + (link.search ? '&' : '?') + 'panel=1'; show(frame, link);
@@ -38,6 +44,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const updates=document.querySelector('[data-assistant-updates]');
       if(!response.ok||!value.ok||value.projectId!==updates?.dataset.projectId)throw Error();
       target.innerHTML=value.html;
+      const navigationUpdate=target.querySelector('template[data-assistant-navigation-update]');
+      const navigation=document.querySelector('body > [data-assistant-navigation]');
+      if(navigationUpdate&&navigation){
+        const fresh=navigationUpdate.content.querySelector('[data-assistant-navigation]');
+        if(fresh)navigation.replaceChildren(...fresh.childNodes);
+        navigationUpdate.remove();
+      }
       const input=target.querySelector('[data-work-search]');if(input)input.value=search;
       const files=target.querySelector('[data-file-search]');if(files){files.value=fileSearch;files.dispatchEvent(new Event('input',{bubbles:true}));}
       if(updates){updates.dataset.updatedAt=value.viewVersion;updates.hidden=true;}
@@ -51,10 +64,16 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('message', event => {
     if(event.origin!==location.origin||event.source!==drawer?.querySelector('iframe')?.contentWindow)return;
     if(event.data?.type==='edoku-review-dirty'){dirty=Boolean(event.data.dirty);return;}
+    if(event.data?.type==='edoku-candidate-saved'){
+      const updates=document.querySelector('[data-assistant-updates]');if(event.data.projectId!==updates?.dataset.projectId)return;
+      dirty=false;drawer.close();refreshWorkspace();return;
+    }
     if(event.data?.type==='edoku-review-saved'){
       const updates=document.querySelector('[data-assistant-updates]');
       if(event.data.projectId!==updates?.dataset.projectId)return;
-      dirty=false;refreshWorkspace();
+      dirty=false;
+      if(event.data.queueComplete===true)drawer.close();
+      refreshWorkspace();
     }
   });
   document.addEventListener('change', event => {

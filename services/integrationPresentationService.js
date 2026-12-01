@@ -13,7 +13,7 @@ function groupFor(name) {
   if (/delet|restore|reset/.test(name)) return 'recovery';
   if (/firestop|fire_protection/.test(name)) return 'fire';
   if (/export/.test(name)) return 'exports';
-  if (/material|research|manufacturer/.test(name)) return 'material';
+  if (/material|research|manufacturer|candidate/.test(name)) return 'material';
   if (/device|select_service|select_system/.test(name)) return 'devices';
   if (/document|attachment|datasheet/.test(name) && !/status|job|work/.test(name)) return 'documents';
   if (/identity|project$|projects$|get_section/.test(name)) return 'connection';

@@ -23,7 +23,7 @@ Die URL ohne Parameter bietet nur Lesen. Für Änderungen `https://edoku.example
 
 Ab MCP 3.16.1 liefert der direkte HTTPS-Zugang den vollständigen Werkzeugkatalog beim ersten Abruf. Das vermeidet fehlende Werkzeuge bei Clients, die `nextCursor` nicht auswerten. Die feste Grenze von 128 KiB gilt nur für Katalogmetadaten; Projektantworten bleiben kompakt. Nach dem Update im Client die Online-Verbindung neu laden und die Werkzeugzahl tatsächlich prüfen; die lokale Verbindung muss dafür nicht geändert werden.
 
-Alle 58 Werkzeuge stehen im Schreibmodus zur Verfügung; jede tatsächliche Operation bleibt durch ihre API-Rechte und Projektgrenzen geschützt. Ohne Schreibmodus sind es 22 Lesewerkzeuge. Der Transport hält keine dauerhaften Sitzungen. Nach einem Serverneustart neu verbinden; Schreibanfragen mit unbekanntem Ergebnis erst im Projekt prüfen, bevor sie erneut ausgeführt werden.
+Alle 61 Werkzeuge stehen im Schreibmodus zur Verfügung; jede tatsächliche Operation bleibt durch ihre API-Rechte und Projektgrenzen geschützt. Ohne Schreibmodus sind es 23 Lesewerkzeuge. Der Transport hält keine dauerhaften Sitzungen. Nach einem Serverneustart neu verbinden; Schreibanfragen mit unbekanntem Ergebnis erst im Projekt prüfen, bevor sie erneut ausgeführt werden.
 
 Herstellerdatenblätter können durch Produktseite und PDF-URL geprüft und vorgeschlagen werden. Lokale Serverpfade werden über Remote-MCP nicht gelesen; optionale Eingangsordner gelten nur für die bestehenden lokalen Adapter. Jede Datei bleibt bis zur manuellen GUI-Einzelprüfung ein Vorschlag. Für andere Dateiarten ist kein allgemeiner Remote-Upload ergänzt.
 

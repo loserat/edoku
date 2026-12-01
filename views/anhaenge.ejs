@@ -21,7 +21,9 @@
           <p class="eyebrow">Projektdateien</p>
           <h1><%= selectedKategorie || "Anhänge" %></h1>
           <p class="page-subtitle compact-subtitle">
-            <% if (["Stromlaufpläne", "Schaltpläne", "Installationspläne", "Schemata", "Messprotokolle"].includes(selectedKategorie)) { %>
+            <% if (['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie)) { %>
+              Ein zugeordnetes Original-PDF ersetzt die automatisch vorbereitete Vorlage im Export.
+            <% } else if (["Stromlaufpläne", "Schaltpläne", "Installationspläne", "Schemata", "Messprotokolle"].includes(selectedKategorie)) { %>
               Diese Dateien werden automatisch im passenden Kapitel einsortiert und nach Projekt-Stockwerk geordnet.
             <% } else if (selectedKategorie === "Bedienungsanleitungen") { %>
               Bedienungsanleitungen werden hier hochgeladen und anschließend in den Gerätelisten mit einzelnen Geräten verknüpft.
@@ -63,6 +65,12 @@
                 </div>
               </header>
               <div class="attachment-modal-grid">
+                <% if (['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie)) { %>
+                  <label><span>Protokoll im Export</span><select name="matrixDocumentId" required>
+                    <option value="">Bitte auswählen</option>
+                    <% protocolTargets.filter(t=>t.category===selectedKategorie).forEach(t=>{ %><option value="<%= t.id %>"<%= protocolTargets.filter(x=>x.category===selectedKategorie).length===1?' selected':'' %>><%= t.chapter %> · <%= t.title %></option><% }); %>
+                  </select></label>
+                <% } %>
                 <label>
                   <span>Titel</span>
                   <input type="text" name="title" placeholder="optional">
@@ -226,6 +234,12 @@
                           <input type="hidden" name="category" value="<%= selectedKategorie %>">
                         <% } %>
                         <input type="hidden" name="kapitel" value="<%= entry.kapitel || categoryDefaults.kapitel || "" %>">
+                        <% if (['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie)) { %>
+                          <label><span>Protokoll im Export</span><select name="matrixDocumentId" required>
+                            <option value="">Bitte auswählen</option>
+                            <% protocolTargets.filter(t=>t.category===selectedKategorie).forEach(t=>{ %><option value="<%= t.id %>"<%= entry.matrixDocumentId===t.id||(!entry.matrixDocumentId&&protocolTargets.filter(x=>x.category===selectedKategorie).length===1)?' selected':'' %>><%= t.chapter %> · <%= t.title %></option><% }); %>
+                          </select></label>
+                        <% } %>
                         <label class="attachment-title-field">
                           <span>Titel</span>
                           <input type="text" name="title" value="<%= entry.title || entry.originalName %>">

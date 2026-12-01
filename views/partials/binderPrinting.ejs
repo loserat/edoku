@@ -3,21 +3,23 @@
   <%- include('formSecurity') %>
   <input type="hidden" name="ausgelasseneFelder" value="[]">
   <section class="binder-preview" aria-label="Layoutvorschau">
-    <div class="binder-preview-heading"><h3>Druckvorschau</h3><span>A4 · Hochformat</span></div>
-    <div class="binder-paper-stage"><svg viewBox="0 0 595.276 841.89" class="binder-paper" role="group" aria-label="Druckfelder auf dem A4-Bogen" data-binder-sheet><rect width="100%" height="100%" fill="white"/><g data-binder-labels></g></svg><noscript><p>Ohne JavaScript werden alle Felder genutzt. Die übrigen Einstellungen lassen sich weiterhin übermitteln.</p></noscript></div>
+    <div class="binder-preview-heading"><h3>Blattbogen</h3><span data-binder-preview-info>A4 · Hochformat</span></div>
+    <div class="binder-preview-toolbar" data-binder-preview-tools hidden>
+      <div class="binder-preview-zoom"><button type="button" class="secondary" data-binder-zoom-out aria-label="Vorschau verkleinern">−</button><button type="button" class="secondary" data-binder-fit>Einpassen</button><button type="button" class="secondary" data-binder-zoom-in aria-label="Vorschau vergrößern">+</button></div>
+    </div>
+    <div class="binder-paper-stage"><div class="binder-preview-canvas" data-binder-canvas><svg viewBox="0 0 595.276 841.89" class="binder-paper" role="group" aria-label="Vollständiger Etikettenbogen in aufrechter Leseansicht" data-binder-sheet><rect width="100%" height="100%" fill="white"/><g data-binder-labels></g></svg></div><noscript><p>Ohne JavaScript werden alle Felder genutzt. Die übrigen Einstellungen lassen sich weiterhin übermitteln.</p></noscript></div>
     <div class="binder-sheet-navigation" data-binder-navigation hidden><button type="button" class="secondary" data-binder-previous aria-label="Vorheriger Etikettenbogen">←</button><span data-binder-page aria-live="polite"></span><button type="button" class="secondary" data-binder-next aria-label="Nächster Etikettenbogen">→</button></div>
-    <button type="button" class="binder-rotate secondary" data-binder-rotate aria-pressed="false" title="Zwischen Leserichtung und Druckrichtung wechseln; die Druckdatei bleibt unverändert." hidden>Vorschau drehen</button>
     <div class="binder-field-actions" data-binder-field-actions hidden><span>Verbrauchte Felder anklicken und abwählen.</span><button type="button" class="secondary" data-binder-all>Alle Felder nutzen</button></div>
     <p class="binder-setting-note" data-binder-selection aria-live="polite"></p>
-    <p class="binder-preview-note">Layoutschema · die genaue Druckansicht zeigt das erzeugte PDF.</p>
+    <p class="binder-preview-note">Automatisch aufrecht · PDF und Druckpositionen bleiben unverändert.</p>
   </section>
   <section class="binder-settings" aria-label="Ordnerrücken einstellen">
     <div class="binder-options">
     <fieldset class="binder-settings-group"><legend>Papier &amp; Format</legend>
-      <label class="binder-setting-row"><span>Rückenformat</span><select name="format"><option value="61x192-r"<%= binderFormat === '61x192-r' ? ' selected' : '' %>>61 × 192 mm · breit</option><option value="38x192-r"<%= binderFormat === '38x192-r' ? ' selected' : '' %>>38 × 192 mm · schmal</option></select></label>
+      <label class="binder-setting-row"><span>Rückenformat</span><select name="format"><% binderLayouts.forEach(profile => { %><option value="<%= profile.key %>"<%= binderFormat === profile.key ? ' selected' : '' %>><%= profile.optionLabel %></option><% }); %></select></label>
       <p class="binder-setting-note" data-binder-format-info>Avery Zweckform · A4</p>
       <label class="binder-setting-row"><span>Textausrichtung</span><select name="textausrichtung"><option value="laengs"<%= binderSettings.textausrichtung !== 'quer' ? ' selected' : '' %>>Längs zum Rücken</option><option value="quer"<%= binderSettings.textausrichtung === 'quer' ? ' selected' : '' %>>Quer zum Rücken</option></select></label>
-      <p class="binder-setting-note">Quer: am aufgestellten Ordner waagerecht lesbar.</p>
+      <p class="binder-setting-note">Quer: Tabellenabschnitte, am stehenden Ordner waagerecht lesbar.</p>
       <label class="binder-logo-option"><input type="checkbox" name="showLogo" value="1"<%= binderSettings.showLogo !== false ? ' checked' : '' %>><span>Firmenlogo drucken</span></label>
       <p class="binder-setting-note" data-binder-logo-status<%= binderLogoPath && !binderLogoSupported ? '' : ' hidden' %>>Firmenlogo nicht lesbar. Bitte unter Einstellungen → Ersteller als PNG oder JPG hinterlegen.</p>
       <% if (!systemSettings.ersteller?.logoPfad) { %><p class="binder-setting-note">Firmenlogo unter <a href="/einstellungen#ersteller">Einstellungen → Ersteller</a> hinterlegen.</p><% } %>

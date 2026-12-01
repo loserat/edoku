@@ -28,10 +28,24 @@ function pageContent(html){
 }
 function attrs(tag){const d=Object.create(null);for(const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+))/g)){const key=m[1].toLowerCase();if(!Object.hasOwn(d,key))d[key]=decode(m[2]??m[3]??m[4]);}return d;}
 function canonical(value){const u=new URL(value);u.hash='';u.searchParams.delete('attachment');u.searchParams.sort();return u.href;}
+function schneiderPdfArticle(url){
+ const u=new URL(url);
+ if(u.protocol!=='https:'||!['se.com','www.se.com'].includes(u.hostname)||u.username||u.password||u.port)return null;
+ return u.pathname.match(/^\/[a-z]{2}\/[a-z]{2}\/product\/download-pdf\/([a-z0-9]{4,40})\/?$/i)?.[1]||null;
+}
+function schneiderProductUrls(pageUrl,sourceUrl,model){
+ try{
+  const page=new URL(pageUrl),pdf=new URL(sourceUrl),article=schneiderPdfArticle(pdf.href);
+  const selected=page.pathname.match(/^(\/[a-z]{2}\/[a-z]{2})\/product\/([a-z0-9]{4,40})(?:\/[^/]+)?\/?$/i);
+  return Boolean(article&&selected&&page.origin===pdf.origin&&pdf.pathname.startsWith(selected[1]+'/product/download-pdf/')
+   &&selected[2].toUpperCase()===model.toUpperCase()&&article.toUpperCase()===model.toUpperCase());
+ }catch{return false;}
+}
 // Only published anchors are considered. These endpoints return original PDFs
 // despite lacking a .pdf suffix; never synthesize or execute a download URL.
 function pdfEndpoint(u){
  if(u.pathname.toLowerCase().endsWith('.pdf'))return true;
+ if(schneiderPdfArticle(u.href))return true;
  if(u.hostname==='api.katalog.gira.de')return /^\/api\/datasheet\/getPDF\/[a-z]{2}_[A-Z]{2}\/\d{6}$/.test(u.pathname)&&!u.search;
  if(/(^|\.)fraenkische\.com$/i.test(u.hostname))return /^\/(?:index\.php\/)?(?:[a-z]{2}(?:-[A-Z]{2})?)\/download\/(?:pro-doc-dat|produktdatenblatt)-[a-z0-9-]+$/i.test(u.pathname)&&u.searchParams.get('mode')==='file';
  if(/(^|\.)ledvance\.com$/i.test(u.hostname))return /^\/[a-z]{2}(?:-[a-z]{2})?\/product-datasheet\/\d+\/\d+$/i.test(u.pathname);
@@ -128,6 +142,14 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
   &&new RegExp('^\\s*Typ\\s+[^\\n]{1,80}\\n[|\\s]*Art[.]?\\s*(?:Nr[.]?|nummer)\\s*'+wanted+'(?=\\s|$)','i').test(pageContent(clean.match(/<\/h1\s*>([\s\S]{0,2000})/i)?.[1]||'').trim().slice(0,400))
   &&accessoryLink.linked;
  const articleRow=publishedArticleRow(clean,pageUrl,sourceUrl,wanted);
+ // Schneider publishes the selected article in the first H2 directly below
+ // its product title. Require that header AND both exact, published URLs.
+ const productTitle=clean.match(/<h1\b[^>]*>[\s\S]*?<\/h1\s*>/i);
+ const afterTitle=productTitle?clean.slice(productTitle.index+productTitle[0].length,productTitle.index+productTitle[0].length+1200):'';
+ const productCode=afterTitle.match(/<h2\b[^>]*>([\s\S]*?)<\/h2\s*>/i);
+ const schneiderHeader=Boolean(productCode&&schneiderProductUrls(pageUrl,sourceUrl,wanted)&&accessoryLink.linked
+  &&!pageContent(afterTitle.slice(0,productCode.index)).trim()
+  &&pageContent(productCode[1]).trim().toUpperCase()===wanted.toUpperCase());
  // A variants page is selected by BOTH its product URL and its own exact PDF endpoint.
  // An accessory link or a matching row on an unrelated product page cannot select a product.
  const urlId=(value,id)=>hasIdentifier(decode(value).replace(/[./_-]/g,' '),id.replace(/[./_-]/g,' '));
@@ -139,7 +161,7 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  const family=model.match(/^(.{4,})\s+\d+(?:[.,]\d+)?$/)?.[1];
  const familyAlias=documentModel&&family&&hasIdentifier(heading,family)&&labeledIds(text).some(x=>hasIdentifier(x.text,documentModel)&&hasIdentifier(text.slice(Math.max(0,x.index-120),x.index),model));
  const familyRow=!documentModel&&familyRowEvidence(clean,pageUrl,sourceUrl,model,heading);
- const matched=direct||inHeading||selected||accessory||headerNumber||articleRow||Boolean(gtinAlias)||Boolean(familyAlias)||Boolean(familyRow);
+ const matched=direct||inHeading||selected||accessory||headerNumber||articleRow||schneiderHeader||Boolean(gtinAlias)||Boolean(familyAlias)||Boolean(familyRow);
  let sourceGtins=[];
  if(matched){
   // Keep GTIN evidence in the target's own labeled block, never a neighbour's row.
@@ -148,7 +170,7 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
   if(gtinAlias)sourceGtins=[documentModel];
  }
  if(familyRow)sourceGtins=familyRow.gtins;
- return {matched:matched&&!familyRow?.familyTarget,text,sourceGtins,...(familyRow?.article?{documentModel:familyRow.article}:{}),...(familyRow?.familyTarget?{familyTarget:familyRow.familyTarget}:{}),via:familyRow?'manufacturer_family_row':inHeading?'product_heading':selected?'selected_product_download':accessory?'accessory_document':headerNumber?'product_header_article':articleRow?'manufacturer_article_table':gtinAlias?'confirmed_gtin_alias':'primary_article'};
+ return {matched:matched&&!familyRow?.familyTarget,text,sourceGtins,...(familyRow?.article?{documentModel:familyRow.article}:{}),...(familyRow?.familyTarget?{familyTarget:familyRow.familyTarget}:{}),via:familyRow?'manufacturer_family_row':inHeading?'product_heading':selected?'selected_product_download':accessory?'accessory_document':headerNumber||schneiderHeader?'product_header_article':articleRow?'manufacturer_article_table':gtinAlias?'confirmed_gtin_alias':'primary_article'};
 }
 function publishedArticleRow(html,pageUrl,sourceUrl,model){
  if(!/^\d{4,10}$/.test(model)||!hasIdentifier(decode(new URL(sourceUrl).pathname.split('/').pop()).replace(/[_.]/g,' '),model))return false;
@@ -200,4 +222,4 @@ function systemManualEvidence({html,pageUrl,sourceUrl,model}){
   ||!/montageanleitung|installation\s+(?:manual|instructions)/i.test(link.label)||!hasIdentifier(link.label,heading))return null;
  return {systemModel:heading,pageArticleConfirmed:true};
 }
-module.exports={productPageLinks,pdfLinks,decode,cleanHtml,projectPageHtml,pageContent,linkedPdf,productFragment,pageEvidence,systemManualEvidence};
+module.exports={productPageLinks,pdfLinks,decode,cleanHtml,projectPageHtml,pageContent,linkedPdf,productFragment,pageEvidence,systemManualEvidence,schneiderProductUrls};

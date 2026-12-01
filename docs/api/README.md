@@ -2,7 +2,7 @@
 
 Automatisch erzeugt mit `npm run docs:api`. Nicht von Hand bearbeiten. `npm run docs:check` erkennt Abweichungen. Diese Referenz beschreibt den Quellstand. [Versionsschema](../VERSIONIERUNG.md) und [Prüfverfahren](../TESTS.md) ergänzen den Vertrag.
 
-OpenAPI **3.20.0** · MCP **3.21.0** · **69 HTTP-Operationen** · **22 Lese- / 36 Schreibwerkzeuge**.
+OpenAPI **3.23.0** · MCP **3.24.0** · **72 HTTP-Operationen** · **23 Lese- / 38 Schreibwerkzeuge**.
 
 ## HTTP-Vertrag
 
@@ -17,6 +17,9 @@ Alle Pfade beginnen mit `/api/v1`. Rechte sind zusätzlich zur Benutzer-/Projekt
 | GET | `/projects/{projectId}` | projects:read. | — | `getProject` |
 | PATCH | `/projects/{projectId}` | projects:write. | Projekt-ETag | `patchProject` |
 | POST | `/projects/{projectId}/approved-document-links` | devices:write, documents:read. | Projekt-ETag | `linkApprovedDocument` |
+| GET | `/projects/{projectId}/article-candidates` | projects:read, devices:read, documents:read, assistant:read. | — | `listArticleCandidates` |
+| POST | `/projects/{projectId}/article-candidates` | projects:read, projects:write, devices:read, documents:read, assistant:read, assistant:write. | Projekt-ETag | `proposeArticleCandidates` |
+| POST | `/projects/{projectId}/article-candidates/{groupId}/decisions` | projects:read, projects:write, devices:read, devices:write, documents:read, assistant:read, assistant:write. | Projekt-ETag, Auftragsversion | `decideArticleCandidate` |
 | GET | `/projects/{projectId}/assistant/jobs` | assistant:read. | — | `listDocumentationJobs` |
 | POST | `/projects/{projectId}/assistant/jobs` | assistant:write. | Wiederholungsschlüssel optional | `createDocumentationJob` |
 | DELETE | `/projects/{projectId}/assistant/jobs/{jobId}` | projects:read, devices:read, documents:read, assistant:read, projects:write, devices:write, assistant:write. | Projekt-ETag, Wiederholungsschlüssel | `deleteDocumentationJob` |
@@ -88,6 +91,7 @@ Vollständige Eingabeschemas und Serveranweisungen: [mcp-tools.json](mcp-tools.j
 | --- | --- | --- | --- |
 | `edoku_add_device_position` | Schreiben | `projectId`, `listId`, `etag`, `values` | `addDevicePosition` |
 | `edoku_add_firestop` | Schreiben | `projectId`, `etag`, `requestId`, `values`, `evidence` | `addFirestop` |
+| `edoku_article_candidates` | Lesen | `projectId` | `listArticleCandidates` |
 | `edoku_ask_question` | Schreiben | `projectId`, `jobId`, `input` | `askContextualQuestion` |
 | `edoku_cancel_export` | Schreiben | `projectId`, `exportId` | `cancelExportJob` |
 | `edoku_chat_decisions` | Lesen | `projectId`, `jobId` | `getChatDecisions` |
@@ -95,6 +99,7 @@ Vollständige Eingabeschemas und Serveranweisungen: [mcp-tools.json](mcp-tools.j
 | `edoku_create_documentation_job` | Schreiben | `projectId`, `input` | `createDocumentationJob` |
 | `edoku_create_project` | Schreiben | `input`, `requestId` | `createProject` |
 | `edoku_datasheet_coverage` | Lesen | `projectId` | `getDatasheetCoverage` |
+| `edoku_decide_article_candidate` | Schreiben | `projectId`, `groupId`, `etag`, `input` | `decideArticleCandidate` |
 | `edoku_delete_device_position` | Schreiben | `projectId`, `etag`, `requestId`, `input`, `listId`, `position` | `deleteDevicePosition` |
 | `edoku_delete_document` | Schreiben | `projectId`, `etag`, `requestId`, `input`, `attachmentId` | `deleteProjectDocument` |
 | `edoku_delete_documentation_job` | Schreiben | `projectId`, `etag`, `requestId`, `input`, `jobId` | `deleteDocumentationJob` |
@@ -124,6 +129,7 @@ Vollständige Eingabeschemas und Serveranweisungen: [mcp-tools.json](mcp-tools.j
 | `edoku_prepare_project_document` | Schreiben | `projectId`, `jobId`, `etag`, `input`, `requestId` | `prepareProjectDocument` |
 | `edoku_preview_deletion` | Lesen | `projectId`, `target` | `previewItemDeletion` |
 | `edoku_preview_project_reset` | Lesen | `projectId` | `previewProjectReset` |
+| `edoku_propose_article_candidates` | Schreiben | `projectId`, `etag`, `input` | `proposeArticleCandidates` |
 | `edoku_propose_document` | Schreiben | `projectId`, `jobId`, `metadata` | `proposeDocument`, `checkOrProposeManufacturerDocument` |
 | `edoku_queue_export` | Schreiben | `projectId`, `requestId` | `queueExport` |
 | `edoku_record_chat_decision` | Schreiben | `projectId`, `jobId`, `etag`, `input` | `recordChatDecision` |

@@ -195,7 +195,7 @@ function createDocumentationWorkflowService(root) {
         else if(!question||owner==='agent')add(owner,'materials',code,title,target,extra);
       }
       const questions = job?.questions.filter(question => !question.obsolete && (present(question.answer) || require('./questionResolutionService').project(data,job,question))).map(question => present(question.answer) ? question : require('./questionResolutionService').project(data,job,question)) || [];
-      for (const question of questions.filter(pendingQuestion)) add('user', question.stage || 'project', 'ANSWER_IN_CHAT', question.prompt, null, { questionId: question.id, intent: question.intent || 'confirmation', channel: 'agent_chat', context: question.context || 'Offene Projektangabe', required: question.required, targets: question.targets || [], tool: 'edoku_record_user_answers' });
+      for (const question of questions.filter(pendingQuestion).filter(q=>!q.targets?.length||!q.targets.every(t=>t.kind==='device'&&['typ','hersteller'].includes(t.field)&&coverage.items.flatMap(a=>a.candidateGroups||[]).some(g=>g.kind==='article'&&['pending','none','unknown'].includes(g.state)&&g.target.listId===t.listId&&g.target.position===t.position)))) add('user', question.stage || 'project', 'ANSWER_IN_CHAT', question.prompt, null, { questionId: question.id, intent: question.intent || 'confirmation', channel: 'agent_chat', context: question.context || 'Offene Projektangabe', required: question.required, targets: question.targets || [], tool: 'edoku_record_user_answers' });
       const missingTarget = (target, issue, stage, title, research = false, extra = {}) => {
         const question = questions.findLast(item => item.targets?.some(value => targetKey(value) === targetKey(target)));
         if (question && pendingQuestion(question)) return;
@@ -213,7 +213,58 @@ function createDocumentationWorkflowService(root) {
           const rejected = job.documents.filter(document => document.state === 'rejected' && document.requirementIds.includes(requirement.id)).map(document => ({ id: document.id, sha256: document.sha256, title: document.title }));
           add('agent', 'evidence', rule.role === 'declaration' ? 'PREPARE_FIRESTOP_DECLARATION' : 'RESEARCH_FIRESTOP_DOCUMENT', requirement.title, { kind: 'requirement', requirementId: requirement.id }, { role: rule.role, system: rule.system, tool: rule.role === 'declaration' ? 'edoku_fire_protection_guide' : 'edoku_propose_document', rejected, instructions: firestopDocs.instructions(rule.role, rule.system?.kind) });
         }
-        for (const article of coverage.items) {
+        for (const inventoryArticle of coverage.items) {
+          const reserved=new Set();
+          for(const choice of inventoryArticle.candidateGroups||[]) {
+            const group=(data.projekt.assistantCandidateGroups||[]).find(g=>g.id===choice.id);
+            if(!group)continue;
+            const choiceTarget={kind:'device',...group.target,field:group.kind==='article'?'typ':'datenblattId'};
+            const choiceDetails={candidateGroupId:group.id,channel:'gui',url:'/assistent/kandidaten/'+group.id,tool:'edoku_decide_article_candidate',instructions:'Belegte Alternativen gezielt lesen und dem Benutzer zur Auswahl zeigen. Nur dessen ausdrückliche Entscheidung wörtlich speichern. Keine Dateifreigabe; technische Sperren bleiben bindend.'};
+            if(choice.state==='pending')add('user','materials',group.kind==='article'?'SELECT_ARTICLE_CANDIDATE':'SELECT_DOCUMENT_CANDIDATE','Auswahl erforderlich: '+inventoryArticle.manufacturer+' '+inventoryArticle.model,choiceTarget,choiceDetails);
+            if(['pending','none','unknown'].includes(choice.state)) {
+              if(group.kind==='article'||group.category==='Datenblätter')reserved.add(JSON.stringify(group.target));
+              if(choice.state!=='pending')blockers.push({code:'CANDIDATE_'+choice.state.toUpperCase(),kind:'identity',owner:'user_or_source',articleId:inventoryArticle.id,resumeWhen:'Neue Artikelinformation oder ein neuer belegter Kandidat liegt vor.'});
+              continue;
+            }
+            if(choice.state!=='selected')continue;
+            if(group.kind==='article'&&(inventoryArticle.candidateGroups||[]).some(c=>c.kind==='document'&&c.category===group.category))continue;
+            if(group.application?.state==='blocked'){
+              reserved.add(JSON.stringify(group.target));
+              if(await require('./articleCandidateService').canApplyConfirmedIdentity(root,userId,projectId,group))add('agent','materials','APPLY_CONFIRMED_ARTICLE_CANDIDATE','Bestätigte Artikelwahl nach geklärten Bezügen anwenden',choiceTarget,{candidateGroupId:group.id,tool:'edoku_decide_article_candidate',instructions:'Gespeicherte ausdrückliche Benutzerentscheidung mit unverändertem Beleg anwenden; nicht erneut fragen. Dateifreigaben bleiben getrennt.',call:{tool:'edoku_decide_article_candidate',arguments:{projectId,groupId:group.id,etag:'"'+store.projectDataRevision(root,userId,projectId)+'"',input:{version:choice.version,outcome:'select',candidateId:group.decision.candidateId,evidence:group.decision.evidence}}}});
+              else blockers.push({code:group.application.code,kind:'reference',owner:'user_or_maintainer',articleId:inventoryArticle.id,resumeWhen:group.application.reason});
+              continue;
+            }
+            const chosen=group.candidates.find(c=>c.id===group.decision.candidateId);
+            if(!chosen)continue;
+            const candidate={...chosen,sourceUrl:chosen.sourceUrl||group.attempt?.sourceUrl};
+            const ref=inventoryArticle.references.find(r=>r.listId===group.target.listId&&r.position===group.target.position);
+            if(!ref)continue;
+            if(group.kind==='article'||group.category==='Datenblätter')reserved.add(JSON.stringify(group.target));
+            if(!candidate.sourceUrl){
+              add('agent','evidence','FIND_SELECTED_ARTICLE_DOCUMENT','Unterlage zum bestätigten Artikel finden: '+candidate.title,choiceTarget,{candidateGroupId:group.id,tool:'edoku_find_manufacturer_documents',call:{tool:'edoku_find_manufacturer_documents',arguments:{projectId,jobId:job.id,...group.target,manufacturerPageUrl:candidate.manufacturerPageUrl,category:group.category}},instructions:'Gespeicherte Artikelentscheidung und Herstellerseite nutzen, Original-Link kompakt ermitteln und anschließend regulär prüfen/vorschlagen. Keine erneute Artikelrückfrage.'});continue;
+            }
+            const alreadyCovered=group.category==='Datenblätter'&&!inventoryArticle.uncoveredReferences.some(r=>r.listId===ref.listId&&r.position===ref.position)||job.documents.some(d=>['pending','approved'].includes(d.state)&&d.category===group.category&&d.deviceReferences.some(r=>r.listId===ref.listId&&r.position===ref.position));
+            if(group.attempt?.state==='proposed'||alreadyCovered)continue;
+            const retry=require('./productDocumentVerificationService').retryAfterPolicyChange;
+            const attemptBlocked=group.attempt?.state==='blocked'&&!retry({outcome:'blocked',reason:group.attempt.reason,verificationPolicy:group.attempt.policy,sources:[candidate.manufacturerPageUrl,candidate.sourceUrl]},inventoryArticle);
+            const sameFailedSource=inventoryArticle.status==='blocked'&&[candidate.manufacturerPageUrl,candidate.sourceUrl].every(url=>inventoryArticle.search?.sources.includes(url));
+            if(attemptBlocked||sameFailedSource){
+              const cause=require('./workflowBlockerService').classify({outcome:'blocked',reason:group.attempt?.reason||inventoryArticle.search?.reason||''});
+              blockers.push({...cause,code:'CANDIDATE_VERIFICATION_BLOCKED',articleId:inventoryArticle.id});
+              const alternative=group.candidates.some(c=>c.id!==candidate.id&&!(group.decisionHistory||[]).some(h=>h.decision.candidateId===c.id&&h.attempt?.state==='blocked'));
+              if(cause.kind!=='technical'&&alternative)add('user','evidence','SELECT_DOCUMENT_CANDIDATE','Unterlage passt nicht: andere Option wählen',choiceTarget,{...choiceDetails,instructions:'Die ausgewählte Unterlage hat die reguläre Prüfung nicht bestanden. Andere belegte Option vom Benutzer auswählen lassen, niemals automatisch freigeben.'});
+              else if(cause.kind!=='technical'&&inventoryArticle.recovery?.state==='available')add('agent','evidence','DISCOVER_ALTERNATIVE_SOURCE','Neue Quelle nach fehlgeschlagenen Kandidaten suchen',choiceTarget,{candidateGroupId:group.id,tool:'edoku_article_candidates',instructions:'Gespeicherte Fehler und Kandidaten gezielt lesen. Nur neue offizielle Quellen verfolgen; belegte Alternativen mit supersedes als neue Auswahl vorlegen. Ohne neue Quelle den vorhandenen Belegabgleich über edoku_record_datasheet_search mit outcome=reviewed und recovery.fingerprint abschließen. Keine erneute Prüfung unveränderter Kandidaten.',recovery:inventoryArticle.recovery});
+              continue;
+            }
+            add('agent','evidence','CHECK_SELECTED_DOCUMENT','Ausgewählte Unterlage prüfen: '+candidate.title,choiceTarget,{
+              candidateGroupId:group.id,tool:'edoku_propose_document',instructions:'Gespeicherte Benutzerwahl verwenden; Original-PDF unverändert prüfen und nur als offenen Vorschlag einreichen. Ein Fehlversuch wird zielbezogen gespeichert; andere Aufgaben fortsetzen.',
+              call:{tool:'edoku_propose_document',arguments:{projectId,jobId:job.id,metadata:{title:candidate.title,category:group.category,sourceLabel:candidate.evidence.sourceLabel,reason:'Ausdrückliche Benutzerwahl; reguläre Originalprüfung und manuelle Einzelprüfung bleiben erforderlich.',manufacturerPageUrl:candidate.manufacturerPageUrl,sourceUrl:candidate.sourceUrl,deviceReferences:[ref]}}}
+            });
+          }
+          const remaining=inventoryArticle.uncoveredReferences.filter(r=>!reserved.has(JSON.stringify({listId:r.listId,position:r.position})));
+          if(reserved.size&&!remaining.length)continue;
+          const article={...inventoryArticle,uncoveredReferences:remaining,references:inventoryArticle.references.filter(r=>!reserved.has(JSON.stringify({listId:r.listId,position:r.position})))};
+
           const target = { kind: 'article', articleId: article.id };
           const protection = require('./fireProtectionPolicy').classify({ manufacturer: article.manufacturer, model: article.model, description: article.description });
           const retryDocument = article.search?.outcome === 'retry';
@@ -232,9 +283,13 @@ function createDocumentationWorkflowService(root) {
               instructions:'Die alte PDF-Adresse war nicht bestätigt. Veröffentlichte Original-Links einmal gezielt neu ermitteln. Bei productPages nur den exakt benannten Artikel öffnen, keine kompatiblen Vorgänger gleichsetzen. Aktuelles Original durch edoku_propose_document prüfen/vorschlagen. Bleibt die Quelle gesperrt, konkreten resolution.code als blockerCode speichern; keine Wiederholung ohne neuen Beleg. Keine Gerätewerte oder Freigaben ändern.'
             });
           }
-          else if (['research', 'rejected'].includes(article.status)) add('agent', 'evidence', retryDocument ? 'RETRY_DATASHEET_CHECK' : 'RESEARCH_DATASHEET', `${retryDocument ? 'Vorhandenes Datenblatt erneut prüfen' : 'Datenblatt'}: ${article.manufacturer} ${article.model}`, target, { ...details, rejected: article.rejected, tool: 'edoku_propose_document', category: 'Datenblätter', instructions: (retryDocument ? 'Gespeicherte Originalquellen nach behobener Prüfsperre gezielt erneut prüfen, nicht dieselbe Datenblattsuche wiederholen. Quellen bei Bedarf über contextRead lesen. ' : '') + 'Offizielle Produktseite einmal ermitteln; edoku_find_manufacturer_documents liefert gezielt maximal drei PDF-Links ohne HTML-Volltext; manufacturerPageUrl und sourceUrl an edoku_propose_document übergeben. Edoku lädt das PDF und prüft Artikelnummer und Variante. Nur passende Unterlagen einmal vorschlagen; mode check prüft ohne Vorschlag. Kein vollständiges PDF im Chat lesen oder routinemäßig rendern. Frühere Ablehnungen beachten. Keine ähnliche Variante verwenden. Einen belegten Nichtfund über edoku_record_datasheet_search speichern; keine Dateifreigabe.' });
+          else if (['research', 'rejected'].includes(article.status)) add('agent', 'evidence', retryDocument ? 'RETRY_DATASHEET_CHECK' : 'RESEARCH_DATASHEET', `${retryDocument ? 'Vorhandenes Datenblatt erneut prüfen' : 'Datenblatt'}: ${article.manufacturer} ${article.model}`, target, { ...details, rejected: article.rejected, tool: 'edoku_propose_document', category: 'Datenblätter', instructions: (retryDocument ? 'Gespeicherte Originalquellen nach behobener Prüfsperre gezielt erneut prüfen, nicht dieselbe Datenblattsuche wiederholen. Quellen bei Bedarf über contextRead lesen. ' : '') + 'Offizielle Produktseite einmal ermitteln; edoku_find_manufacturer_documents liefert gezielt maximal drei PDF-Links ohne HTML-Volltext; manufacturerPageUrl und sourceUrl an edoku_propose_document übergeben. Edoku lädt das PDF und prüft Artikelnummer und Variante. Nur passende Unterlagen einmal vorschlagen; mode check prüft ohne Vorschlag. Kein vollständiges PDF im Chat lesen oder routinemäßig rendern. Frühere Ablehnungen beachten. Keine ähnliche Variante verwenden. Bei mehrdeutiger Artikelidentität belegte Optionen über edoku_propose_article_candidates vorlegen; keine Gerätewerte erraten. Einen belegten Nichtfund über edoku_record_datasheet_search speichern; keine Dateifreigabe.' });
           else if (article.status === 'ready_to_link') add('agent', 'evidence', 'LINK_EXISTING_DATASHEET', `Vorhandenes Datenblatt zuordnen: ${article.manufacturer} ${article.model}`, target, { ...details, documents: article.reusable, tool: 'edoku_link_existing_document' });
           else if (article.status === 'needs_identity') {
+            if(!article.search?.candidateSearchCompleted){
+              add('agent','materials','FIND_ARTICLE_CANDIDATES',`Belegte Artikeloptionen finden: ${article.manufacturer} ${article.model}`,target,{...details,tool:'edoku_propose_article_candidates',instructions:'Vorhandene Eckdaten, Material- und Antwortbelege nutzen. Höchstens zwei offizielle Quellenwege, maximal drei belegte Kandidaten je Geräteposition mit Unterschieden vorlegen. Keine Artikelnummer raten. Ohne plausible Kandidaten edoku_record_datasheet_search mit outcome=needs_identity, candidateSearchCompleted=true und tatsächlichem Quellenbeleg speichern; erst dann verbleibende echte Rückfrage bündeln. Keine PDF-Freigabe.'});continue;
+            }
+
             const question = questions.find(item => item.targets?.some(value => value.kind === 'device' && article.references.some(ref => ref.listId === value.listId && ref.position === value.position)));
             if (!question) add('user', 'materials', 'CLARIFY_DATASHEET_IDENTITY', `Artikel/Variante für ${article.manufacturer} ${article.model} klären.`, target, { ...details, targets: article.references.slice(0, 20).map(ref => ({ kind: 'device', listId: ref.listId, position: ref.position, field: article.manufacturer ? 'typ' : 'hersteller' })), context: article.search?.reason || 'Ein passendes Datenblatt benötigt einen eindeutig bestätigten Artikel.', channel: 'agent_chat', tool: 'edoku_ask_question' });
           } else if (['assignment_conflict', 'unsupported'].includes(article.status)) {
@@ -367,7 +422,7 @@ function createDocumentationWorkflowService(root) {
       const result = {
         ...(resetGeneration?{reset:{generation:resetGeneration,materialPolicy:'new_material_only',instruction:'Dieses Projekt wurde bewusst zurückgesetzt. Frühere Materiallisten und Aufträge aus dem Chat nicht wieder einspielen. Nur neu bereitgestellte Materialien und den neuen Auftrag verwenden.'}}:{}),
         ...(knowledgeSummary ? {knowledge:knowledgeSummary} : {}),
-        contractVersion: '2.9', progress: require('./documentationProgressService').compactProgress(status.progress), blockers:blockerSummary, material: material.summary, projectId, jobId: job?.id || null, jobVersion: job?.version || null,
+        contractVersion: '2.10', progress: require('./documentationProgressService').compactProgress(status.progress), blockers:blockerSummary, material: material.summary, projectId, jobId: job?.id || null, jobVersion: job?.version || null,
         projectETag: revision ? `"${revision}"` : null, checkpoint: hash(['2.9',execution.policy,blockerSummary,userId,projectId,job?.id,revision,job?.version,agent,user,work,view,limit,offset]), state, execution,
         stage: nextAction?.stage || (state === 'technically_complete' ? 'export' : 'project'), nextAction,
         policy: { documentScope: policy?.documentScope || 'internal', requirementScopes: policy?.requirementScopes || [], excludeConsumables: policy?.excludeConsumables !== false, materialExclusions: require('./documentationMaterialPolicy').effective(data.projekt).exclusions, materialPolicy: require('./documentationMaterialPolicy').POLICY, fileApproval: 'manual_gui_per_file', questions: 'agent_chat', research: 'manufacturer_sources_first', fireProtectionWorkflow: require('./fireProtectionPolicy').POLICY,productDocumentCheck:require('./productDocumentVerificationService').POLICY, ...(status.firestopDocumentation.active ? { firestopDocuments: firestopDocs.POLICY } : {}) },

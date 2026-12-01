@@ -82,7 +82,7 @@ test('Echte API/MCP: ZZ330-Vorschlag nach V9 erneut prüfen, nur pending, System
     const saved = service.get('alice', job.id).documents.find(row => row.id === proposed.id); assert.equal(saved.state, 'pending'); assert.equal(saved.attachmentId, null);
     assert.equal((await request('/projects/same/documentation-status')).data.data.requirements.filter(row => row.firestop && row.fulfilled).length, 0);
     assert.deepEqual(f.db.prepare('SELECT * FROM document_proposals WHERE id=?').get(original.id), oldRow); assert.deepEqual(f.db.prepare('SELECT * FROM document_review_views').all(), oldViews); assert.deepEqual(await readJson(files.geraetelisten), lists);
-    const tools = (await client.rpc('tools/list', {})).result.tools; assert.equal(tools.length, 58); assert.ok(!tools.some(tool => /approve|freigeben/i.test(tool.name)));
+    const tools = (await client.rpc('tools/list', {})).result.tools; assert.equal(tools.length, 61); assert.ok(!tools.some(tool => /approve|freigeben/i.test(tool.name)));
     await assert.rejects(service.approve('alice', job.id, proposed.id, { reviewed: 'on', sha256: saved.sha256, revision: (await request('/projects/same')).etag.slice(1, -1), metadata: { title: saved.title, category: saved.category } }), { apiCode: 'REVIEW_REQUIRED' });
   } finally { await client.close(); await f.cleanup(); }
 });

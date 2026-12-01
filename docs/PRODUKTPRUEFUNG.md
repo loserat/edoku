@@ -1,5 +1,33 @@
 # Herstellerunterlagen prüfen
 
+## Telegärtner: gestapelte Bestellnummern in Produkttabellen (V16)
+
+Eine eindeutig gebundene Telegärtner-Produktseite darf auf ein Originaldatenblatt mit mehreren Artikelzeilen verweisen. Die Produktprüfung erkennt dessen zweisprachige Bestellnummern-/Beschreibungs-/Barcode-/Farb-/Verpackungseinheit-Tabelle auch dann, wenn aktuelle und alte Bestellnummer innerhalb einer Zelle untereinander stehen.
+
+Nur eine eindeutige eigene Produktzeile zählt. Beschreibung, Barcode und Varianten stammen ausschließlich aus dieser Zeile; Zeichnungen, Nachbarfarben, Verpackungstabellen, bloße Erwähnungen, Teilnummern und widersprüchliche Nummernpaarungen bestätigen den Artikel nicht. Hersteller-, Quellen- und Variantenprüfung bleiben erforderlich. Mehrdeutige oder abweichende Tabellenformen bleiben offen.
+
+Passende V15-Artikelprüfsperren mit exaktem Telegärtner-Produktweg und veröffentlichtem Original können einmal erneut geprüft werden. Aktuelle Fehlversuche, Quellenfehler und echte Variantenkonflikte werden nicht pauschal wieder geöffnet. API-/MCP-Felder und Berechtigungen bleiben unverändert. Browserbelege behalten die zusätzliche Quellenbestätigung; jede neue Datei bleibt bis zur manuellen Einzelprüfung ein Vorschlag.
+
+## Beobachtete Browserquelle und manuelle Herkunftsprüfung (V15)
+
+R&M-Originale dürfen den vollständigen juristischen Herstellernamen „Reichle & De-Massari“ statt des grafischen Markenlogos als Hersteller-Textbeleg enthalten. Fremde Hersteller und Artikel bleiben gesperrt; diese gezielte Aliasregel verändert keine Variante.
+
+Ein im Browser heruntergeladenes Herstelleroriginal kann ab API 3.23.0 / MCP 3.24.0 zusammen mit einem begrenzten tatsächlichen Produktseiten-Ausschnitt übergeben werden. Hash, beide Quellenadressen, Aufnahmezeit, öffentlicher registrierter Publisher, veröffentlichter PDF-Link und vorhandene Artikel-/Variantenwerte werden geprüft. Die PDF wird weiterhin lokal ausgewertet; fremde Artikel und echte Variantenkonflikte bleiben gesperrt. Eine vollständige Seite, Benutzer-Cookies oder ausführbarer Inhalt gehören nicht in den Beleg.
+
+Die Herkunft gilt dabei ausdrücklich als **Clientbeobachtung**, nicht als unabhängige Serverbestätigung. Passende Dateien bleiben pending und benötigen in der GUI zusätzlich die tatsächliche Einzelbestätigung der Browserquelle und des Original-Links. Gespeicherte Browserbelege werden an die Originalbytes und Geräteziele gebunden. Bei späterer Sichtung bleibt der ursprüngliche Beobachtungszeitpunkt erhalten; geänderte Belege werden nicht still neu akzeptiert. Der normale Herstellerdownload und bisherige Freigaben bleiben unverändert. [Felder und Grenzen](API_MCP.md#browser-originale-mit-beobachtetem-quellenbeleg).
+
+## Öffentliche Herstellerabrufe und Browser-Zugriffsprüfung
+
+HTML-Seiten und PDF-Dateien werden mit passendem Medientyp und einer wahrheitsgemäßen Kennung der installierten edoku-Version abgerufen. Der Download sendet keine Benutzer-Cookies oder API-Zugangsdaten; DNS-/Adressprüfung, TLS, Größen- und Zeitgrenzen gelten auch bei Weiterleitungen unverändert. Der veraltete MCP-Anfragekopf wird ersetzt; dies garantiert keine Erreichbarkeit einzelner Herstellerseiten. R&M kann auch reguläre automatisierte Abrufe weiterhin mit HTTP 403 oder einer Browser-Zugriffsprüfung sperren.
+
+Ein ausdrücklich vom Hersteller gemeldeter Browser-Prüfzwang (`HTTP 403` und `cf-mitigated: challenge`) liefert `SOURCE_ACCESS_CHALLENGE`. Dies ist ein technischer Quellenblocker, keine fehlende Artikelangabe und kein Datenblatt-Nichtfund. API/MCP nennen die technische Zuständigkeit; unabhängige Aufgaben bleiben möglich. Ohne diesen ausdrücklichen Beleg bleibt ein HTTP-Fehler als solcher erhalten. Es gibt keine automatische Challenge-Lösung, Browser-Imitation, Cookieübernahme oder pauschale Wiederholung. Eine erreichbare alternative Originalquelle muss weiter Artikel und Variante eindeutig belegen; Familienblätter und Händlerkopien ersetzen diese Prüfung nicht.
+
+## Schneider-Produktkopf und Datenblatt-Endpunkt (V14)
+
+Schneider Electric veröffentlicht die ausgewählte Artikelnummer als erste H2 unmittelbar unter dem Produkttitel. Diese Angabe zählt nur bei exakt gleicher Artikelnummer in der HTTPS-Produktadresse und dem tatsächlich verlinkten, gleichursprünglichen `/<Sprache>/<Land>/product/download-pdf/<Artikel>`-Endpunkt. Fremde Hosts, andere Länderpfade, Nachbarartikel, abweichende Suffixe und bloße Empfehlungen genügen nicht. Skripte werden nicht ausgeführt oder als Beleg ausgewertet.
+
+Die kompakte Linkermittlung erkennt diesen veröffentlichten Endpunkt ohne erfundene Downloadadresse. Anschließend prüft der reguläre Vorschlagsweg das Original-PDF weiterhin auf Hersteller, Artikel und Variante. Passende ältere Schneider-Artikelbindungsfehler werden gezielt wieder bearbeitbar; aktuelle V14-Fehler und andere Konflikte bleiben geschlossen, bis neue Belege vorliegen. Neue Dateien bleiben ausschließlich manuell einzeln freizugebende Vorschläge.
+
 ## Produktkopf, Artikeltabelle und Originalkennzeichnung (V13)
 
 OBO-Produktseiten dürfen eine getrennt nach dem Typ genannte Artikelnummer im eigenen Produktkopf belegen, wenn Produktadresse und tatsächlich verlinkter PDF-Pfad exakt dieselbe Nummer tragen. Eine Erwähnung im Variantenbereich genügt nicht. Hersteller-Artikeltabellen werden nur mit eigener Artikelnummernspalte, genau einer passenden Zeile und dem dort tatsächlich veröffentlichten, nummerngebundenen PDF-Link ausgewertet. Benachbarte Zeilen und übergeordnete Layouttabellen dürfen nicht zusammengeführt werden.
@@ -78,3 +106,7 @@ Explizite PDF-Angaben „CATALOG NUMBER“, „CATALOGUE NUMBER“ und „Catalo
 Fränkische-Downloads mit veröffentlichtem `/index.php/`-Pfad und `mode=file` werden erkannt; es werden keine Downloadadressen konstruiert. Hager-Downloadkategorien und Produktinfoblätter unterstützen die Vorauswahl, ersetzen aber keine PDF-Prüfung. Genau bezeichnete verlinkte Produktseiten können eine veraltete Herstellerseite ersetzen; bloße Kompatibilität bestätigt keinen identischen Artikel.
 
 Alte passende V10-Link-/Lesesperren werden einmal zum aktuellen Linkabruf angeboten. Nach erneuter Sperre nicht unverändert wiederholen. Die behobene Katalognummernerkennung öffnet nur entsprechende alte Eaton-/Mersen-Identitätsbefunde. Die berechnete Wiederaufnahme verändert keine gespeicherten Recherchebelege, Geräte oder Dateientscheidungen. [MCP-Folgeplan](API_MCP.md#gezielte-wiederaufnahme-nach-korrigierter-herstellerprüfung).
+
+## Kandidatenauswahl vor der Produktprüfung
+
+Artikelentscheidung und Dokumentauswahl (`article_candidate_decisions_v1`) sind ausschließlich vorgeschaltete, belegte Benutzerentscheidungen. Die Produktprüfung bleibt V14. Quellenangaben in Kandidatenkarten gelten nicht als technische PDF-Bestätigung. Ein gewähltes Original durchläuft den unveränderten regulären Vorschlagsweg; offene Entscheidungen verhindern eine vorzeitige Übernahme durch den Agenten. Technische Fehler, fremde Artikel und Variantenkonflikte werden durch einen Klick nicht akzeptiert. Auch ein technisch passender ausgewählter Kandidat wird ausschließlich als pending-Datei zur manuellen Einzelprüfung angelegt. [Ablauf und Rechte](API_MCP.md#belegte-kandidatenauswahl).

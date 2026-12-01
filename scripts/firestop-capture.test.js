@@ -121,11 +121,11 @@ test('Echte API/MCP: Schotts gezielt erfassen/ändern, atomar protokollieren, Be
       for (const [id, status] of [['bs_off', 409], ['dup', 404]]) assert.equal((await req(endpoint + '/' + id, { method: 'PATCH', headers: { 'If-Match': etag }, body: { values: { raum: 'nicht speichern' }, evidence } })).status, status);
       await store.withProjectDataTransaction(() => writeJson(files.brandschutz, entries)); etag = await revision();
     });
-    await t.test('Echter MCP-Katalog und echte Aufrufe: 58 Werkzeuge, einzeln lesen/anlegen/ändern, kein Freigabeweg', async () => {
+    await t.test('Echter MCP-Katalog und echte Aufrufe: 61 Werkzeuge, einzeln lesen/anlegen/ändern, kein Freigabeweg', async () => {
       const client = mcpClient(f.base, token, true), reader = mcpClient(f.base, token);
       try {
         await client.initialize(); await reader.initialize();
-        const catalog = (await client.rpc('tools/list', {})).result.tools; assert.equal(catalog.length, 58);
+        const catalog = (await client.rpc('tools/list', {})).result.tools; assert.equal(catalog.length, 61);
         assert.ok(catalog.some(x => x.name === 'edoku_add_firestop' && !x.annotations.readOnlyHint)); assert.ok(!catalog.some(x => /approve|freigeben/i.test(x.name)));
         assert.ok(!(await reader.rpc('tools/list', {})).result.tools.some(x => x.name === 'edoku_add_firestop'));
         const call = async (name, args) => { const response = (await client.rpc('tools/call', { name, arguments: args })).result; assert.ok(!response.isError, JSON.stringify(response)); return response.structuredContent; };

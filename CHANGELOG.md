@@ -1,5 +1,84 @@
 # Changelog
 
+## 0.3.4 – 01.12.2026
+
+Diese Version bündelt die 0.3.3-Beta-Entwicklung bis beta.22 und die anschließenden Korrekturen an Dateiprüfung, Herstellerabrufen und Produktbelegen. Software **0.3.4**, HTTP-API **3.23.0**, MCP **3.24.0**, Aufgabenvertrag **2.10**, Produktprüfung **V16**; **72 REST-Operationen und 61 MCP-Werkzeuge** (23 Lesen / 38 Schreiben).
+
+- **Doku-Assistent:** kompakte Aufgabenlisten, gezielte Artikel-/Anforderungsabrufe, klare Quellen- und Technikblocker sowie direkte Folgeaktionen. Vorhandene Antworten, Ausschlüsse und freigegebene Originale zuerst nutzen; unabhängige Artikel trotz einzelner Sperren weiterbearbeiten. Angaben, Originalunterlagen und PDF-Ausgabe getrennt anzeigen.
+- **Artikel- und Dokumentauswahl:** bis zu drei belegte Kandidaten mit Herstellerquellen und Unterschieden vergleichen. Auswahl, „Keiner passt“ und „Weiß ich nicht“ dauerhaft zielbezogen speichern; Artikelentscheidung und Dateifreigabe bleiben getrennt.
+- **Herstellerunterlagen:** Schneider-Produktkopf und veröffentlichte Datenblatt-Endpunkte gezielt zuordnen. Telegärtner-Tabellen mit gestapelter aktueller/alter Bestellnummer erkennen; Beschreibung und Variante ausschließlich aus der eigenen Produktzeile verwenden. Teiltreffer, Nachbarartikel und widersprüchliche Nummernpaarungen bleiben gesperrt.
+- **Browseroriginale:** tatsächlich beobachteten Produktseiten-Ausschnitt zusammen mit unverändertem Original-PDF übergeben. Datei, Hash, Quelle, Aufnahmealter, Artikel und Variante prüfen. Die Herkunft bleibt ausdrücklich eine Clientbeobachtung und benötigt zusätzliche manuelle Quellenbestätigung; keine vorgetäuschte unabhängige Serverbestätigung.
+- **Sichere Dateiprüfung:** das tatsächlich gespeicherte Original bei manueller Entscheidung erneut prüfen, ohne es durch neu erzeugte Herstellerbytes auszutauschen. Nach jeder Einzelentscheidung zur nächsten Datei wechseln; nach der letzten schließt sich der Dialog und aktualisiert die Liste. Fehler oder noch offene frühere Dateien schließen nicht fälschlich ab.
+- **Oberfläche und Anhänge:** zentrierte, ruhigere Dialoge, eigene Scrollbereiche, getrennte normale Fotos/Brandschottungsfotos und einheitliche fixierte Untermenüs für Export, Einstellungen und Assistent. Projektmenü vereinfacht; vorhandene Hersteller-/Systemzuordnungen bleiben erhalten.
+- **Export und Druck:** schmale Inhaltsnavigation mit Suche und großer PDF-Vorschau. Ordnerrücken mit vollständigem A4-Bogen, vier Avery-Profilen, einzeln abwählbaren Feldern, zentriertem Firmenlogo/Text, Quer-/Längsrichtung und freigehaltener Grifflochzone bei Langformaten. Wiederverwendbare Layoutkerne für Rücken und Trennstreifen; Trennstreifen mit Vorschau sowie Kapitel-/Layoutoptionen.
+- **Abnahme und Einweisung:** Protokollentwürfe aus vorhandenen bestätigten Angaben vorbereiten. Eindeutig zugeordnete hochgeladene Original-PDFs haben im Export Vorrang; fehlende Ausführungsdaten und Unterschriften bleiben offen.
+
+Bestehende Daten, Zugänge, Historie und Freigaben erhalten. Gegenüber beta.22 keine neue Datenbankmigration oder Abhängigkeit; Upgrade-Schritte älterer Installationen bleiben zu beachten. Jede neue Datei benötigt weiterhin die manuelle Einzelprüfung in der GUI. edoku startet keinen eigenen Rechercheagenten.
+
+**Prüfstand:** endgültiger lokaler Docker-Code mit 455 Anwendungstests geprüft: 454 bestanden, ein optionaler Skip, null Fehler; zusätzliche Sicherungs-, Starter-, Syntax- und Vertragsprüfungen erfolgreich. Technische Tests ersetzen keine fachliche Anlagenabnahme oder einen physischen Probeausdruck. Hersteller-Zugriffssperren, fehlende Originale und unbekannte Einbaudaten können weiterhin Restlücken verursachen. Quellstand, Docker-Build, lokale Aktivierung und Online-Deployment sind getrennte Zustände.
+
+[Prüfungen](docs/TESTS.md) · [Update](docs/UPDATE.md) · [API/MCP](docs/API_MCP.md).
+
+## 0.3.3-beta.22 – 01.12.2026
+
+- Belegte Artikel- und Dokumentalternativen mit höchstens drei Kandidaten je Geräteposition: Unterschiede, Herstellerquelle, optional Original-PDF und begründete Empfehlung. Zentrales Auswahlfenster ohne Klappbereiche.
+- Auswahl, „Keiner passt“ und „Weiß ich nicht“ dauerhaft zielbezogen speichern; spätere ausdrückliche Änderungen mit vollständiger Entscheidungshistorie. Sichere Artikelübernahme nur an der bestätigten Position, geschützte Altbezüge bleiben erhalten und gesondert klärbar.
+- Reguläre Hersteller-/Artikel-/Variantenprüfung nach der Auswahl unverändert verpflichtend. Fehlversuche bleiben sichtbar; unveränderte Kandidaten werden nicht automatisch wiederholt. Unabhängige Aufgaben laufen weiter. Jede neue Datei bleibt ein eigener manueller Freigabevorschlag.
+- API 3.22.0 / MCP 3.23.0: 72 REST-Operationen und 61 Werkzeuge, darunter drei neue Kandidatenwerkzeuge; Aufgabenvertrag 2.10. Bestehende Rechte erforderlich, keine Freigabewerkzeuge und keine Datenbankmigration.
+
+## 0.3.3-beta.21 – 01.12.2026
+
+- PDF-Dokumentation mit kompakter Werkzeugleiste und schmaler Inhaltsnavigation: kleinere Kapitelzeilen, dezente Zähler, keine sichtbaren Speicherpfade und direkte Suche.
+- Eigenständig scrollbare Inhaltsliste, klar markierte Dokumentauswahl, Titel und direkter Öffnen-Link an der Vorschau. Vorschauhöhe passt sich dem verfügbaren Fensterplatz an; kleine Bildschirme erhalten eine begrenzte Liste über der Vorschau.
+- Exportfunktionen, Inhalte, Struktur und manuelle Dateifreigaben unverändert. API 3.21.0 / MCP 3.22.0 und Produktprüfung V14 unverändert.
+
+## 0.3.3-beta.20 – 01.12.2026
+
+- Schneider-Produktseiten: exakte Artikelnummer direkt unter dem Produkttitel mit identischer Produkt- und veröffentlichter PDF-Adresse verbinden. Eigene Produktdatenblatt-Endpunkte auch in der kompakten Linkermittlung erkennen.
+- Ausschließlich passende alte Schneider-Artikelbindungssperren nach der Korrektur wieder bearbeitbar; aktuelle Fehlversuche, fremde Artikel, Quellen und Variantenkonflikte bleiben gesperrt. Produktprüfung V14; API 3.21.0 / MCP 3.22.0 und 58 Werkzeuge unverändert.
+- Original-PDF weiterhin vollständig auf Hersteller, Artikel und Variante prüfen. Neue Dateien bleiben offene Vorschläge zur manuellen Einzelprüfung; keine Datenmigration.
+
+## 0.3.3-beta.19 – 01.12.2026
+
+- Separaten Menüpunkt „Hersteller & Systeme“ unter Projekte entfernen. Projektübersicht, Stammdaten und Leistungsbereiche bleiben direkt erreichbar.
+- Vorhandene Zuordnungen sowie interne Dokumentations-, Export- und MCP-Funktionen erhalten; keine Datenmigration und keine Änderung von Dateifreigaben. API 3.21.0 / MCP 3.22.0 unverändert.
+
+## 0.3.3-beta.18 – 01.12.2026
+
+- Vorbereitete VOB-Abnahme- und Einweisungsprotokolle mit vorhandenen Projekt-/Firmendaten, Leistungsumfang und leeren Termin-, Ergebnis-, Vorbehalts- und Unterschriftsfeldern. Deutliche Entwurfskennzeichnung, keine erfundenen Ausführungsdaten; VOB/B-Bezug nur bei vertraglicher Vereinbarung.
+- Vorhandene aktive Fachprotokolle verwenden; ohne Fachunterkapitel das bestehende Hauptkapitel als allgemeine Protokollvorlage nutzen. Gespeicherte Matrix und Projektstruktur erhalten.
+- Eigene Anhangskategorien und eindeutige Protokollzuordnung. Zugeordnete Original-PDFs ersetzen die automatisch erzeugte Vorlage im Export, auch nach erneuter Generierung. Originaldateien und sichtbare Unterschriften erhalten; fehlende Originale nicht durch Entwürfe verdecken.
+- API 3.21.0 / MCP 3.22.0: zwei PDF-Kategorien und optionaler Zielbezug `matrixDocumentId` bei Dateivorschlägen; unverändert 58 Werkzeuge / 69 REST-Operationen. Jede Übernahme eines Agentenvorschlags weiterhin ausschließlich nach manueller GUI-Einzelprüfung.
+
+## 0.3.3-beta.17 – 01.12.2026
+
+- Zusätzliche Avery-Zweckform-Klebeetiketten: L4758 / 38 × 297 mm mit fünf und L4759 / 61 × 297 mm mit drei Rücken auf A4. Kurze Profile L4760 / 38 × 192 mm und L4761 / 61 × 192 mm erhalten.
+- Formatwahl mit Produktcodes, proportionale Tabellenabschnitte und automatisch lesbare Gesamtbogen-Vorschau für längs und quer beschriftete Etiketten. Bereits bedruckte Felder bleiben einzeln abwählbar.
+- Griffloch der Langformate in der Vorschau kennzeichnen und mit 3 mm Sicherheitsabstand vollständig unbedruckt halten. Text, Logo, Rahmen und Ordnernummern auf der Fläche darüber zentrieren.
+- Hersteller-Kalibrierungsbögen zur Geometrieprüfung heranziehen; PDF-Positionen, Bogenwechsel und gespeicherte Formatwahl testen. Probeausdruck bei 100 % bleibt erforderlich.
+- Bestehende Daten, Zugänge und manuelle Dateieinzelfreigaben erhalten; HTTP-API 3.20.0 / MCP 3.21.0 unverändert.
+
+## 0.3.3-beta.16 – 01.12.2026
+
+- Assistentenbereiche aus den internen Tabs in die gemeinsame fixierte Untermenügestaltung verlegen. Zähler bei Arbeitslistenaktualisierung ohne Seitenneuladung mitführen; Einstellungen und manuelle Dateiprüfung erhalten.
+
+## 0.3.3-beta.15 – 01.12.2026
+
+- Export- und Einstellungsuntermenüs beim Scrollen unter der Hauptleiste halten. Dynamische Kopfzeilenhöhe und Abstand für Sprungziele berücksichtigen; bestehende Tabsteuerung und Einstellungen erhalten.
+
+## 0.3.3-beta.14 – 01.12.2026
+
+- Ordnerrücken dauerhaft als vollständigen Blattbogen anzeigen; Dropdown und Einzelansicht entfernen. Automatische Leserichtung, Zoom, Einpassen und direkte Feldauswahl erhalten.
+
+## 0.3.3-beta.13 – 01.12.2026
+
+- Ordnerrücken-Vorschau standardmäßig als aufrechte Einzelansicht mit Feldwahl, Zoom und Einpassen. Vollständigen Druckbogen automatisch zur Leserichtung drehen; Druckausrichtung, Feldnummern und Freigabe-/Projektdaten unverändert erhalten.
+
+- Trennstreifen mit direkter Layoutvorschau, einzelner Kapitelwahl und separaten Optionen für Innen-/Registertitel, Firmenlogo, Projektangaben und Druckhilfen. Einzelstreifen 240 × 105 mm oder A4 quer mit zwei Streifen je Blatt; Auswahl vor Speicherung und PDF-Austausch prüfen, frühere Ausgaben erhalten.
+
+- Querbeschriftete Ordneretiketten mit festen Tabellenrahmen für Logo, Projektname, Projektangaben und Ordnernummer; jede gewählte Projektangabe mit eigener Bezeichnungs-/Wertzeile. Mittige Ausrichtung und leere verbrauchte Etiketten erhalten.
+- Layoutberechnung und Informationszeilen als unabhängigen, in Node und Browser wiederverwendbaren Baustein abtrennen. Vorschau und PDF verwenden dieselben Flächen; Papierpositionierung und Anwendungseinbindung bleiben getrennt.
+
 ## 0.3.3-beta.12 – 30.11.2026
 
 - Firmenlogo und sämtliche Texte auf Ordneretiketten in beiden Druckrichtungen immer mittig ausrichten; Logo auch längs mittig über den Text setzen. Zentrierung im tatsächlichen PDF prüfen.

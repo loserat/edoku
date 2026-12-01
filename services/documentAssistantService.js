@@ -1,3 +1,4 @@
+const {protocolKind,resolveProtocolTarget,assertProtocolPdf}=require('./projectProtocolService');
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -62,6 +63,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
   function publicProposal(row) {
     const metadata = JSON.parse(row.metadata);
     delete metadata.productVerificationPolicy;
+    if(metadata.browserSource){const {pageHtml,...summary}=metadata.browserSource;metadata.browserSource={...summary,pageHtmlSha256:hash(pageHtml)};}
     return { id: row.id, jobId: row.job_id, deviceReferences: [], supersedes: [], ...metadata, filename: row.filename, mimeType: row.mime_type,
       ...(metadata.productVerification?{productVerification:compactVerification(metadata.productVerification)}:{}),bytes: row.bytes, sha256: row.sha256, state: row.state === 'pending' && metadata.withdrawal ? 'withdrawn' : metadata.supersededBy && row.state === "pending" ? "superseded" : row.state, createdAt: row.created_at, decidedAt: row.decided_at, attachmentId: row.attachment_id };
   }
@@ -255,6 +257,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
   }
   async function propose(userId, jobId, metadata, upload) {
     const parent = job(userId, jobId), data = parse(documentInput, metadata);
+    if(data.browserSource&&!verificationService.technical(data.category))throw fault('Browser-Quellenbelege gelten nur für technische Produktunterlagen.',400,'BROWSER_CATEGORY_REQUIRED');
     require('./fireProtectionPolicy').assertDocumentBinding(data, fault);
     if (data.supersedes.length && !data.expectedJobVersion) throw fault("Ablösungen benötigen die zuletzt gelesene Auftragsversion.", 428, "PRECONDITION_REQUIRED");
     const validateSupersedes = () => {
@@ -270,7 +273,10 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     if (!upload?.buffer?.length || upload.buffer.length > MAX_BYTES) throw fault("Eine PDF- oder Bilddatei mit höchstens 15 MiB ist erforderlich.", 413, "FILE_LIMIT");
     const mime = detectAttachmentMime(upload.buffer);
     if (!mimeExtensions[mime]) throw fault("Der Dateiinhalt ist kein unterstütztes PDF oder Bild.", 415, "UNSUPPORTED_FILE");
+    assertProtocolPdf(data.category,mime);
+    if(data.matrixDocumentId)resolveProtocolTarget(await readJson(dataFilesForProject(root,userId,parent.project_id).dokumentenmatrix,[]),data);
     data.deviceReferences = referencesForDocument(data, requirements);
+    await require('./articleCandidateService').assertDocumentChoice(root,userId,parent.project_id,data);
     await assertMaterialIncluded(userId,parent.project_id,data);
     if (data.deviceReferences.length) {
       const files = dataFilesForProject(root, userId, parent.project_id);
@@ -373,7 +379,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     if (row.sha256 !== sha256) throw fault("Datei wurde verändert.", 409, "FILE_CHANGED");
     db.prepare("INSERT INTO document_review_views(proposal_id,user_id,sha256,viewed_at) VALUES(?,?,?,?) ON CONFLICT(proposal_id,user_id) DO UPDATE SET sha256=excluded.sha256,viewed_at=excluded.viewed_at").run(proposalId, userId, sha256, now());
   }
-  async function approve(userId, jobId, proposalId, { reviewed, sha256, revision, metadata }) {
+  async function approve(userId, jobId, proposalId, { reviewed, browserSourceReviewed, sha256, revision, metadata }) {
     const { parent, row } = proposal(userId, jobId, proposalId);
     if (publicProposal(row).state !== "pending") throw fault("Über diesen Vorschlag wurde bereits entschieden oder er wurde ersetzt.", 409, "ALREADY_DECIDED");
     const view = db.prepare("SELECT sha256 FROM document_review_views WHERE proposal_id=? AND user_id=?").get(proposalId, userId);
@@ -384,6 +390,10 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     store.assertProjectRevision(root, userId, parent.project_id, revision);
     const { bytes } = await content(userId, jobId, proposalId);
     const savedMetadata=JSON.parse(row.metadata);
+    if(savedMetadata.browserSource&&browserSourceReviewed!=='on')throw fault('Bitte zusätzlich die beobachtete Browserquelle und den Original-Link für diese Datei prüfen und bestätigen.',409,'BROWSER_SOURCE_REVIEW_REQUIRED');
+    assertProtocolPdf(values.category,row.mime_type);
+    if(protocolKind({category:values.category}))values.matrixDocumentId=resolveProtocolTarget(await readJson(dataFilesForProject(root,userId,parent.project_id).dokumentenmatrix,[]),values);
+    else if(values.matrixDocumentId)throw fault('Bitte die Kategorie des Zielprotokolls wählen.',400,'PROTOCOL_CATEGORY_REQUIRED');
     let reviewProductVerification;
     require('./fireProtectionPolicy').assertDocumentBinding(savedMetadata, fault);
     if((savedMetadata.productVerificationPolicy||savedMetadata.productVerification)&&verificationService.technical(values.category)){
@@ -419,6 +429,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
         linkDeviceDocuments(lists, values.deviceReferences, values.category, row.mime_type, attachmentId);
         await writeJson(files.geraetelisten, lists);
       }
+      if(protocolKind({category:values.category}))resolveProtocolTarget(await readJson(files.dokumentenmatrix,[]),values);
       const defaults = defaultDocumentMetaForCategory(values.category);
       if (preparedContent) {
         const matrix = await readJson(files.dokumentenmatrix, []);
@@ -441,7 +452,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
           ...(preparedContent ? { matrixDocumentId: preparedContent.documentId } : {}),
           relativePath: path.relative(root, target).split(path.sep).join("/"), mimeType: row.mime_type,
           size: row.bytes, kapitel: defaults.kapitel || "", sortierung: defaults.sortierung ?? null, export: true, uploadedAt: now(),
-          assistantProvenance: { jobId, proposalId, sha256: row.sha256, ...JSON.parse(row.metadata), ...(reviewProductVerification?{reviewProductVerification}:{}), approvedBy: userId, approvedAt: now() } });
+          assistantProvenance: { jobId, proposalId, sha256: row.sha256, ...JSON.parse(row.metadata), ...(reviewProductVerification?{reviewProductVerification}:{}), ...(savedMetadata.browserSource?{browserSourceReview:{by:userId,at:now(),receipt:savedMetadata.productVerification?.source?.receipt}}:{}), approvedBy: userId, approvedAt: now() } });
         await writeJson(files.anhaenge, attachments);
       }
       await upsertProjectFromData(root, userId, parent.project_id);
@@ -496,7 +507,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
       if(rows.length===1)policy.assertIncluded(rows[0],project);
     }
   }
-  async function manufacturerDocument(userId,jobId,raw){
+  async function manufacturerDocument(userId,jobId,raw,uploadedBytes){
     const {manufacturerDocumentInput}=require('../src/api/productDocumentSchemas');
     const {mode,metadata}=parse(manufacturerDocumentInput,raw),parent=job(userId,jobId);
     if(parent.status==='closed')throw fault('Auftrag ist abgeschlossen.',409,'JOB_CLOSED');
@@ -504,11 +515,16 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     if(metadata.expectedJobVersion)assertVersion(userId,jobId,metadata.expectedJobVersion);
     metadata.deviceReferences=referencesForDocument(metadata,get(userId,jobId).requirements);
     await assertMaterialIncluded(userId,parent.project_id,metadata);
-    const checked=await verificationService.check(userId,parent.project_id,jobId,metadata);
+    const candidateCheck=require('./articleCandidateService');
+    await candidateCheck.assertDocumentChoice(root,userId,parent.project_id,metadata);
+    const checked=await verificationService.check(userId,parent.project_id,jobId,metadata,uploadedBytes);
+    if(checked.report.state!=='matched'||mode==='check')await candidateCheck.recordAttempt(root,userId,parent.project_id,metadata,checked.report);
     if(mode==='check')return {state:checked.report.state,verification:require('./productDocumentVerificationService').compactVerification(checked.report),proposalCreated:false};
     if(checked.report.state!=='matched')throw verificationService.blocked(checked.report);
     const result=await propose(userId,jobId,metadata,{buffer:checked.bytes,originalName:'Hersteller-'+checked.report.sha256.slice(0,16)+'.pdf'});
-    return {...Object.fromEntries(['id','jobId','title','category','state','bytes','sha256','attachmentId','productVerification'].map(k=>[k,result[k]])),
+    let candidateReceipt=true;
+    try{await candidateCheck.recordAttempt(root,userId,parent.project_id,metadata,checked.report,result.id);}catch{candidateReceipt=false;} // A committed pending proposal remains authoritative.
+    return {...(!candidateReceipt?{candidateStateRefreshRequired:true}:{}),...Object.fromEntries(['id','jobId','title','category','state','bytes','sha256','attachmentId','productVerification'].map(k=>[k,result[k]])),
       deviceReferences:result.deviceReferences.slice(0,3),deviceReferenceCount:result.deviceReferences.length,
       requirementIds:result.requirementIds.slice(0,3),requirementCount:result.requirementIds.length};
   }

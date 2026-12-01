@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "edoku Integrations-API",
-    "version": "3.20.0",
+    "version": "3.23.0",
     "description": "Benutzergebundene Projektdaten, belegte Chatantworten, interne Projekttextentwürfe mit Exportstandard intern, versionierte Kapitelentwürfe mit verpflichtender GUI-Einzelfreigabe und dauerhafte PDF-/ZIP-Aufträge. Projektänderungen benötigen If-Match und SQLite; Chatantworten/Ablösungen die zuletzt gelesene Auftragsversion. Anlage und Kapitelvorbereitung benötigen Idempotency-Key. Ein technischer Export ersetzt keine fachliche Freigabe."
   },
   "servers": [
@@ -20,6 +20,2489 @@
     }
   },
   "paths": {
+    "/projects/{projectId}/article-candidates": {
+      "get": {
+        "operationId": "listArticleCandidates",
+        "summary": "listArticleCandidates",
+        "description": "Erforderliche Rechte: projects:read, devices:read, documents:read, assistant:read.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "default": 3,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+            }
+          },
+          {
+            "name": "historyOffset",
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "historyLimit",
+            "in": "query",
+            "schema": {
+              "default": 3,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            }
+          },
+          {
+            "name": "listId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "position",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "pending",
+                "selected",
+                "none",
+                "unknown",
+                "stale",
+                "superseded"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolgreich",
+            "headers": {
+              "ETag": {
+                "description": "Projektversion bei projektbezogenen Lese-/Änderungsantworten mit SQLite; bei Anlage/Wiederholung nicht zugesichert.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotency-Replayed": {
+                "description": "Bei Anlage mit Wiederholungsschlüssel.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "continuation": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false,
+                  "$defs": {
+                    "__schema0": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fehler 400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Fehler 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Fehler 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Fehler 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Fehler 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Fehler 412",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Fehler 413",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Fehler 415",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Fehler 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Fehler 428",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Fehler 429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fehler 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Fehler 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Fehler 507",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "proposeArticleCandidates",
+        "summary": "proposeArticleCandidates",
+        "description": "Erforderliche Rechte: projects:read, projects:write, devices:read, documents:read, assistant:read, assistant:write.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Starker projektweiter ETag einschließlich Anführungszeichen. Bei 412 neu lesen.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "return=next-action liefert nach erfolgreicher Projektänderung optional eine kompakte continuation; benötigt alle Leserechte. Der Mutationsbeleg bleibt unverändert.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "return=next-action"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "article",
+                      "document"
+                    ]
+                  },
+                  "target": {
+                    "type": "object",
+                    "properties": {
+                      "listId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "position": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "listId",
+                      "position"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "category": {
+                    "default": "Datenblätter",
+                    "type": "string",
+                    "enum": [
+                      "Datenblätter",
+                      "Bedienungsanleitungen"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500
+                  },
+                  "candidates": {
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "manufacturer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "model": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "variant": {
+                          "default": "",
+                          "description": "Vorhandene Abmessungen/Farbe aus dem Gerätebestand; zusätzliche Produktunterschiede in differences beschreiben, keine Einbaudaten raten.",
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "differences": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "manufacturerPageUrl": {
+                          "type": "string",
+                          "maxLength": 1200,
+                          "format": "uri"
+                        },
+                        "sourceUrl": {
+                          "type": "string",
+                          "maxLength": 1200,
+                          "format": "uri"
+                        },
+                        "evidence": {
+                          "type": "object",
+                          "properties": {
+                            "sourceLabel": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "sourceQuote": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "sourceLabel",
+                            "sourceQuote"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "manufacturer",
+                        "model",
+                        "variant",
+                        "title",
+                        "differences",
+                        "manufacturerPageUrl",
+                        "evidence"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "recommendedIndex": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2
+                  },
+                  "recommendationReason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "supersedes": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "target",
+                  "category",
+                  "reason",
+                  "candidates"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolgreich",
+            "headers": {
+              "ETag": {
+                "description": "Projektversion bei projektbezogenen Lese-/Änderungsantworten mit SQLite; bei Anlage/Wiederholung nicht zugesichert.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotency-Replayed": {
+                "description": "Bei Anlage mit Wiederholungsschlüssel.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "continuation": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false,
+                  "$defs": {
+                    "__schema0": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fehler 400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Fehler 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Fehler 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Fehler 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Fehler 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Fehler 412",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Fehler 413",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Fehler 415",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Fehler 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Fehler 428",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Fehler 429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fehler 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Fehler 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Fehler 507",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/article-candidates/{groupId}/decisions": {
+      "post": {
+        "operationId": "decideArticleCandidate",
+        "summary": "decideArticleCandidate",
+        "description": "Erforderliche Rechte: projects:read, projects:write, devices:read, devices:write, documents:read, assistant:read, assistant:write.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Starker projektweiter ETag einschließlich Anführungszeichen. Bei 412 neu lesen.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "return=next-action liefert nach erfolgreicher Projektänderung optional eine kompakte continuation; benötigt alle Leserechte. Der Mutationsbeleg bleibt unverändert.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "return=next-action"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "select",
+                      "none",
+                      "unknown"
+                    ]
+                  },
+                  "candidateId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                  },
+                  "evidence": {
+                    "type": "object",
+                    "properties": {
+                      "sourceLabel": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "sourceQuote": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "sourceLabel",
+                      "sourceQuote"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "version",
+                  "outcome",
+                  "evidence"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolgreich",
+            "headers": {
+              "ETag": {
+                "description": "Projektversion bei projektbezogenen Lese-/Änderungsantworten mit SQLite; bei Anlage/Wiederholung nicht zugesichert.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotency-Replayed": {
+                "description": "Bei Anlage mit Wiederholungsschlüssel.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "continuation": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false,
+                  "$defs": {
+                    "__schema0": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fehler 400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Fehler 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Fehler 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Fehler 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Fehler 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Fehler 412",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Fehler 413",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Fehler 415",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Fehler 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Fehler 428",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Fehler 429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fehler 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Fehler 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "Fehler 507",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "verification": {
+                          "type": "object",
+                          "description": "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED."
+                        }
+                      }
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/projects/{projectId}/assistant/jobs/{jobId}/manufacturer-links": {
       "get": {
         "operationId": "discoverManufacturerLinks",
@@ -3461,6 +5944,147 @@
                                 "minimum": 0,
                                 "maximum": 9007199254740991
                               },
+                              "candidateGroupCount": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "candidateGroups": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "article",
+                                        "document"
+                                      ]
+                                    },
+                                    "category": {
+                                      "type": "string"
+                                    },
+                                    "state": {
+                                      "type": "string"
+                                    },
+                                    "target": {
+                                      "type": "object",
+                                      "properties": {
+                                        "listId": {
+                                          "type": "string"
+                                        },
+                                        "position": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "listId",
+                                        "position"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "version": {
+                                      "type": "string"
+                                    },
+                                    "candidateCount": {
+                                      "type": "number"
+                                    },
+                                    "application": {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "blocked"
+                                        },
+                                        "code": {
+                                          "type": "string"
+                                        },
+                                        "reason": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "state",
+                                        "code",
+                                        "reason"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "decision": {
+                                      "type": "object",
+                                      "properties": {
+                                        "outcome": {
+                                          "type": "string"
+                                        },
+                                        "candidateId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "outcome",
+                                        "candidateId"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "attempt": {
+                                      "type": "object",
+                                      "properties": {
+                                        "policy": {
+                                          "type": "string"
+                                        },
+                                        "state": {
+                                          "type": "string"
+                                        },
+                                        "reason": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "checkedAt": {
+                                          "type": "string"
+                                        },
+                                        "sourceUrl": {
+                                          "type": "string"
+                                        },
+                                        "proposalId": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "policy",
+                                        "state",
+                                        "reason",
+                                        "checkedAt"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "kind",
+                                    "category",
+                                    "state",
+                                    "target",
+                                    "version",
+                                    "candidateCount"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
                               "documents": {
                                 "type": "array",
                                 "items": {
@@ -3699,6 +6323,9 @@
                                   {
                                     "type": "object",
                                     "properties": {
+                                      "candidateSearchCompleted": {
+                                        "type": "boolean"
+                                      },
                                       "review": {
                                         "type": "object",
                                         "properties": {
@@ -4543,6 +7170,10 @@
                       "retry",
                       "reviewed"
                     ]
+                  },
+                  "candidateSearchCompleted": {
+                    "description": "Nur bei needs_identity: höchstens zwei belegte Quellenwege ohne eindeutige Kandidaten abgeschlossen. Verhindert unveränderte Kandidatensuchschleifen; keine Artikelbestätigung.",
+                    "type": "boolean"
                   },
                   "reviewOf": {
                     "description": "Nur bei reviewed: Fingerprint aus recovery. Belegabgleich ohne neue Quelle abschließen; ursprünglicher Blocker bleibt erhalten.",
@@ -15360,6 +17991,8 @@
                                   "category": {
                                     "type": "string",
                                     "enum": [
+                                      "Abnahmeprotokolle",
+                                      "Einweisungsprotokolle",
                                       "Anlagenbeschreibungen",
                                       "Betriebsanweisungen",
                                       "Nachweise",
@@ -32686,6 +35319,8 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Abnahmeprotokolle",
+                            "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
                             "Betriebsanweisungen",
                             "Nachweise",
@@ -33016,6 +35651,8 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
+                                  "Abnahmeprotokolle",
+                                  "Einweisungsprotokolle",
                                   "Anlagenbeschreibungen",
                                   "Betriebsanweisungen",
                                   "Nachweise",
@@ -33214,6 +35851,47 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "browserSource": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "browser_capture_v1"
+                                  },
+                                  "capturedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "pageUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000,
+                                    "format": "uri"
+                                  },
+                                  "pdfUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000,
+                                    "format": "uri"
+                                  },
+                                  "pdfSha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "pageHtmlSha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "capturedAt",
+                                  "pageUrl",
+                                  "pdfUrl",
+                                  "pdfSha256",
+                                  "pageHtmlSha256"
+                                ],
+                                "additionalProperties": false
+                              },
                               "fireProtectionDocument": {
                                 "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",
                                 "type": "object",
@@ -33267,6 +35945,11 @@
                                 "maxLength": 2000,
                                 "format": "uri"
                               },
+                              "matrixDocumentId": {
+                                "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                              },
                               "title": {
                                 "type": "string",
                                 "minLength": 1,
@@ -33275,6 +35958,8 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
+                                  "Abnahmeprotokolle",
+                                  "Einweisungsprotokolle",
                                   "Anlagenbeschreibungen",
                                   "Betriebsanweisungen",
                                   "Nachweise",
@@ -35486,6 +38171,8 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Abnahmeprotokolle",
+                            "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
                             "Betriebsanweisungen",
                             "Nachweise",
@@ -37459,6 +40146,8 @@
                                   "category": {
                                     "type": "string",
                                     "enum": [
+                                      "Abnahmeprotokolle",
+                                      "Einweisungsprotokolle",
                                       "Anlagenbeschreibungen",
                                       "Betriebsanweisungen",
                                       "Nachweise",
@@ -37657,6 +40346,47 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "browserSource": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "browser_capture_v1"
+                                      },
+                                      "capturedAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      "pageUrl": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "format": "uri"
+                                      },
+                                      "pdfUrl": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "format": "uri"
+                                      },
+                                      "pdfSha256": {
+                                        "type": "string",
+                                        "pattern": "^[a-f0-9]{64}$"
+                                      },
+                                      "pageHtmlSha256": {
+                                        "type": "string",
+                                        "pattern": "^[a-f0-9]{64}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "capturedAt",
+                                      "pageUrl",
+                                      "pdfUrl",
+                                      "pdfSha256",
+                                      "pageHtmlSha256"
+                                    ],
+                                    "additionalProperties": false
+                                  },
                                   "fireProtectionDocument": {
                                     "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",
                                     "type": "object",
@@ -37710,6 +40440,11 @@
                                     "maxLength": 2000,
                                     "format": "uri"
                                   },
+                                  "matrixDocumentId": {
+                                    "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                  },
                                   "title": {
                                     "type": "string",
                                     "minLength": 1,
@@ -37718,6 +40453,8 @@
                                   "category": {
                                     "type": "string",
                                     "enum": [
+                                      "Abnahmeprotokolle",
+                                      "Einweisungsprotokolle",
                                       "Anlagenbeschreibungen",
                                       "Betriebsanweisungen",
                                       "Nachweise",
@@ -38991,6 +41728,8 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Abnahmeprotokolle",
+                            "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
                             "Betriebsanweisungen",
                             "Nachweise",
@@ -41407,6 +44146,8 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
+                                  "Abnahmeprotokolle",
+                                  "Einweisungsprotokolle",
                                   "Anlagenbeschreibungen",
                                   "Betriebsanweisungen",
                                   "Nachweise",
@@ -41605,6 +44346,47 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "browserSource": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "browser_capture_v1"
+                                  },
+                                  "capturedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "pageUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000,
+                                    "format": "uri"
+                                  },
+                                  "pdfUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000,
+                                    "format": "uri"
+                                  },
+                                  "pdfSha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "pageHtmlSha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "capturedAt",
+                                  "pageUrl",
+                                  "pdfUrl",
+                                  "pdfSha256",
+                                  "pageHtmlSha256"
+                                ],
+                                "additionalProperties": false
+                              },
                               "fireProtectionDocument": {
                                 "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",
                                 "type": "object",
@@ -41658,6 +44440,11 @@
                                 "maxLength": 2000,
                                 "format": "uri"
                               },
+                              "matrixDocumentId": {
+                                "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                              },
                               "title": {
                                 "type": "string",
                                 "minLength": 1,
@@ -41666,6 +44453,8 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
+                                  "Abnahmeprotokolle",
+                                  "Einweisungsprotokolle",
                                   "Anlagenbeschreibungen",
                                   "Betriebsanweisungen",
                                   "Nachweise",
@@ -43730,6 +46519,47 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "browserSource": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "browser_capture_v1"
+                            },
+                            "capturedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "pageUrl": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "format": "uri"
+                            },
+                            "pdfUrl": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "format": "uri"
+                            },
+                            "pdfSha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "pageHtmlSha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "capturedAt",
+                            "pageUrl",
+                            "pdfUrl",
+                            "pdfSha256",
+                            "pageHtmlSha256"
+                          ],
+                          "additionalProperties": false
+                        },
                         "fireProtectionDocument": {
                           "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",
                           "type": "object",
@@ -43783,6 +46613,11 @@
                           "maxLength": 2000,
                           "format": "uri"
                         },
+                        "matrixDocumentId": {
+                          "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                        },
                         "title": {
                           "type": "string",
                           "minLength": 1,
@@ -43791,6 +46626,8 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Abnahmeprotokolle",
+                            "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
                             "Betriebsanweisungen",
                             "Nachweise",
@@ -44801,6 +47638,49 @@
                   "metadata": {
                     "type": "object",
                     "properties": {
+                      "browserSource": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "browser_capture_v1"
+                          },
+                          "capturedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "pageUrl": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "format": "uri"
+                          },
+                          "pdfUrl": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "format": "uri"
+                          },
+                          "pdfSha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "pageHtml": {
+                            "type": "string",
+                            "minLength": 30,
+                            "maxLength": 12000
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "capturedAt",
+                          "pageUrl",
+                          "pdfUrl",
+                          "pdfSha256",
+                          "pageHtml"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Beobachteter Browserbeleg, kein unabhängig bestätigter Herkunftsnachweis: tatsächlich geladene Produktseite, deren sichtbarer Artikelausschnitt mit veröffentlichtem PDF-Link, Aufnahmezeit und SHA-256 der unveränderten lokalen Original-PDF. Keine Cookies, Skripte oder Loginformulare. Benötigt lokale Originaldatei bzw. Multipart-Upload; Quelle zusätzlich manuell je Datei bestätigen."
+                      },
                       "fireProtectionDocument": {
                         "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",
                         "type": "object",
@@ -44854,6 +47734,11 @@
                         "maxLength": 2000,
                         "format": "uri"
                       },
+                      "matrixDocumentId": {
+                        "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                      },
                       "title": {
                         "type": "string",
                         "minLength": 1,
@@ -44862,6 +47747,8 @@
                       "category": {
                         "type": "string",
                         "enum": [
+                          "Abnahmeprotokolle",
+                          "Einweisungsprotokolle",
                           "Anlagenbeschreibungen",
                           "Betriebsanweisungen",
                           "Nachweise",
@@ -45843,6 +48730,108 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Erfolgreich",
+            "headers": {
+              "ETag": {
+                "description": "Projektversion bei projektbezogenen Lese-/Änderungsantworten mit SQLite; bei Anlage/Wiederholung nicht zugesichert.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotency-Replayed": {
+                "description": "Bei Anlage mit Wiederholungsschlüssel.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "continuation": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false,
+                  "$defs": {
+                    "__schema0": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
           "201": {
             "description": "Erfolgreich",
             "headers": {
@@ -45881,6 +48870,47 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "browserSource": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "browser_capture_v1"
+                            },
+                            "capturedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "pageUrl": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "format": "uri"
+                            },
+                            "pdfUrl": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "format": "uri"
+                            },
+                            "pdfSha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "pageHtmlSha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "capturedAt",
+                            "pageUrl",
+                            "pdfUrl",
+                            "pdfSha256",
+                            "pageHtmlSha256"
+                          ],
+                          "additionalProperties": false
+                        },
                         "fireProtectionDocument": {
                           "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",
                           "type": "object",
@@ -45934,6 +48964,11 @@
                           "maxLength": 2000,
                           "format": "uri"
                         },
+                        "matrixDocumentId": {
+                          "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                        },
                         "title": {
                           "type": "string",
                           "minLength": 1,
@@ -45942,6 +48977,8 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Abnahmeprotokolle",
+                            "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
                             "Betriebsanweisungen",
                             "Nachweise",
@@ -46901,6 +49938,15 @@
                 ],
                 "additionalProperties": false,
                 "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "check",
+                      "propose"
+                    ],
+                    "default": "propose",
+                    "description": "check benötigt Browserbeleg plus Original-PDF und erzeugt keinen Vorschlag."
+                  },
                   "metadata": {
                     "type": "string",
                     "description": "JSON-kodierte Dokumentmetadaten. Projekttexte ausschließlich über prepare-document vorbereiten.",
@@ -46908,6 +49954,49 @@
                       "$schema": "https://json-schema.org/draft/2020-12/schema",
                       "type": "object",
                       "properties": {
+                        "browserSource": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "browser_capture_v1"
+                            },
+                            "capturedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "pageUrl": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "format": "uri"
+                            },
+                            "pdfUrl": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "format": "uri"
+                            },
+                            "pdfSha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "pageHtml": {
+                              "type": "string",
+                              "minLength": 30,
+                              "maxLength": 12000
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "capturedAt",
+                            "pageUrl",
+                            "pdfUrl",
+                            "pdfSha256",
+                            "pageHtml"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Beobachteter Browserbeleg, kein unabhängig bestätigter Herkunftsnachweis: tatsächlich geladene Produktseite, deren sichtbarer Artikelausschnitt mit veröffentlichtem PDF-Link, Aufnahmezeit und SHA-256 der unveränderten lokalen Original-PDF. Keine Cookies, Skripte oder Loginformulare. Benötigt lokale Originaldatei bzw. Multipart-Upload; Quelle zusätzlich manuell je Datei bestätigen."
+                        },
                         "fireProtectionDocument": {
                           "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",
                           "type": "object",
@@ -46961,6 +50050,11 @@
                           "maxLength": 2000,
                           "format": "uri"
                         },
+                        "matrixDocumentId": {
+                          "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                        },
                         "title": {
                           "type": "string",
                           "minLength": 1,
@@ -46969,6 +50063,8 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Abnahmeprotokolle",
+                            "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
                             "Betriebsanweisungen",
                             "Nachweise",
@@ -47699,6 +50795,8 @@
                                                 "category": {
                                                   "type": "string",
                                                   "enum": [
+                                                    "Abnahmeprotokolle",
+                                                    "Einweisungsprotokolle",
                                                     "Anlagenbeschreibungen",
                                                     "Betriebsanweisungen",
                                                     "Nachweise",
@@ -49561,6 +52659,8 @@
                                           "category": {
                                             "type": "string",
                                             "enum": [
+                                              "Abnahmeprotokolle",
+                                              "Einweisungsprotokolle",
                                               "Anlagenbeschreibungen",
                                               "Betriebsanweisungen",
                                               "Nachweise",
@@ -51367,6 +54467,8 @@
                                           "category": {
                                             "type": "string",
                                             "enum": [
+                                              "Abnahmeprotokolle",
+                                              "Einweisungsprotokolle",
                                               "Anlagenbeschreibungen",
                                               "Betriebsanweisungen",
                                               "Nachweise",
@@ -53198,6 +56300,8 @@
                                           "category": {
                                             "type": "string",
                                             "enum": [
+                                              "Abnahmeprotokolle",
+                                              "Einweisungsprotokolle",
                                               "Anlagenbeschreibungen",
                                               "Betriebsanweisungen",
                                               "Nachweise",
@@ -55029,6 +58133,8 @@
                                           "category": {
                                             "type": "string",
                                             "enum": [
+                                              "Abnahmeprotokolle",
+                                              "Einweisungsprotokolle",
                                               "Anlagenbeschreibungen",
                                               "Betriebsanweisungen",
                                               "Nachweise",

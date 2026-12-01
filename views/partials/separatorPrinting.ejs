@@ -1,0 +1,40 @@
+<form class="binder-printing separator-printing" action="/export/trennstreifen" method="post" data-separator-printing data-entries="<%= JSON.stringify(separatorEntries) %>" data-project="<%= JSON.stringify({name:preview.projekt.projektname||'',number:preview.projekt.projektnummer||''}) %>" data-logo-url="<%= /\.(png|jpe?g)$/i.test(systemSettings.ersteller?.logoPfad||'') ? '/einstellungen/ersteller-logo' : '' %>">
+  <%- include('formSecurity') %>
+  <input type="hidden" name="selectionPresent" value="1">
+  <section class="binder-preview" aria-label="Trennstreifen-Vorschau">
+    <div class="binder-preview-heading"><h3>Druckvorschau</h3><span data-separator-format>240 × 105 mm</span></div>
+    <div class="binder-paper-stage"><svg class="binder-paper" role="img" aria-label="Layoutvorschau der gewählten Trennstreifen" data-separator-paper><rect width="100%" height="100%" fill="white"/><g data-separator-content></g></svg></div>
+    <div class="binder-sheet-navigation" data-separator-navigation hidden><button type="button" class="secondary" data-separator-previous aria-label="Vorherige Druckseite">←</button><span data-separator-page aria-live="polite"></span><button type="button" class="secondary" data-separator-next aria-label="Nächste Druckseite">→</button></div>
+    <p class="binder-setting-note" data-separator-current aria-live="polite"></p>
+    <p class="binder-preview-note">Layoutschema · die genaue Druckansicht zeigt das erzeugte PDF.</p>
+    <noscript><p class="binder-setting-note">Die Vorschau benötigt JavaScript. Auswahl und Einstellungen lassen sich weiterhin übermitteln.</p></noscript>
+  </section>
+  <section class="binder-settings" aria-label="Trennstreifen einstellen">
+    <div class="binder-options">
+      <fieldset class="binder-settings-group"><legend>Papier</legend>
+        <label class="binder-setting-row"><span>Ausgabeformat</span><select name="format"><option value="native"<%= separatorSettings.format !== 'a4' ? ' selected' : '' %>>240 × 105 mm · Einzelstreifen</option><option value="a4"<%= separatorSettings.format === 'a4' ? ' selected' : '' %>>A4 quer · 2 Streifen je Blatt</option></select></label>
+        <p class="binder-setting-note">Links bleibt Platz für die Lochung, rechts steht die Registerbeschriftung.</p>
+      </fieldset>
+      <fieldset class="binder-settings-group"><legend>Beschriftung</legend>
+        <% [['showInnenText','Kapitelüberschrift innen',separatorSettings.showInnenText===true],['showRegisterTitel','Titel am Registerrand',separatorSettings.showRegisterTitel===true],['showProjektinfo','Projektname und -nummer',separatorSettings.showProjektinfo===true],['showLogo','Firmenlogo',separatorSettings.showLogo===true],['showGuides','Rahmen und Falzlinie',separatorSettings.showGuides!==false],['showCutMarks','Schnittlinien auf A4',separatorSettings.showCutMarks!==false]].forEach(([name,label,checked])=>{ %>
+        <label class="separator-check"<%= name==='showCutMarks'?' data-separator-cut-option':'' %>><input type="checkbox" name="<%= name %>" value="1"<%= checked?' checked':'' %>><span><%= label %></span></label>
+        <% }) %>
+        <p class="binder-setting-note" data-separator-logo-warning hidden>Für das Firmenlogo bitte eine lesbare PNG-/JPG-Datei unter <a href="/einstellungen#ersteller">Einstellungen → Ersteller</a> hinterlegen.</p>
+      </fieldset>
+      <fieldset class="binder-settings-group"><legend>Kapitel auswählen</legend>
+        <div class="separator-selection-tools"><button type="button" class="secondary" data-separator-all>Alle</button><button type="button" class="secondary" data-separator-none>Keine</button><span data-separator-selection></span></div>
+        <div class="separator-entry-list">
+          <% separatorEntries.forEach(entry=>{ %><label class="separator-check"><input type="checkbox" name="entryIds" value="<%= entry.id %>" checked><span><%= entry.chapter %> · <%= entry.title %></span></label><% }) %>
+          <% if(!separatorEntries.length){ %><p class="binder-setting-note">Keine Unterkapitel im aktuellen Dokumentationsplan vorhanden.</p><% } %>
+        </div>
+      </fieldset>
+    </div>
+    <div class="binder-output">
+      <p class="binder-output-summary" data-separator-summary aria-live="polite"><%= separatorEntries.length %> Trennstreifen</p>
+      <p class="binder-validation" data-separator-validation role="status"<%= separatorEntries.length?' hidden':'' %>>Bitte mindestens ein Kapitel auswählen.</p>
+      <button type="submit"<%= separatorEntries.length?'':' disabled' %>>PDF erzeugen</button>
+      <div class="binder-secondary-actions"><button type="reset" class="secondary">Änderungen verwerfen</button><% if(separatorPdf){ %><button type="button" class="secondary" data-pdf-modal-open data-pdf-title="Trennstreifen · erzeugte Datei" data-pdf-src="/export/pdf-preview?file=<%= encodeURIComponent(separatorPdf.id) %>#toolbar=1">Erzeugtes PDF öffnen</button><% } %></div>
+      <p class="binder-setting-note">Mit 100 % / tatsächlicher Größe drucken. Einstellungen erst mit „PDF erzeugen“ speichern.</p>
+    </div>
+  </section>
+</form>

@@ -139,6 +139,6 @@ test('API/MCP entfernt alte Doppelbezüge mit Originalprüfung und unveränderte
   assert.deepEqual(f.db.prepare('SELECT * FROM document_proposals WHERE id=?').get(doc.id),originalDecision);assert.deepEqual(await readJson(files.geraetelisten),beforeDevices);assert.deepEqual(await fs.readFile(file),originalBytes);
   const history=(await readJson(files.projekt)).assistantReferenceRepairs;assert.deepEqual(history[0].before,beforeRefs);assert.deepEqual(history[0].after,after.deviceReferences);assert.equal(history[0].actions.length,2);
   assert.equal((await call({mode:'preview'})).data.state,'unchanged');
-  const tools=(await client.rpc('tools/list',{})).result.tools;assert.equal(tools.length,58);assert.ok(!tools.some(t=>/approve/i.test(t.name)));
+  const tools=(await client.rpc('tools/list',{})).result.tools;assert.equal(tools.length,61);assert.ok(!tools.some(t=>/approve/i.test(t.name)));
  }finally{await client.close();await f.cleanup()}
 });

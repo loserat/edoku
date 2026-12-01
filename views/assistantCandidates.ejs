@@ -1,0 +1,34 @@
+<!doctype html><html lang="de"><head><%- include('partials/head',{pageTitle:'Auswahl prüfen'}) %>
+<link rel="stylesheet" href="/css/components/assistant-candidates.css"></head><body class="candidate-page">
+<% if(!panel){ %><%- include('partials/header',{active}) %><% } %>
+<main class="page candidate-workspace" data-candidate-project="<%= projectId %>">
+  <div class="candidate-heading"><div><h1><%= group.kind==='article'?'Verbauten Artikel bestätigen':'Unterlage auswählen' %></h1><p><%= group.reason %></p></div></div>
+  <p class="candidate-notice">Diese Auswahl gibt keine Datei frei. Hersteller-PDF und Artikelpassung werden anschließend regulär geprüft; jede Datei benötigt deine manuelle Einzelprüfung.</p>
+  <p class="candidate-error" role="alert" data-candidate-error hidden></p>
+  <p class="candidate-saved" role="status" data-candidate-saved<%= group.state==='pending'?' hidden':'' %>><%= group.state==='selected'?'Auswahl gespeichert. Datei noch nicht freigegeben.':group.state==='none'?'Gespeichert: Keiner passt. Neue belegte Alternativen bleiben offen.':group.state==='unknown'?'Gespeichert: Zuordnung unbekannt. Es wird nichts geraten.':group.state==='stale'?'Geräteangaben haben sich geändert. Neue Auswahl erforderlich.':group.state==='superseded'?'Diese Auswahl wurde durch eine neue ersetzt.':'' %></p>
+  <% if(group.application?.state==='blocked'){ %><p class="candidate-error"><%= group.application.reason %></p><% } %>
+  <div class="candidate-grid">
+  <% group.candidates.forEach((candidate,index)=>{ %>
+    <article class="candidate-card<%= group.decision?.candidateId===candidate.id?' selected':'' %>">
+      <div class="candidate-card-head"><span>Option <%= index+1 %></span><% if(group.recommendedCandidateId===candidate.id){ %><span class="candidate-recommendation">Empfehlung</span><% } %></div>
+      <h2><%= candidate.manufacturer %> · <%= candidate.model %></h2><p><%= candidate.title %></p>
+      <% if(candidate.variant){ %><p><%= candidate.variant %></p><% } %>
+      <p class="candidate-differences"><%= candidate.differences %></p>
+      <% if(group.recommendedCandidateId===candidate.id&&group.recommendationReason){ %><p class="field-hint"><%= group.recommendationReason %></p><% } %>
+      <div class="candidate-sources"><a href="<%= candidate.manufacturerPageUrl %>" target="_blank" rel="noopener noreferrer">Hersteller ↗</a><% if(candidate.sourceUrl){ %><a href="<%= candidate.sourceUrl %>" target="_blank" rel="noopener noreferrer">Unterlage ↗</a><% } %></div>
+      <p class="candidate-evidence"><%= candidate.evidence.sourceQuote %></p>
+      <% if(!['stale','superseded'].includes(group.state)&&user.role!=='viewer'){ %>
+      <form method="post" action="/assistent/kandidaten/<%= group.id %>/entscheidung" data-candidate-form><%- include('partials/formSecurity') %>
+        <input type="hidden" name="projectId" value="<%= projectId %>"><input type="hidden" name="version" value="<%= group.version %>"><input type="hidden" name="outcome" value="select"><input type="hidden" name="candidateId" value="<%= candidate.id %>">
+        <button type="submit"><%= group.kind==='article'?'Dieser Artikel wurde verbaut':'Diese Unterlage auswählen' %></button>
+      </form><% } %>
+    </article>
+  <% }); %>
+  </div>
+  <% if(!['stale','superseded'].includes(group.state)&&user.role!=='viewer'){ %><div class="candidate-other">
+    <% [['none','Keiner passt'],['unknown','Weiß ich nicht']].forEach(([outcome,label])=>{ %>
+    <form method="post" action="/assistent/kandidaten/<%= group.id %>/entscheidung" data-candidate-form><%- include('partials/formSecurity') %><input type="hidden" name="projectId" value="<%= projectId %>"><input type="hidden" name="version" value="<%= group.version %>"><input type="hidden" name="outcome" value="<%= outcome %>"><button type="submit" class="secondary"><%= label %></button></form><% }); %>
+  </div><% } %>
+  <% if(group.attempt?.state==='blocked'){ %><p class="candidate-error">Technische Prüfung weiterhin offen: <%= group.attempt.reason %>. Die Auswahl ersetzt diese Prüfung nicht.</p><% } %>
+  <% if(!panel){ %><a href="/assistent?ansicht=datenblaetter">Zurück zum Doku-Assistenten</a><% } %>
+</main><script src="/js/app.js"></script><script src="/js/assistant-candidates.js"></script></body></html>

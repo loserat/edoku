@@ -1,0 +1,6 @@
+<nav class="assistant-top-tabs" data-assistant-navigation aria-label="Dokumentationsauftrag">
+  <% [['uebersicht','Aufgaben',null],['dateien','Dateien prüfen',workspace.counts.files],['datenblaetter','Datenblätter',workspace.counts.approved + ' / ' + workspace.counts.articles],['export','Ausgabe',null],['verlauf','Verlauf',null]].forEach(([value,label,count]) => { %>
+    <a href="<%= base %>?ansicht=<%= value %><%= scope %>" <%- section === value || (value === 'uebersicht' && section === 'angaben') ? 'aria-current="page"' : '' %>><%= label %><% if (count !== null) { %><span><%= count %></span><% } %></a>
+  <% }) %>
+  <button type="button" data-work-detail="assistant-settings">Einstellungen</button>
+</nav>

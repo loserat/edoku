@@ -269,6 +269,7 @@ const DEFAULT_SYSTEM_SETTINGS = {
   // * INFO: Exportbezogene Anzeigeoptionen, die nicht projektfachlich sind.
   export: {
     trennstreifen: {
+      format:"native",showProjektinfo:false,showLogo:false,showGuides:true,showCutMarks:true,
       showInnenText: false,
       showRegisterTitel: false
     },

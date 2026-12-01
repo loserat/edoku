@@ -114,8 +114,13 @@ function createDatasheetCoverageService(root) {
         const uncoveredReferences = remaining.filter(ref => !pendingRefs.has(referenceKey(ref)));
         const record = records.findLast(value => value.articleId === group.id);
         const reopened = record && require('./productDocumentVerificationService').retryAfterPolicyChange(record,group);
-        const search = record ? { outcome: reopened ? 'retry' : record.outcome, ...(reopened&&require('./productDocumentVerificationService').retrySourceAfterPolicyChange(record,group)?{retryKind:'manufacturer_links'}:{}), reason: record.reason, sources: record.sources, recordedAt: record.recordedAt,...(record.review ? {review:{reason:record.review.reason,sources:record.review.sources.slice(0,2),recordedAt:record.review.recordedAt}} : {}),...(record.blockerCode?{blockerCode:record.blockerCode}:{}) } : null;
-        const status = !normalize(group.manufacturer) || !normalize(group.model) ? 'needs_identity'
+        const search = record ? { ...(record.candidateSearchCompleted?{candidateSearchCompleted:true}:{}), outcome: reopened ? 'retry' : record.outcome, ...(reopened&&require('./productDocumentVerificationService').retrySourceAfterPolicyChange(record,group)?{retryKind:'manufacturer_links'}:{}), reason: record.reason, sources: record.sources, recordedAt: record.recordedAt,...(record.review ? {review:{reason:record.review.reason,sources:record.review.sources.slice(0,2),recordedAt:record.review.recordedAt}} : {}),...(record.blockerCode?{blockerCode:record.blockerCode}:{}) } : null;
+        const candidateService=require('./articleCandidateService');
+        const candidateGroups=candidateService.relevant(data.projekt.assistantCandidateGroups,group.references).map(g=>{
+          const index=group.references.findIndex(r=>r.listId===g.target.listId&&r.position===g.target.position);
+          return {...candidateService.summary(g),state:candidateService.stateAt(g,group.rows[index])};
+        }).filter(g=>g.state!=='stale');
+        let status = !normalize(group.manufacturer) || !normalize(group.model) ? 'needs_identity'
           : !remaining.length ? 'approved'
           : !uncoveredReferences.length ? 'pending'
           : stalePending || remaining.some(ref => group.rows[group.references.indexOf(ref)].datenblattId) ? (search?.outcome === 'blocked' ? 'blocked' : 'assignment_conflict')
@@ -124,6 +129,7 @@ function createDatasheetCoverageService(root) {
           : search?.outcome === 'blocked' ? 'blocked'
           : search?.outcome === 'not_found' ? 'not_found'
           : rejected.size ? 'rejected' : 'research';
+        if(status==='needs_identity'&&candidateGroups.some(g=>g.kind==='article'&&g.state==='selected'&&g.application?.state!=='blocked'))status='research';
         const blocker=require('./workflowBlockerService').classify(search);
         const recovery = require('./articleRecoveryService').project({id:group.id,status}, record, blocker, records);
         if (recovery?.state === 'exhausted' && !search.review) {
@@ -132,7 +138,7 @@ function createDatasheetCoverageService(root) {
         }
         items.push({ ...(recovery ? {recovery} : {}), ...(blocker&&['blocked','not_found'].includes(status)?{blocker}:{}), id: group.id, manufacturer: group.manufacturer, model: group.model, variant: group.variant, description: group.description, status,
           references: group.references, uncoveredReferences, linkedPositions: linked.length, proposedPositions: remaining.length - uncoveredReferences.length,
-          documents: [...documents.values()], reusable: reusable.map(doc => publicDoc(doc)), rejected: [...rejected.values()], ...(withdrawn.size ? { withdrawn: [...withdrawn.values()] } : {}), search });
+          documents: [...documents.values()], reusable: reusable.map(doc => publicDoc(doc)), rejected: [...rejected.values()], ...(withdrawn.size ? { withdrawn: [...withdrawn.values()] } : {}), ...(candidateGroups.length?{candidateGroups}:{}), search });
       }
       items.sort((a, b) => a.manufacturer.localeCompare(b.manufacturer, 'de') || a.model.localeCompare(b.model, 'de', { numeric: true }) || a.id.localeCompare(b.id));
       const count = state => items.filter(item => item.status === state).length;

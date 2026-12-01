@@ -1,3 +1,7 @@
+const {protocolKind,protocolTargets}=require('./projectProtocolService');
+const {writeProjectProtocol}=require('./projectProtocolPdfService');
+const SeparatorLayout=require('../public/js/separator-layout');
+const {createLayout:binderLabelLayout,tableRows:binderTableRows}=require('../public/js/binder-label-layout');
 const fs = require("fs");
 const fsp = require("fs/promises");
 const path = require("path");
@@ -22,12 +26,10 @@ const SIGNATURE_HEIGHT = 54;
 const SIGNATURE_BOTTOM_OFFSET = 104;
 const CM_TO_PT = 28.3464567;
 const MM_TO_PT = CM_TO_PT / 10;
-const TRENNSTREIFEN_WIDTH = 24 * CM_TO_PT;
-const TRENNSTREIFEN_HEIGHT = 10.5 * CM_TO_PT;
 const AVERY_ORDNER_RUECKEN_X = 9 * MM_TO_PT;
 const AVERY_ORDNER_RUECKEN_WIDTH = 192 * MM_TO_PT;
 
-// * INFO: Avery-Zweckform liefert A4-Bögen mit horizontal liegenden Ordnerrücken.
+// Kurze Etiketten liegen zeilenweise; lange Etiketten stehen spaltenweise auf A4.
 // ? WARUM: Die Positionen entsprechen den Kalibrierungsbögen 61x192-R und 38x192-R.
 function buildAveryOrdnerRueckenRows(topMarginMm, labelHeightMm, rowsPerPage) {
   return Array.from({ length: rowsPerPage }, (_, index) => ({
@@ -38,47 +40,47 @@ function buildAveryOrdnerRueckenRows(topMarginMm, labelHeightMm, rowsPerPage) {
   }));
 }
 
+// Hersteller-Kalibrierungsbögen: 38x297-R ab 10 mm, 61x297-R ab 13,5 mm.
+function buildAveryOrdnerRueckenColumns(leftMarginMm, labelWidthMm, columnsPerPage) {
+  return Array.from({length:columnsPerPage},(_,index)=>({
+    x:(leftMarginMm+index*labelWidthMm)*MM_TO_PT,y:0,
+    width:labelWidthMm*MM_TO_PT,height:297*MM_TO_PT
+  }));
+}
 const ORDNER_RUECKEN_FORMATS = {
   "38x192-r": {
-    label: "Avery Zweckform 38x192-R",
+    label: "Avery Zweckform 38x192-R", productCode: "L4760", optionLabel: "L4760 · 38 × 192 mm · schmal, kurz",
     rowsPerPage: 7,
     positions: buildAveryOrdnerRueckenRows(15.5, 38, 7)
   },
   "61x192-r": {
-    label: "Avery Zweckform 61x192-R",
+    label: "Avery Zweckform 61x192-R", productCode: "L4761", optionLabel: "L4761 · 61 × 192 mm · breit, kurz",
     rowsPerPage: 4,
     positions: buildAveryOrdnerRueckenRows(26.5, 61, 4)
+  },
+  "38x297-r": {
+    label: "Avery Zweckform 38x297-R", productCode: "L4758", optionLabel: "L4758 · 38 × 297 mm · schmal, lang",
+    cutout:{x:19*MM_TO_PT,y:219*MM_TO_PT,radius:14.5*MM_TO_PT,safeMargin:3*MM_TO_PT},
+    rowsPerPage: 5, positions: buildAveryOrdnerRueckenColumns(10,38,5)
+  },
+  "61x297-r": {
+    label: "Avery Zweckform 61x297-R", productCode: "L4759", optionLabel: "L4759 · 61 × 297 mm · breit, lang",
+    cutout:{x:30.5*MM_TO_PT,y:219*MM_TO_PT,radius:14.5*MM_TO_PT,safeMargin:3*MM_TO_PT},
+    rowsPerPage: 3, positions: buildAveryOrdnerRueckenColumns(13.5,61,3)
   },
   // ? WARUM: Alte gespeicherte Werte bleiben gültig und werden intern auf die neuen Avery-Profile gemappt.
   schmal: { alias: "38x192-r" },
   breit: { alias: "61x192-r" }
 };
 
-// Gemeinsame Inhaltsflächen für Vorschau und tatsächlichen Druck.
-function binderLabelLayout(width, height, crosswise, withLogo) {
-  const w=crosswise?height:width,h=crosswise?width:height,pad=12,large=w>150;
-  if(crosswise)return {width:w,height:h,angle:90,logo:withLogo?{x:-w/2+pad,y:-h/2+18,width:w-2*pad,height:50}:null,
-    heading:{x:-w/2+pad,y:-h/2+(withLogo?90:35),width:w-2*pad,height:12,size:6.5},
-    title:{x:-w/2+pad,y:-h/2+(withLogo?118:65),width:w-2*pad,height:110,size:large?16:12},
-    details:{x:-w/2+pad,y:-h/2+250,width:w-2*pad,height:120,size:large?9:8},
-    number:{x:-w/2+pad,y:h/2-85,width:w-2*pad,height:35,size:large?13:10},
-    format:{x:-w/2+pad,y:h/2-25,width:w-2*pad,height:12,size:5.5}};
-  const x=-w/2+pad,available=w-2*pad,tall=h>150;
-  return {width:w,height:h,angle:180,logo:withLogo?{x:-40,y:-h/2+(tall?12:6),width:80,height:tall?32:18}:null,
-    heading:{x,y:-h/2+(withLogo?(tall?51:28):12),width:available,height:tall?10:8,size:tall?6.5:5.5},
-    title:{x,y:-h/2+(withLogo?(tall?74:44):30),width:available,height:withLogo?(tall?44:16):(tall?45:24),size:withLogo?(tall?16:11):(tall?18:14)},
-    details:{x,y:-h/2+(withLogo?(tall?125:66):(tall?86:60)),width:available,height:withLogo?(tall?14:10):(tall?35:18),size:tall?9:6.5},
-    number:{x,y:h/2-25,width:available,height:tall?14:11,size:tall?8:7},
-    format:{x,y:h/2-11,width:available,height:8,size:5.5}};
-}
-
 // Die GUI nutzt dieselben Bogenpositionen wie der PDF-Export, ohne sie verändern zu können.
 function getOrdnerRueckenLayouts() {
   return Object.entries(ORDNER_RUECKEN_FORMATS).filter(([, format]) => format.positions).map(([key, format]) => ({
-    key, label: format.label, rowsPerPage: format.rowsPerPage,
+    key, label: format.label, productCode:format.productCode, optionLabel:format.optionLabel, rowsPerPage: format.rowsPerPage,
     pageWidth: 210 * MM_TO_PT, pageHeight: 297 * MM_TO_PT,
+    ...(format.cutout?{cutout:{...format.cutout}}:{}),
     positions: format.positions.map(position => ({ ...position })),
-    labelLayouts: Object.fromEntries(['laengs','quer'].map(direction=>[direction,Object.fromEntries([true,false].map(logo=>[logo?'mitLogo':'ohneLogo',binderLabelLayout(format.positions[0].width,format.positions[0].height,direction==='quer',logo)]))]))
+    labelLayouts: Object.fromEntries(['laengs','quer'].map(direction=>[direction,Object.fromEntries([true,false].map(logo=>[logo?'mitLogo':'ohneLogo',binderLabelLayout(format.positions[0].width,format.positions[0].height,direction==='quer',logo,format.cutout)]))]))
   }));
 }
 
@@ -331,53 +333,25 @@ function writeCoverPage(doc, projekt, rootDir, systemSettings, entry) {
   writeFooter(doc, projekt);
 }
 
-function writeSeparatorPage(doc, projekt, entry, options = {}) {
-  const width = doc.page.width;
-  const height = doc.page.height;
-  const margin = 18;
-  const registerWidth = 86;
-  const chapter = entry.displayKapitel || entry.kapitel || "";
-  const title = entry.titel || "Unterkategorie";
-  const showInnenText = options.showInnenText === true;
-  const showRegisterTitel = options.showRegisterTitel === true;
-  const registerLabel = showRegisterTitel ? `${chapter}  ${title}` : chapter;
-  // * INFO: Der linke Bereich bleibt wegen Lochung frei; Text beginnt bewusst weiter rechts.
-  const punchSafeLeft = margin + 54;
-
-  doc.save();
-  doc.fillColor("#ffffff").rect(0, 0, width, height).fill();
-  doc.strokeColor("#cbd5e1").lineWidth(0.8).rect(margin, margin, width - margin * 2, height - margin * 2).stroke();
-  // * INFO: Nur eine gestrichelte Falz-/Registerlinie, kein farbiger Kasten. Das spart Toner/Tinte.
-  doc.strokeColor("#cbd5e1").dash(4, { space: 4 }).moveTo(width - margin - registerWidth, margin).lineTo(width - margin - registerWidth, height - margin).stroke().undash();
-
-  if (showInnenText) {
-    doc.fillColor("#111827").font("Helvetica-Bold").fontSize(22).text(chapter, punchSafeLeft, margin + 34, {
-      width: width - registerWidth - punchSafeLeft - margin,
-      lineBreak: false
-    });
-    doc.font("Helvetica-Bold").fontSize(15).text(title, punchSafeLeft, margin + 72, {
-      width: width - registerWidth - punchSafeLeft - margin,
-      height: 70,
-      ellipsis: true
-    });
-  } else {
-    doc.fillColor("#111827").font("Helvetica-Bold").fontSize(30).text(chapter, punchSafeLeft, margin + 42, {
-      width: width - registerWidth - punchSafeLeft - margin,
-      lineBreak: false
-    });
+function writeSeparatorPage(doc, projekt, entry, options = {}, rootDir, systemSettings = {}) {
+  const layout=SeparatorLayout.createLayout(options),chapter=entry.chapter||'',title=entry.title||'Unterkategorie';
+  const text=(region,value,bold=true)=>{
+    doc.font(bold?'Helvetica-Bold':'Helvetica').fontSize(region.size).fillColor('#111827');
+    const textHeight=Math.min(region.height,doc.heightOfString(value,{width:region.width,align:'center',lineGap:1}));
+    doc.text(value,region.x,region.y+(region.height-textHeight)/2,{width:region.width,height:region.height,align:'center',ellipsis:true,lineGap:1});
+  };
+  doc.save();doc.rect(0,0,layout.width,layout.height).clip();
+  if(options.showGuides!==false){
+    const r=layout.outline;doc.strokeColor('#cbd5e1').lineWidth(0.8).rect(r.x,r.y,r.width,r.height).stroke();
+    doc.dash(4,{space:4}).moveTo(layout.foldX,layout.margin).lineTo(layout.foldX,layout.height-layout.margin).stroke().undash();
   }
-
-  doc.save();
-  doc.translate(width - margin - registerWidth / 2, height / 2);
-  doc.rotate(-90);
-  // * INFO: Standard ist nur die Kapitelnummer am Registerrand; Titel wird nur optional ergänzt.
-  doc.fillColor("#111827").font("Helvetica-Bold").fontSize(showRegisterTitel ? 10 : 17).text(registerLabel, -((height - margin * 3) / 2), showRegisterTitel ? -7 : -11, {
-    width: height - margin * 3,
-    align: "center",
-    ellipsis: true
-  });
-  doc.restore();
-  doc.restore();
+  text(layout.chapter,chapter);
+  if(options.showInnenText)text(layout.title,title);
+  if(options.showLogo)writeProjectLogo(doc,projekt,rootDir,systemSettings,{...layout.logo,centerInBox:true});
+  if(options.showProjektinfo)text(layout.project,[projekt.projektname,projekt.projektnummer].filter(Boolean).join(' | '),false);
+  doc.save();doc.translate(layout.registerOrigin.x,layout.registerOrigin.y).rotate(layout.registerOrigin.angle);
+  text(layout.register,options.showRegisterTitel?[chapter,title].filter(Boolean).join('  '):chapter);
+  doc.restore();doc.restore();
 }
 
 function writeConfirmationMeta(doc, rows = []) {
@@ -806,10 +780,11 @@ async function generateInhaltsverzeichnis(rootDir, projekt, matrix, systemSettin
 }
 
 // * INFO: Generiert Deckblätter für Hauptkapitel. Diese PDFs laufen im normalen Export mit.
-async function generateDeckblaetter(rootDir, projekt, matrix, systemSettings = {}, geraetelisten = [], anhaenge = [], leistungsbereiche = {}) {
+async function generateDeckblaetter(rootDir, projekt, matrix, systemSettings = {}, geraetelisten = [], anhaenge = [], leistungsbereiche = {}, formTemplates = {}) {
   const paths = await createProjectFolder(rootDir, projekt);
+  const protocolOptions=mergeFormTemplates(formTemplates),targets=protocolTargets(matrix);
   const docs = buildInhaltsverzeichnisEntries(matrix, geraetelisten, anhaenge, leistungsbereiche, projekt)
-    .filter((entry) => Number(entry.ebene || 1) === 1)
+    .filter((entry) => Number(entry.ebene || 1) === 1 && !entry.attachmentId && entry.requiresFile!==false)
     .filter((entry) => String(entry.displayKapitel || entry.kapitel || "") !== "0");
   const generated = [];
 
@@ -817,7 +792,9 @@ async function generateDeckblaetter(rootDir, projekt, matrix, systemSettings = {
     const displayKapitel = entry.displayKapitel || entry.kapitel;
     const filePath = path.join(paths.generatedPath, `${String(displayKapitel).replaceAll(".", "_")}_${fileSafeName(entry.titel || "Deckblatt")}.pdf`);
     await writePdf(filePath, entry.titel || "Deckblatt", (doc) => {
-      writeCoverPage(doc, projekt, rootDir, systemSettings, entry);
+      const target=targets.find(t=>t.id===entry.id);
+      if(target&&formEnabledForLeistungsbereiche(protocolOptions[target.kind],leistungsbereiche.aktiv||[]))writeProjectProtocol(doc,{kind:target.kind,project:projekt,settings:systemSettings,entry,template:protocolOptions[target.kind],areas:leistungsbereiche.aktiv||[],drawLogo:options=>writeProjectLogo(doc,projekt,rootDir,systemSettings,options)});
+      else writeCoverPage(doc, projekt, rootDir, systemSettings, entry);
     }, { systemSettings, documentId: entry.id, chapter: displayKapitel });
     generated.push(filePath);
   }
@@ -825,28 +802,34 @@ async function generateDeckblaetter(rootDir, projekt, matrix, systemSettings = {
   return generated;
 }
 
-// * INFO: Generiert separat druckbare Register-/Trennstreifen für Unterkategorien.
+function getTrennstreifenEntries(projekt,matrix,geraetelisten=[],anhaenge=[],leistungsbereiche={}) {
+  return buildInhaltsverzeichnisEntries(matrix,geraetelisten,anhaenge,leistungsbereiche,projekt)
+    .filter(entry=>Number(entry.ebene||1)===2)
+    .map(entry=>({id:entry.id,chapter:String(entry.displayKapitel||entry.kapitel||''),title:String(entry.titel||'Unterkategorie')}));
+}
+
+// Auswahl und Format vor dem Sichern/Ersetzen einer alten Ausgabe prüfen.
 async function generateTrennstreifen(rootDir, projekt, matrix, systemSettings = {}, geraetelisten = [], anhaenge = [], leistungsbereiche = {}, options = {}) {
-  const paths = await createProjectFolder(rootDir, projekt);
-  const generatedDir = path.join(paths.generatedPath, "Trennstreifen");
-  await clearGeneratedPdfs(generatedDir, rootDir);
-  const filePath = path.join(generatedDir, "Trennstreifen_Unterkategorien_24x10_5cm.pdf");
-  const docs = buildInhaltsverzeichnisEntries(matrix, geraetelisten, anhaenge, leistungsbereiche, projekt)
-    .filter((entry) => Number(entry.ebene || 1) === 2);
-  const entries = docs.length ? docs : [{ kapitel: "", displayKapitel: "", titel: "Keine Unterkategorien vorhanden" }];
-
-  await writePdf(filePath, "Trennstreifen Unterkategorien", (doc) => {
-    entries.forEach((entry, index) => {
-      if (index > 0) doc.addPage();
-      writeSeparatorPage(doc, projekt, entry, options);
-    });
-  }, {
-    size: [TRENNSTREIFEN_WIDTH, TRENNSTREIFEN_HEIGHT],
-    margin: 0,
-    // ! WICHTIG: Auf Trennstreifen generell kein Footer-Branding ausgeben.
-    includeFooterBranding: false
-  });
-
+  const available=getTrennstreifenEntries(projekt,matrix,geraetelisten,anhaenge,leistungsbereiche);
+  const entries=available.length||options.selectedIds!==undefined?available:[{id:'empty-placeholder',chapter:'',title:'Keine Unterkategorien vorhanden'}];
+  const plan=SeparatorLayout.createPlan(entries,options);
+  const paths=await createProjectFolder(rootDir,projekt),generatedDir=path.join(paths.generatedPath,'Trennstreifen');
+  await clearGeneratedPdfs(generatedDir,rootDir);
+  const filePath=path.join(generatedDir,plan.options.format==='a4'?'Trennstreifen_A4_quer.pdf':'Trennstreifen_Unterkategorien_24x10_5cm.pdf');
+  await writePdf(filePath,'Trennstreifen Unterkategorien',doc=>{
+    let page=0;
+    for(const item of plan.items){
+      while(page<item.page){doc.addPage();page++;}
+      doc.save();doc.translate(item.x,item.y);writeSeparatorPage(doc,projekt,item.entry,plan.options,rootDir,systemSettings);doc.restore();
+    }
+    if(plan.options.showCutMarks&&plan.options.format==='a4'){
+      const range=doc.bufferedPageRange();
+      for(let p=range.start;p<range.start+range.count;p++){
+        doc.switchToPage(p);doc.save().strokeColor('#94a3b8').lineWidth(0.5).dash(3,{space:4});
+        plan.cutLines.forEach(l=>doc.moveTo(l.x1,l.y1).lineTo(l.x2,l.y2).stroke());doc.restore();
+      }
+    }
+  },{size:[plan.width,plan.height],margin:0,includeFooterBranding:false,systemSettings});
   return [filePath];
 }
 
@@ -868,25 +851,38 @@ function normalizeOrdnerRueckenPrintOptions(options = {}) {
   };
 }
 
-function drawOrdnerRueckenLabel(doc, projekt, index, count, x, y, width, height, formatLabel, options = {}, rootDir, systemSettings = {}) {
+function drawOrdnerRueckenLabel(doc, projekt, index, count, x, y, width, height, formatLabel, options = {}, rootDir, systemSettings = {}, cutout = null) {
   const print=normalizeOrdnerRueckenPrintOptions(options);
   let withLogo=false;
   if(options.showLogo!==false&&systemSettings.ersteller?.logoPfad) {
     try {doc.openImage(resolveCreatorLogo(path.join(rootDir,'storage'),systemSettings.ersteller.logoPfad));withLogo=true;}catch { /* Ohne druckbares Firmenlogo den Platz für Text nutzen. */ }
   }
-  const layout=binderLabelLayout(width,height,options.textausrichtung==='quer',withLogo);
+  const layout=binderLabelLayout(width,height,options.textausrichtung==='quer',withLogo,cutout);
   const details=[print.showProjektnummer?projekt.projektnummer:'',print.showAuftraggeber?projekt.auftraggeber:'',print.showLiegenschaft?projekt.liegenschaft:'',print.showBaumassnahme?projekt.baumassnahme:''].filter(Boolean);
+  const fields=[['showProjektnummer','Projektnummer',projekt.projektnummer],['showLiegenschaft','Liegenschaft',projekt.liegenschaft],['showAuftraggeber','Auftraggeber',projekt.auftraggeber],['showBaumassnahme','Baumaßnahme',projekt.baumassnahme]].filter(([key])=>print[key]);
   const title=print.showProjektname?(projekt.projektname||'Bestandsdokumentation Elektro'):(projekt.projektnummer||projekt.auftraggeber||projekt.liegenschaft||'Dokumentation');
   const text=(region,value,bold=false,color='#111827')=>{
     doc.fillColor(color).font(bold?'Helvetica-Bold':'Helvetica').fontSize(region.size).text(value,region.x,region.y,{width:region.width,height:region.height,align:'center',ellipsis:true,lineGap:2});
   };
   doc.save();doc.rect(x,y,width,height).clip();
-  doc.translate(x+width/2,y+height/2).rotate(layout.angle);
+  doc.translate(x+(layout.origin?.x??width/2),y+(layout.origin?.y??height/2)).rotate(layout.angle);
   if(layout.logo)writeProjectLogo(doc,projekt,rootDir,systemSettings,{...layout.logo,centerInBox:true});
   text(layout.heading,'DOKUMENTATION',false,'#64748b');
-  doc.strokeColor('#cbd5e1').lineWidth(0.6).moveTo(layout.heading.x,layout.heading.y+layout.heading.height+5).lineTo(layout.heading.x+layout.heading.width,layout.heading.y+layout.heading.height+5).stroke();
   text(layout.title,title,true);
-  text(layout.details,details.join(options.textausrichtung==='quer'?'\n\n':' | '),false,'#475569');
+  if(layout.table) {
+    const t=layout.table;doc.strokeColor('#94a3b8').lineWidth(0.65).rect(t.x,t.y,t.width,t.height).stroke();
+    const line=y=>doc.moveTo(t.x,y).lineTo(t.x+t.width,y).stroke();
+    layout.tableLines.forEach(line);
+    binderTableRows(layout,fields.map(([,label,value])=>({label,value}))).forEach(row=>{
+      if(row.separator!==null)line(row.separator);
+      text(row.labelRegion,row.label,false,'#64748b');
+      if(row.value!=null&&row.value!=='')text(row.valueRegion,row.value,false,'#334155');
+    });
+  } else {
+    doc.strokeColor('#cbd5e1').lineWidth(0.6).moveTo(layout.heading.x,layout.heading.y+layout.heading.height+5).lineTo(layout.heading.x+layout.heading.width,layout.heading.y+layout.heading.height+5).stroke();
+    text(layout.details,details.join(' | '),false,'#475569');
+  }
+
   if(print.showOrdnernummer)text(layout.number,count>1?`Ordner ${index+1} / ${count}`:'Dokumentationsordner',true);
   if(print.showFormatHint)text(layout.format,formatLabel,false,'#64748b');
   doc.restore();
@@ -909,7 +905,7 @@ async function generateOrdnerruecken(rootDir, projekt, systemSettings = {}, opti
     for (const { index, sheet, row } of plan.placements) {
       while (currentSheet < sheet) { doc.addPage(); currentSheet++; }
       const position = positions[row];
-      drawOrdnerRueckenLabel(doc, projekt, index, count, position.x, position.y, position.width, position.height, format.label, options, rootDir, systemSettings);
+      drawOrdnerRueckenLabel(doc, projekt, index, count, position.x, position.y, position.width, position.height, format.label, options, rootDir, systemSettings, format.cutout);
     }
   }, {
     size: "A4",
@@ -925,10 +921,17 @@ async function generateOrdnerruecken(rootDir, projekt, systemSettings = {}, opti
 async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche, systeme, projektSysteme = [], formTemplates = {}, systemSettings = {}, geraetelisten = [], anhaenge = []) {
   const paths = await createProjectFolder(rootDir, projekt);
   const generated = [];
-  const docs = buildDocumentationPlan(matrix, geraetelisten, anhaenge, leistungsbereiche, projekt).filter((entry) => entry.matrixId && entry.requiresFile && !entry.isCover);
+  const docs = buildDocumentationPlan(matrix, geraetelisten, anhaenge, leistungsbereiche, projekt).filter((entry) => entry.matrixId && entry.requiresFile && !entry.isCover && !entry.attachmentId);
   const templates = mergeFormTemplates(formTemplates);
   await clearGeneratedRootFormPdfs(paths.generatedPath, rootDir);
 
+  for(const entry of docs.filter(e=>protocolKind(e))){
+    const kind=protocolKind(entry),template=templates[kind],chapter=entry.displayKapitel||entry.kapitel;
+    if(!formEnabledForLeistungsbereiche(template,[entry.leistungsbereich,...(entry.leistungsbereiche||[])]))continue;
+    const filePath=path.join(paths.generatedPath,`${String(chapter).replaceAll('.','_')}_${kind==='abnahme'?'VOB_Abnahmeprotokoll':'Einweisungsprotokoll'}.pdf`);
+    await writePdf(filePath,template.name,doc=>writeProjectProtocol(doc,{kind,project:projekt,settings:systemSettings,entry,template,areas:leistungsbereiche.aktiv||[],drawLogo:options=>writeProjectLogo(doc,projekt,rootDir,systemSettings,options)}),{systemSettings,documentId:entry.id,chapter});
+    generated.push(filePath);
+  }
   const anlagenbeschreibung = docs.find((entry) => entry.dokumenttyp === "Anlagenbeschreibung" && /Anlagenbeschreibung/i.test(entry.titel || ""));
   if (anlagenbeschreibung) {
     generated.push(await generateAnlagenbeschreibungPdf(rootDir, projekt, anlagenbeschreibung, leistungsbereiche, systemSettings));
@@ -1376,6 +1379,7 @@ async function generateBrandschutzPdf(rootDir, projekt, brandschutz, systemSetti
 }
 
 module.exports = {
+  getTrennstreifenEntries,
   getOrdnerRueckenPrintPlan,
   getOrdnerRueckenLayouts,
   buildInhaltsverzeichnisEntries,

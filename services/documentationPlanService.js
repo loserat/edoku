@@ -32,7 +32,7 @@ function buildDocumentationPlan(matrix = [], lists = [], attachments = [], areas
   function add(source, overrides = {}) {
     const originalKapitel = String(source.originalKapitel || source.kapitel || "");
     const node = { ...source, originalKapitel, matrixId: source.id, aktiv: true, export: true, requiresFile: !isImportedDocumentPlaceholder(source) && source.dokumenttyp !== "Kapitel" && !isDeviceContainer(source), ...overrides };
-    if (originalKapitel.split(".").length === 1 && !node.attachmentId && !node.deviceListId) {
+    if (originalKapitel.split(".").length === 1 && !node.attachmentId && !node.deviceListId && overrides.isCover!==false) {
       node.isCover = true;
       node.requiresFile = true;
     }
@@ -56,6 +56,22 @@ function buildDocumentationPlan(matrix = [], lists = [], attachments = [], areas
     if (parent) node.parentId = parent.id;
     return node;
   }
+  // Ein Original kann auch ein Hauptkapitel ersetzen. Fachunterkapitel müssen
+  // dann am Original hängen, ohne das generierte Deckblatt erneut einzufügen.
+  const rootImports=new Map(),preaddedImports=new Set();
+  for(const entry of imports){
+    const target=matrix.find(item=>item.id===entry.matrixDocumentId&&item.aktiv&&item.export);
+    if(target&&!String(target.kapitel).includes('.')){const group=rootImports.get(target.id)||[];group.push({entry,target});rootImports.set(target.id,group);}
+  }
+  for(const [targetId,group]of rootImports){
+    const {entry,target}=group[0];
+    if(group.length===1){
+      const node=add({...entry,kapitel:target.kapitel,originalKapitel:target.kapitel,titel:target.titel},{matrixId:target.id,sortierung:target.sortierung,pflicht:Boolean(target.pflicht),requiresFile:true,isCover:false});
+      canonical.set(String(target.kapitel),node);preaddedImports.add(entry.id);
+    }else{
+      add(target,{requiresFile:false,isCover:false});
+    }
+  }
   for (const node of [...nodes.values()]) {
     const parent = ensureParent(node.originalKapitel.split(".").slice(0, -1).join("."));
     if (parent) node.parentId = parent.id;
@@ -68,10 +84,11 @@ function buildDocumentationPlan(matrix = [], lists = [], attachments = [], areas
     });
   });
   imports.forEach((entry, index) => {
+    if(preaddedImports.has(entry.id))return;
     if (entry.matrixDocumentId) {
       const target = matrix.find(item => item.id === entry.matrixDocumentId);
       if (!target || !target.aktiv || !target.export) return;
-      const parent = ensureParent(String(target.kapitel).split(".").slice(0, -1).join("."));
+      const parent = rootImports.get(target.id)?.length>1?canonical.get(String(target.kapitel)):ensureParent(String(target.kapitel).split(".").slice(0, -1).join("."));
       add({ ...entry, kapitel: target.kapitel, originalKapitel: target.kapitel, titel: target.titel }, { matrixId: target.id, parentId: parent?.id, sortierung: target.sortierung, pflicht: Boolean(target.pflicht), requiresFile: true, isCover: false });
       return;
     }
@@ -85,7 +102,9 @@ function buildDocumentationAttachmentEntries(matrix, attachments, project = {}, 
   return buildDocumentationPlan(matrix, lists, attachments, areas, project).filter((entry) => entry.attachmentId);
 }
 function numberMatrixForExport(matrix, lists = [], attachments = [], areas = {}, project = {}) {
-  const byId = new Map(buildDocumentationPlan(matrix, lists, attachments, areas, project).filter((entry) => entry.matrixId).map((entry) => [entry.matrixId, entry.displayKapitel]));
+  const plan=buildDocumentationPlan(matrix, lists, attachments, areas, project);
+  const byId = new Map(plan.filter((entry) => entry.matrixId).map((entry) => [entry.matrixId, entry.displayKapitel]));
+  for(const entry of plan)if(entry.matrixId&&entry.id===entry.matrixId)byId.set(entry.matrixId,entry.displayKapitel);
   return matrix.map((entry) => ({ ...entry, originalKapitel: entry.originalKapitel || entry.kapitel, displayKapitel: byId.get(entry.id) || "" }));
 }
 function exportEntryMatches(document, entry) {

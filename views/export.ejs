@@ -3,6 +3,8 @@
   <head>
     <%- include("partials/head", { pageTitle: "Export" }) %>
     <link rel="stylesheet" href="/css/components/binder-printing.css">
+    <link rel="stylesheet" href="/css/components/separator-printing.css">
+    <link rel="stylesheet" href="/css/components/pdf-workspace.css">
   </head>
   <body>
     <%# Exportansicht: bündelt PDF-Vorschau, Exportstruktur, Aktionen und finale Exportliste. %>
@@ -11,7 +13,7 @@
       <nav class="tabs export-tabs" aria-label="Exportbereiche">
           <button class="tab-button" type="button" data-tab-target="matrix">Matrix</button>
           <button class="tab-button" type="button" data-tab-target="pdf-dokumentation">PDF-Dokumentation</button>
-          <button class="tab-button" type="button" data-tab-target="pdf-trennstreifen">PDF-Trennstreifen</button>
+          <button class="tab-button" type="button" data-tab-target="pdf-trennstreifen">Trennstreifen</button>
           <button class="tab-button" type="button" data-tab-target="ordnerruecken">Ordnerrücken</button>
           <button class="tab-button" type="button" data-tab-target="zip-export">ZIP-Export</button>
           <button class="tab-button" type="button" data-tab-target="export-einstellungen">Exporteinstellungen</button>
@@ -106,48 +108,38 @@
         </section>
 
         <%# Browser-Vorschau vorhandener PDF-Dateien aus generiert/final/externer Ablage. %>
-        <section id="pdf" class="tab-panel export-panel" data-tab-panel="pdf-dokumentation">
+        <section id="pdf" class="tab-panel export-panel pdf-document-workspace" data-tab-panel="pdf-dokumentation">
           <div class="panel-head">
             <div>
               <h2>PDF-Dokumentation</h2>
-              <p>Interne Dokumentations-PDFs erzeugen und direkt prüfen.</p>
+              <p>Dokument auswählen und prüfen.</p>
             </div>
           </div>
 
-          <section class="export-actions export-actions-compact">
+          <section class="export-actions export-actions-compact" aria-label="PDFs erzeugen">
             <form class="export-action-primary" action="/export/dokumentation" method="post">
             <%- include("partials/formSecurity") %>
-              <button type="submit">
-                <span>Alles generieren</span>
-                <small>Inhaltsverzeichnis, Deckblätter, Formulare, Listen und Brandschutz neu erzeugen</small>
+              <button type="submit" title="Inhaltsverzeichnis, Deckblätter, Formulare, Listen und Brandschutz neu erzeugen"><span>Alles erzeugen</span>
               </button>
             </form>
             <form action="/export/inhaltsverzeichnis" method="post">
             <%- include("partials/formSecurity") %>
-              <button class="secondary" type="submit">
-                <span>Inhaltsverzeichnis</span>
-                <small>Nur Inhaltsverzeichnis neu erzeugen</small>
+              <button class="secondary" type="submit" title="Inhaltsverzeichnis neu erzeugen"><span>Inhaltsverzeichnis</span>
               </button>
             </form>
             <form action="/export/formulare" method="post">
             <%- include("partials/formSecurity") %>
-              <button class="secondary" type="submit">
-                <span>Formulare</span>
-                <small>Konformität, CE, DGUV und Errichterbestätigung</small>
+              <button class="secondary" type="submit" title="Konformität, CE, DGUV und Errichterbestätigung"><span>Formulare</span>
               </button>
             </form>
             <form action="/export/geraetelisten" method="post">
             <%- include("partials/formSecurity") %>
-              <button class="secondary" type="submit">
-                <span>Gerätelisten</span>
-                <small>Tabellen-PDFs für aktive Gerätelisten erzeugen</small>
+              <button class="secondary" type="submit" title="Tabellen-PDFs für aktive Gerätelisten erzeugen"><span>Gerätelisten</span>
               </button>
             </form>
             <form action="/export/brandschutz" method="post">
             <%- include("partials/formSecurity") %>
-              <button class="secondary" type="submit">
-                <span>Brandschutz</span>
-                <small>Brandschottungen als Bilddokumentation erzeugen</small>
+              <button class="secondary" type="submit" title="Brandschottungen als Bilddokumentation erzeugen"><span>Brandschutz</span>
               </button>
             </form>
           </section>
@@ -155,43 +147,31 @@
           <% if (selectedPdf) { %>
             <%# PDF-Auswahl: links als baumartige Inhaltsübersicht, rechts die direkte Vorschau. %>
             <section class="pdf-preview-layout" data-pdf-preview-layout>
-              <aside class="pdf-preview-sidebar" aria-label="PDF-Inhaltsbaum">
+              <aside class="pdf-preview-sidebar" aria-label="Dokumentauswahl">
                 <div class="pdf-preview-sidebar-head">
-                  <span>Inhaltsbaum</span>
-                  <strong><%= preview.stats.vorhandeneDateien %></strong>
+                  <span>Inhalt</span>
+                  <span class="pdf-document-count"><%= preview.stats.vorhandeneDateien %> PDFs</span>
                 </div>
-                <div class="pdf-preview-tree">
-                  <details class="pdf-tree-group" open>
-                    <summary>
-                      <span>0 Inhaltsverzeichnis</span>
-                      <small><%= tocPdf ? "PDF vorhanden" : "noch nicht erzeugt" %></small>
-                    </summary>
-                    <div class="pdf-tree-items">
-                      <% if (tocPdf) { %>
-                        <% const pdfUrl = `/export/pdf-preview?file=${encodeURIComponent(tocPdf.id)}`; %>
-                        <button
-                          class="pdf-tree-item <%= selectedPdf && tocPdf.id === selectedPdf.id ? "active" : "" %>"
-                          type="button"
-                          data-pdf-preview-select
-                          data-pdf-src="<%= pdfUrl %>"
-                          data-pdf-title="Inhaltsverzeichnis">
-                          <span>Inhaltsverzeichnis</span>
-                          <small><%= tocPdf.relativePath %></small>
-                        </button>
-                      <% } else { %>
-                        <button class="pdf-tree-item is-missing" type="button" disabled>
-                          <span>Inhaltsverzeichnis</span>
-                          <small>Noch nicht generiert</small>
-                        </button>
-                      <% } %>
-                    </div>
-                  </details>
+                <div class="pdf-preview-search">
+                  <input type="search" placeholder="Dokument suchen …" aria-label="Kapitel oder Dokument suchen" data-pdf-preview-search>
+                  <button type="button" class="secondary" data-pdf-tree-collapse title="Alle Kapitel einklappen" aria-label="Alle Kapitel einklappen">−</button>
+                </div>
+                <div class="pdf-preview-tree" tabindex="0" aria-label="Kapitel und Dokumente">
+                  <p class="pdf-search-empty" data-pdf-search-empty hidden>Keine passenden Dokumente.</p>
+                  <% if (tocPdf) { %>
+                    <button class="pdf-tree-item pdf-toc-item <%= tocPdf.id === selectedPdf.id ? 'active' : '' %>" type="button" data-pdf-preview-select
+                      data-pdf-src="/export/pdf-preview?file=<%= encodeURIComponent(tocPdf.id) %>" data-pdf-title="Inhaltsverzeichnis" title="Inhaltsverzeichnis">
+                      <span>0 · Inhaltsverzeichnis</span>
+                    </button>
+                  <% } else { %>
+                    <button class="pdf-tree-item pdf-toc-item is-missing" type="button" disabled><span>0 · Inhaltsverzeichnis</span><small>Noch nicht erzeugt</small></button>
+                  <% } %>
 
                   <% (preview.groups || []).filter((group) => String(group.kapitel || "") !== "0").forEach((group) => { %>
                     <details class="pdf-tree-group">
                       <summary>
-                        <span><%= group.kapitel %> <%= group.titel %></span>
-                        <small><%= group.dokumente.length %> Einträge</small>
+                        <span title="<%= group.kapitel %> · <%= group.titel %>"><%= group.kapitel %> · <%= group.titel %></span>
+                        <small title="<%= group.dokumente.length %> Einträge"><%= group.dokumente.length %></small>
                       </summary>
                       <div class="pdf-tree-items">
                         <% group.dokumente.forEach((entry) => { %>
@@ -204,9 +184,8 @@
                               type="button"
                               data-pdf-preview-select
                               data-pdf-src="<%= pdfUrl %>"
-                              data-pdf-title="<%= entry.kapitel %> - <%= entry.titel %>">
+                              data-pdf-title="<%= entry.kapitel %> · <%= entry.titel %>" title="<%= entry.kapitel %> · <%= entry.titel %>">
                               <span><%= entry.kapitel %> <%= entry.titel %></span>
-                              <small><%= file.relativePath %></small>
                             </button>
                           <% } else { %>
                             <button class="pdf-tree-item level-<%= entry.ebene || 2 %> is-missing" type="button" disabled>
@@ -224,7 +203,7 @@
                     <details class="pdf-tree-group">
                       <summary>
                         <span>Weitere PDFs</span>
-                        <small><%= additionalPdfs.length %> Dateien</small>
+                        <small title="<%= additionalPdfs.length %> Dateien"><%= additionalPdfs.length %></small>
                       </summary>
                       <div class="pdf-tree-items">
                         <% additionalPdfs.forEach((file) => { %>
@@ -234,9 +213,8 @@
                             type="button"
                             data-pdf-preview-select
                             data-pdf-src="<%= pdfUrl %>"
-                            data-pdf-title="<%= file.source %> - <%= file.name %>">
+                            data-pdf-title="<%= file.name.replace(/\.pdf$/i, '') %>" title="<%= file.name %>">
                             <span><%= file.name.replace(/\.pdf$/i, "") %></span>
-                            <small><%= file.relativePath %></small>
                           </button>
                         <% }) %>
                       </div>
@@ -245,6 +223,10 @@
                 </div>
               </aside>
               <div class="pdf-preview-shell">
+                <div class="pdf-preview-toolbar">
+                  <span data-pdf-current-title><%= tocPdf && selectedPdf.id === tocPdf.id ? 'Inhaltsverzeichnis' : selectedPdf.name.replace(/\.pdf$/i, '') %></span>
+                  <a class="text-link" href="/export/pdf-preview?file=<%= encodeURIComponent(selectedPdf.id) %>" target="_blank" rel="noopener" data-pdf-preview-open aria-label="Ausgewählte PDF in neuem Tab öffnen">Öffnen ↗</a>
+                </div>
                 <iframe
                   title="PDF-Vorschau"
                   src="/export/pdf-preview?file=<%= encodeURIComponent(selectedPdf.id) %>#toolbar=1"
@@ -263,53 +245,12 @@
         <section id="trennstreifen" class="tab-panel export-panel" data-tab-panel="pdf-trennstreifen">
           <div class="panel-head">
             <div>
-              <h2>PDF-Trennstreifen</h2>
-              <p>Separate Registerstreifen im Maß 24 x 10,5 cm für Unterkategorien erzeugen.</p>
+              <h2>Trennstreifen</h2>
+              <p>Kapitel auswählen, Beschriftung prüfen, PDF erzeugen.</p>
             </div>
           </div>
 
-          <section class="export-artifacts export-artifacts-single" aria-label="Trennstreifen">
-            <article class="export-artifact-card <%= separatorPdf ? "" : "is-missing" %>">
-              <div class="export-artifact-card-head">
-                <div>
-                  <span>Registerstreifen</span>
-                  <strong><%= separatorPdf ? separatorPdf.name : "Noch nicht erzeugt" %></strong>
-                </div>
-                <span class="badge <%= separatorPdf ? "on" : "off" %>"><%= separatorPdf ? "bereit" : "fehlt" %></span>
-              </div>
-              <p>Standard: rechts nur die Kapitelnummer in Schwarz, ohne farbigen Registerkasten.</p>
-              <div class="export-artifact-meta">
-                <small><%= separatorPdf ? "In PDF-Vorschau verfügbar" : "Separat erzeugen" %></small>
-              </div>
-              <div class="export-artifact-actions">
-                <%# * INFO: Diese Optionen beeinflussen nur das Layout der separat erzeugten Registerstreifen. %>
-                <form class="separator-options-form" action="/export/trennstreifen" method="post">
-            <%- include("partials/formSecurity") %>
-                  <label class="switch-control compact-toggle">
-                    <input type="checkbox" name="showInnenText" value="1" <%= separatorSettings.showInnenText ? "checked" : "" %>>
-                    <span class="switch-track" aria-hidden="true"></span>
-                    <span>Innenbereich mit Titel drucken</span>
-                  </label>
-                  <label class="switch-control compact-toggle">
-                    <input type="checkbox" name="showRegisterTitel" value="1" <%= separatorSettings.showRegisterTitel ? "checked" : "" %>>
-                    <span class="switch-track" aria-hidden="true"></span>
-                    <span>Registertitel zusätzlich anzeigen</span>
-                  </label>
-                  <button type="submit">Trennstreifen erzeugen</button>
-                </form>
-                <% if (separatorPdf) { %>
-                  <button
-                    class="secondary"
-                    type="button"
-                    data-pdf-modal-open
-                    data-pdf-title="Trennstreifen"
-                    data-pdf-src="/export/pdf-preview?file=<%= encodeURIComponent(separatorPdf.id) %>#toolbar=1">
-                    Vorschau
-                  </button>
-                <% } %>
-              </div>
-            </article>
-          </section>
+          <%- include('partials/separatorPrinting', { separatorSettings, separatorPdf, separatorEntries }) %>
         </section>
 
         <section id="ordnerruecken" class="tab-panel export-panel" data-tab-panel="ordnerruecken">
@@ -551,6 +492,9 @@
     </div>
     <%- include("partials/footer") %>
     <script src="/js/app.js"></script>
+    <script src="/js/separator-layout.js"></script>
+    <script src="/js/separator-printing.js"></script>
+    <script src="/js/binder-label-layout.js"></script>
     <script src="/js/binder-printing.js"></script>
   </body>
 </html>

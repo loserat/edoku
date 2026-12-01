@@ -26,6 +26,23 @@ const savedTheme = readEdokuViewPreference("dm-theme") || window.edokuThemeDefau
 document.documentElement.setAttribute("data-theme", resolveEdokuThemeMode(savedTheme));
 
 document.addEventListener("DOMContentLoaded", () => {
+  // Untermenüs folgen der tatsächlichen Kopfzeilenhöhe, auch bei mehrzeiliger Navigation.
+  const siteHeader = document.querySelector('.site-header');
+  const pageSubmenu = document.querySelector('.export-tabs, .settings-top-tabs, .assistant-top-tabs');
+  if (siteHeader && pageSubmenu) {
+    const updateNavigationHeight = () => {
+      document.documentElement.style.setProperty('--site-header-height', `${Math.ceil(siteHeader.getBoundingClientRect().height)}px`);
+      document.documentElement.style.setProperty('--page-submenu-height', `${Math.ceil(pageSubmenu.getBoundingClientRect().height)}px`);
+    };
+    updateNavigationHeight();
+    if (typeof ResizeObserver !== 'undefined') {
+      const navigationObserver = new ResizeObserver(updateNavigationHeight);
+      navigationObserver.observe(siteHeader);
+      navigationObserver.observe(pageSubmenu);
+    } else {
+      window.addEventListener('resize', updateNavigationHeight);
+    }
+  }
   const role = document.querySelector('meta[name="edoku-user-role"]')?.content || "";
   for (const form of document.querySelectorAll('form[method="post"]')) {
     const pathname = new URL(form.action, location.href).pathname;
@@ -546,20 +563,71 @@ document.addEventListener("DOMContentLoaded", () => {
     activateTab(tabFromHash || localStorage.getItem(storageKey));
   });
 
-  // * INFO: PDF-Vorschau-Iframe aus der ausgewählten Datei im Inhaltsbaum aktualisieren.
-  const pdfPreviewChoices = Array.from(document.querySelectorAll("[data-pdf-preview-select]"));
-  const pdfPreviewFrame = document.querySelector("[data-pdf-preview-frame]");
-  if (pdfPreviewChoices.length && pdfPreviewFrame) {
-    pdfPreviewChoices.forEach((choice) => {
-      const updatePreview = () => {
-        const source = choice.dataset.pdfSrc || choice.value;
-        if (!source) return;
-        pdfPreviewFrame.src = `${source}#toolbar=1`;
-        pdfPreviewChoices.forEach((entry) => entry.classList.toggle("active", entry === choice));
-      };
-
-      choice.addEventListener(choice.tagName === "SELECT" ? "change" : "click", updatePreview);
+  // Document navigation is browser-local; selecting/filtering never changes export data.
+  const pdfLayout = document.querySelector('[data-pdf-preview-layout]');
+  if (pdfLayout) {
+    const choices = Array.from(pdfLayout.querySelectorAll('[data-pdf-preview-select]'));
+    const items = Array.from(pdfLayout.querySelectorAll('.pdf-tree-item'));
+    const frame = pdfLayout.querySelector('[data-pdf-preview-frame]');
+    const currentTitle = pdfLayout.querySelector('[data-pdf-current-title]');
+    const openLink = pdfLayout.querySelector('[data-pdf-preview-open]');
+    const search = pdfLayout.querySelector('[data-pdf-preview-search]');
+    const groups = Array.from(pdfLayout.querySelectorAll('.pdf-tree-group'));
+    const empty = pdfLayout.querySelector('[data-pdf-search-empty]');
+    let savedOpen = null;
+    const normalize = value => String(value || '').normalize('NFKC').toLocaleLowerCase('de');
+    const resizePreview = () => {
+      if (pdfLayout.getClientRects().length) {
+        pdfLayout.style.setProperty('--pdf-workspace-height', `${Math.max(360, Math.floor(window.innerHeight - pdfLayout.getBoundingClientRect().top - 16))}px`);
+      }
+    };
+    const select = (choice, load = true) => {
+      const source = choice.dataset.pdfSrc;
+      if (!source || !frame) return;
+      if (load && !choice.classList.contains('active')) frame.src = `${source}#toolbar=1`;
+      choices.forEach(entry => {
+        entry.classList.toggle('active', entry === choice);
+        if (entry === choice) entry.setAttribute('aria-current', 'true');
+        else entry.removeAttribute('aria-current');
+      });
+      const title = choice.dataset.pdfTitle || choice.textContent.trim();
+      frame.title = `PDF-Vorschau: ${title}`;
+      if (currentTitle) { currentTitle.textContent = title; currentTitle.title = title; }
+      if (openLink) { openLink.href = source; openLink.setAttribute('aria-label', `${title} in neuem Tab öffnen`); }
+      const group = choice.closest('.pdf-tree-group');
+      if (group) group.open = true;
+    };
+    choices.forEach(choice => choice.addEventListener('click', () => select(choice)));
+    const active = choices.find(choice => choice.classList.contains('active'));
+    if (active) select(active, false);
+    search?.addEventListener('input', () => {
+      const query = normalize(search.value).trim();
+      if (query && !savedOpen) savedOpen = new Map(groups.map(group => [group, group.open]));
+      items.forEach(item => { item.hidden = Boolean(query && !normalize(item.textContent).includes(query)); });
+      groups.forEach(group => {
+        const groupMatches = query && normalize(group.querySelector('summary span')?.textContent).includes(query);
+        if (groupMatches) group.querySelectorAll('.pdf-tree-item').forEach(item => { item.hidden = false; });
+        const matches = Array.from(group.querySelectorAll('.pdf-tree-item')).some(item => !item.hidden);
+        group.hidden = Boolean(query && !matches && !groupMatches);
+        if (query) group.open = matches || groupMatches;
+        else if (savedOpen) group.open = savedOpen.get(group) || Boolean(group.querySelector('.pdf-tree-item.active'));
+      });
+      if (empty) empty.hidden = items.some(item => !item.hidden) || groups.some(group => !group.hidden);
+      if (!query) savedOpen = null;
     });
+    pdfLayout.querySelector('[data-pdf-tree-collapse]')?.addEventListener('click', () => {
+      if (search?.value) { search.value = ''; search.dispatchEvent(new Event('input')); }
+      groups.forEach(group => { group.open = false; });
+    });
+    window.addEventListener('resize', resizePreview);
+    pdfLayout.closest('[data-tabs]')?.addEventListener('click', event => {
+      if (event.target.closest('[data-tab-target]')) requestAnimationFrame(resizePreview);
+    });
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(resizePreview);
+      for (const element of [siteHeader, pageSubmenu, pdfLayout.closest('.tab-panel')]) if (element) observer.observe(element);
+    }
+    requestAnimationFrame(resizePreview);
   }
 
   // * INFO: Matrix-Spalten können lokal verbreitert/verkleinert werden.

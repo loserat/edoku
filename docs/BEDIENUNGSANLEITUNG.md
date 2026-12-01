@@ -207,27 +207,46 @@ Gesamt-PDF und separate Druckhilfen erhöhen den Zähler für Einzel-PDFs nicht 
 
 **„Bereit“ beschreibt die Verfügbarkeit der Datei. Es bedeutet nicht, dass die Dokumentation vollständig ist.** Im gezeigten Testprojekt wurden Gesamt-PDF und ZIP erstellt, obwohl 15 geplante PDF-Dateien fehlen. Das Ergebnis ist ein Teilstand und darf nicht als vollständig freigegeben werden. Verbindlich sind auch die Exportmeldung, die Dateiprüfung und das Reihenfolgeprotokoll.
 
+Die Untermenüs von **Doku-Assistent**, **Export** und **Einstellungen** bleiben beim Scrollen unter der Hauptnavigation sichtbar. Auf schmalen Fenstern lassen sich die Menüpunkte innerhalb der Leiste horizontal scrollen.
+
 ## 11. Trennstreifen und Ordnerrücken drucken
 
 ### Trennstreifen
 
-Unter **Export → PDF-Trennstreifen** die gewünschten Titeloptionen einstellen und **Trennstreifen erzeugen** wählen. Die Registerstreifen sind für **24 × 10,5 cm** vorgesehen und werden separat erzeugt. Vor einer größeren Serie einen Ausdruck in tatsächlicher Größe prüfen.
+Unter **Export → Trennstreifen** stehen Druckvorschau und Einstellungen direkt nebeneinander; auf kleinen Bildschirmen untereinander.
 
-![Optionen und Aktion zum separaten Erzeugen der Trennstreifen](screenshots/2026-11-17/10-trennstreifen.jpg)
+1. **240 × 105 mm · Einzelstreifen** oder **A4 quer · 2 Streifen je Blatt** wählen. Bei ungerader Anzahl bleibt die letzte A4-Hälfte leer.
+2. Kapitel aus dem aktuellen Dokumentationsplan einzeln auswählen; **Alle** und **Keine** erleichtern größere Druckaufträge. Die ursprüngliche Kapitelnummerierung und Reihenfolge bleiben erhalten.
+3. Kapitelüberschrift innen, Titel am Registerrand, Projektname/-nummer und Firmenlogo nach Bedarf einschalten. Das Logo stammt aus **Einstellungen → Ersteller** und muss als lesbare PNG-/JPG-Datei vorliegen. Links bleibt Platz für die Lochung, der Registerrand wird gedreht beschriftet. Rahmen/Falzlinie und zusätzliche A4-Schnittlinien lassen sich abwählen.
+4. Mit den Pfeilen durch die Vorschauseiten wechseln. Die Anzahl gewählter Streifen und benötigter Druckseiten aktualisiert sich direkt.
+5. **PDF erzeugen** wählen und die tatsächliche Druckdatei über **Erzeugtes PDF öffnen** prüfen. Mit **100 % / tatsächlicher Größe** drucken und vor einer größeren Serie einen Probeausdruck machen.
+
+Die Vorschau ist ein Layoutschema; Schriftumbruch und Bilddarstellung können im PDF abweichen. Einstellungen werden erst beim Erzeugen gespeichert. **Änderungen verwerfen** stellt die gespeicherten Werte wieder her und wählt alle Kapitel. Die Kapitelauswahl gilt nur für den aktuellen Druckauftrag und wird nicht dauerhaft gespeichert. Ohne ausgewähltes Kapitel wird kein PDF erzeugt; eine veraltete Auswahl wird vor dem Ersetzen vorhandener Ausgaben abgewiesen. Frühere PDF-Ausgaben bleiben in der Ausgabehistorie erhalten.
 
 ### Ordnerrücken auf Klebeetiketten
+
+Bei **Quer zum Rücken** ist jedes Etikett als gerahmte Tabelle aufgebaut: Logo, Projektname, Projektangaben und Ordnernummer haben feste Hauptabschnitte. Jede gewählte Projektangabe erhält darin eine eigene Zeile mit Bezeichnung und Wert. Logo und Texte bleiben mittig; abgewählte Etiketten bleiben vollständig leer.
 
 Die vorhandenen Profile sind selbstklebende A4-Ordneretiketten, keine Einsteckschilder. Etikettenmaße, Bogenränder, Feldabstände und Ausrichtung müssen zum tatsächlich verwendeten Bogen passen. Weitere Maße oder Herstellerprofile erst nach Prüfung der jeweiligen Druckvorlage verwenden.
 
 1. **Export → Ordnerrücken** öffnen.
-2. Zum vorhandenen Etikettenbogen **Avery Zweckform 61x192-R** oder **38x192-R** wählen.
+2. Das zum vorhandenen Klebeetikettenbogen passende Avery-Zweckform-Format wählen:
+
+   | Vorlage | Etikettenmaß | Rücken je A4-Bogen |
+   | --- | --- | --- |
+   | L4760 / 38x192-R | 38 × 192 mm · schmal, kurz | 7 |
+   | L4761 / 61x192-R | 61 × 192 mm · breit, kurz | 4 |
+   | L4758 / 38x297-R | 38 × 297 mm · schmal, lang | 5 |
+   | L4759 / 61x297-R | 61 × 297 mm · breit, lang | 3 |
+
+   Die langen Rücken liegen nebeneinander und reichen über die gesamte A4-Höhe. Das Griffloch erscheint in der Vorschau als gestrichelter Kreis; es wird nicht mitgedruckt. Beschriftung und Tabellenrahmen enden 3 mm vor dem Loch. Logo und Texte werden auf der nutzbaren Fläche darüber mittig gesetzt. Quelle: [Avery-Zweckform-Vorlagenübersicht](https://www.avery-zweckform.com/tipp/vorlagen-ordnerruecken).
 3. Unter **Textausrichtung** zwischen **Längs zum Rücken** und **Quer zum Rücken** wählen. Quer ist am aufgestellten Ordner waagerecht lesbar. Logo und sämtliche Texte sind in beiden Richtungen immer mittig ausgerichtet. **Firmenlogo drucken** verwendet das unter Einstellungen → Ersteller hinterlegte PNG-/JPG-Logo; ohne druckbares Logo steht mehr Textbreite zur Verfügung.
 4. **Manuell** oder **Automatisch** wählen. Bei automatischer Berechnung den Wert **Seiten je Ordner** passend zur tatsächlichen Ablage setzen; Standard ist 80.
-5. Unter **Beschriftung** die gewünschten Angaben auswählen. Links aktualisieren sich Layoutschema, Ordnerzahl und benötigte A4-Bögen direkt. Mit den Pfeilen zwischen Bögen wechseln; **Vorschau drehen** wechselt nur die Leserichtung der Vorschau.
-6. Im A4-Bogen bereits verbrauchte Etiketten **anklicken und abwählen**. Graue Felder mit „Leer lassen“ bleiben im PDF vollständig leer. Die Ordnernummern verteilen sich fortlaufend auf die übrigen Felder und bei Bedarf auf den nächsten Bogen. Mit **Alle Felder nutzen** die Auswahl zurücksetzen. Felder lassen sich auch mit Tab und Leertaste/Enter bedienen.
+5. Unter **Beschriftung** die gewünschten Angaben auswählen. Links aktualisieren sich Layoutschema, Ordnerzahl und benötigte A4-Bögen direkt. Die Vorschau zeigt sofort den **gesamten Blattbogen mit allen Etiketten**; ein Ansichtswechsel ist nicht erforderlich. Je nach physischer Etikettenlage und Beschriftungsrichtung wird ausschließlich die Bogenansicht automatisch zur Leserichtung gedreht. **+ / −** vergrößern oder verkleinern die Ansicht, **Einpassen** zeigt den Bogen vollständig im verfügbaren Platz. Beim Ändern der Druckrichtung oder des Formats passt sich die Vorschau neu an; die tatsächliche PDF-Ausrichtung bleibt erhalten.
+6. Im Blattbogen bereits verbrauchte Etiketten **anklicken und abwählen**. Graue Felder mit „Leer lassen“ bleiben im PDF vollständig leer. Die Ordnernummern verteilen sich fortlaufend auf die übrigen Felder und bei Bedarf auf den nächsten Bogen. Mit **Alle Felder nutzen** die Auswahl zurücksetzen. Felder lassen sich auch mit Tab und Leertaste/Enter bedienen.
 7. **PDF erzeugen** wählen und anschließend über **Erzeugtes PDF öffnen** die tatsächliche Druckdatei prüfen. Etiketten mit 100 % / tatsächlicher Größe drucken und einen Probeausdruck prüfen.
 
-**Änderungen verwerfen** stellt die zuletzt gespeicherten Werte wieder her und gibt alle Druckfelder frei. Die Feldauswahl gilt nur für den aktuellen Druckauftrag; nach dem Erzeugen und beim Formatwechsel sind alle Felder wieder nutzbar. Andere Bögen lassen sich über die Pfeile einstellen. Vollständig abgewählte Bögen bleiben im PDF als leere Seiten enthalten. Änderungen an den Feldern erzeugen und verändern noch kein PDF; Einstellungen werden weiterhin beim Erzeugen gespeichert. Die Layoutvorschau zeigt Bogenpositionen und Beschriftung vereinfacht, keine verbindliche Typografie des Druck-PDFs. Auf kleinen Bildschirmen stehen Vorschau und Einstellungen untereinander.
+**Änderungen verwerfen** stellt die zuletzt gespeicherten Werte wieder her und gibt alle Druckfelder frei. Die Feldauswahl gilt nur für den aktuellen Druckauftrag; nach dem Erzeugen und beim Formatwechsel sind alle Felder wieder nutzbar. Andere Bögen lassen sich über die Pfeile einstellen. Vollständig abgewählte Bögen bleiben im PDF als leere Seiten enthalten. Änderungen an den Feldern erzeugen und verändern noch kein PDF; Einstellungen werden weiterhin beim Erzeugen gespeichert. Die Layoutvorschau zeigt Bogenpositionen und Beschriftung vereinfacht, keine verbindliche Typografie des Druck-PDFs. Auf kleinen Bildschirmen stehen Vorschau und Einstellungen untereinander. Vergrößerte Etiketten lassen sich innerhalb der Vorschau scrollen; die übrige Seite wird dadurch nicht breiter.
 
 ![Ordnerrücken mit Formatwahl, manueller oder seitenbasierter Anzahl und Textoptionen](screenshots/2026-11-17/11-ordnerruecken.jpg)
 
@@ -336,3 +355,23 @@ Die Selbstregistrierung ist standardmäßig geschlossen. Sie wird nicht für die
 Die Übersicht und der Doku-Assistent trennen den Stand der Angaben von freigegebenen Unterlagen. Offene Angaben und Unterlagen stehen direkt am Fortschritt; die Aufschlüsselung lässt sich über „Details zum Stand“ öffnen. Der schmale Farbbalken im Menü „Übersicht“ zeigt den daraus berechneten Dokumentationsstand ohne sichtbare Prozentzahl. Das Erzeugen von PDFs erhöht diesen Stand nicht. Neue Anforderungen können den Wert wieder verringern; 100 Prozent sind keine fachliche Anlagenabnahme.
 
 Erklärungen aus Leistungsbereichen enthalten fünf Abschnitte: Projekt und Firma, eigener Leistungsumfang, technische Grundlagen, Erklärung zur Ausführung und Unterzeichnung. Fehlende Angaben bleiben sichtbar. Eigene Texte und ausgeschaltete Bereichsformulare werden erhalten. Messungen, Inbetriebnahme, Unterschriften und Freigaben werden nicht automatisch bestätigt. Neue Texte erscheinen bei der nächsten bewussten Formularerzeugung im Export; vorhandene PDFs bleiben erhalten.
+
+
+## Abnahme- und Einweisungsprotokolle
+
+Beim Erzeugen der Dokumentation bereitet edoku Protokolle in den bestehenden Kapiteln Abnahme und Einweisung vor. Sind aktive Einweisungs- bzw. ausdrücklich als Abnahmeprotokoll geführte Fachunterkapitel vorhanden, erhalten diese eigene Vorlagen. Technische Abnahmebescheinigungen (beispielsweise für Blitzschutz) bleiben eigenständige Originalnachweise und werden nicht in VOB-Protokolle umgedeutet. Anderenfalls dient das bestehende Hauptkapitel als allgemeines Protokoll. Projektname/-nummer, Auftraggeber, Liegenschaft, Firmenstammdaten und vorhandener Leistungsumfang werden übernommen. Unbekannte Angaben bleiben als **Offen** sichtbar. Ein allgemeines Projekt-/Druckdatum wird nicht als Abnahme- oder Einweisungstermin übernommen.
+
+Die Vorlagen tragen **ENTWURF**. Termin, Teilnehmende, tatsächlicher Umfang, Ergebnis, Mängel/Vorbehalte und Unterschriften werden erst bei der Durchführung ergänzt. Auswahlkästchen bleiben leer. Das Einweisungsprotokoll bestätigt keine Abnahme. Beim Abnahmeprotokoll ist der VOB/B-Bezug nur bei entsprechender vertraglicher Vereinbarung anzuwenden. Es handelt sich um edokus eigene Vorlagen, nicht um amtliche VHB-Formblätter. Orientierung: [VOB/B, insbesondere § 12](https://www.bmwsb.bund.de/SharedDocs/downloads/Webs/BMWSB/DE/veroeffentlichungen/bauen/vob-teil-b.pdf?__blob=publicationFile&v=1), [VHB Bund, Formblatt 442](https://www.fib-bund.de/Inhalt/Vergabe/VHB/VHB_2017_Lesefassung_2023.pdf).
+
+**Vorhandenes Original verwenden:** Unter **Anhänge → Abnahmeprotokolle** bzw. **Einweisungsprotokolle** die PDF hochladen und das passende **Protokoll im Export** auswählen. Bei nur einem passenden Ziel ist es vorausgewählt. Das Original ersetzt ausschließlich dieses Protokoll; andere Kapitel bleiben erhalten. Mehrere Original-PDFs werden vollständig übernommen. Eine erneute Dokumentationserzeugung stellt den Entwurf nicht wieder davor. Wird der Export des Originals ausgeschaltet, kann die Vorlage wieder verwendet werden. Fehlende Originale werden angezeigt und nicht still ersetzt.
+
+Vom Agenten vorgeschlagene Dateien bleiben bis zur tatsächlichen Sichtung und manuellen Einzelprüfung im Doku-Assistenten unübernommen. Dort bei Bedarf die Zielzuordnung korrigieren. Dateientscheidungen und Originale bleiben erhalten. Unterschriften auf eingescannten bzw. visuell ausgefüllten Originalen erscheinen mit der Originalseite. Kryptografische PDF-Signaturen können beim Zusammenführen in eine Gesamt-PDF nicht als unverändert gültig zugesagt werden; die unveränderte Originaldatei zusätzlich aufbewahren und verwenden.
+
+
+### Vereinfachtes Projektmenü
+
+Unter **Projekte** zeigt die seitliche Navigation den aktuellen Projektnamen, **Stammdaten** und **Leistungsbereiche**. Der frühere Menüpunkt „Hersteller & Systeme“ entfällt. Gespeicherte Hersteller-/Systemzuordnungen werden für Dokumentation, Export und MCP weiterverwendet; sie werden durch die Menüvereinfachung nicht gelöscht.
+
+### Kompakte PDF-Dokumentation
+
+Unter Export → PDF-Dokumentation steht links die Inhaltsliste mit Kapiteln und Dokumenten. Die Suche findet Dokumenttitel oder zeigt ein vollständiges passendes Kapitel; beim Leeren wird der vorherige Kapitelzustand wiederhergestellt. Das Minuszeichen klappt alle Kapitel ein. Eine Auswahl aktualisiert die Vorschau direkt; Öffnen zeigt dieselbe PDF in einem neuen Tab. Vorhandene Dokumente und fehlende PDFs bleiben unterscheidbar. Auf schmalen Bildschirmen steht die begrenzte scrollbare Liste über der Vorschau. Die Erzeugen-Schaltflächen behalten ihre bisherigen Funktionen; die Suche ändert keine Exportauswahl oder Projektdaten.

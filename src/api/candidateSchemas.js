@@ -1,0 +1,12 @@
+const {z,id,pageQuery}=require('./schemas');
+const url=z.url().max(1200).refine(v=>{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443');});
+const evidence=z.object({sourceLabel:z.string().trim().min(1).max(200),sourceQuote:z.string().trim().min(1).max(500)}).strict();
+const target=z.object({listId:z.string().min(1).max(100),position:z.number().int().positive()}).strict();
+const candidate=z.object({manufacturer:z.string().trim().min(1).max(100),model:z.string().trim().min(1).max(100),variant:z.string().trim().max(200).default('').describe('Vorhandene Abmessungen/Farbe aus dem Gerätebestand; zusätzliche Produktunterschiede in differences beschreiben, keine Einbaudaten raten.'),title:z.string().trim().min(1).max(200),differences:z.string().trim().min(1).max(300),manufacturerPageUrl:url,sourceUrl:url.optional(),evidence}).strict();
+const propose=z.object({kind:z.enum(['article','document']),target,category:z.enum(['Datenblätter','Bedienungsanleitungen']).default('Datenblätter'),reason:z.string().trim().min(10).max(500),candidates:z.array(candidate).min(1).max(3),recommendedIndex:z.number().int().min(0).max(2).optional(),recommendationReason:z.string().trim().min(1).max(300).optional(),supersedes:id.optional()}).strict().superRefine((v,c)=>{
+ if(v.kind==='document'&&v.candidates.some(x=>!x.sourceUrl))c.addIssue({code:'custom',message:'Dokumentkandidaten benötigen Original-PDF-Adressen.'});
+ if(v.recommendedIndex!==undefined&&(!v.candidates[v.recommendedIndex]||!v.recommendationReason))c.addIssue({code:'custom',message:'Empfehlung benötigt einen vorhandenen Kandidaten und einen Grund.'});
+});
+const decision=z.object({version:z.string().regex(/^[a-f0-9]{64}$/),outcome:z.enum(['select','none','unknown']),candidateId:id.optional(),evidence}).strict().refine(v=>(v.outcome==='select')===Boolean(v.candidateId),'Nur eine Auswahl benötigt candidateId.');
+const query=pageQuery.extend({groupId:id.optional(),historyOffset:z.coerce.number().int().min(0).default(0),historyLimit:z.coerce.number().int().min(1).max(3).default(3),listId:z.string().min(1).max(100).optional(),position:z.coerce.number().int().positive().optional(),status:z.enum(['all','pending','selected','none','unknown','stale','superseded']).default('all')}).strict().refine(v=>Boolean(v.listId)===(v.position!==undefined),'listId und position gemeinsam angeben.');
+module.exports={propose,decision,query};

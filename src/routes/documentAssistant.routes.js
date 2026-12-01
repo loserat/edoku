@@ -1,3 +1,4 @@
+const {protocolTargets}=require('../../services/projectProtocolService');
 const { buildWorkspace } = require('../../services/assistantWorkspaceService');
 const { compareReviewDocuments, reviewNavigation } = require('../../services/assistantReviewNavigation');
 const { createDocumentWorkService } = require('../../services/documentWorkService');
@@ -27,6 +28,7 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   const readiness = createDocumentationReadinessService(root);
   const workflow = createDocumentationWorkflowService(root);
   const datasheets = createDatasheetCoverageService(root);
+  const articleCandidates=require('../../services/articleCandidateService').createArticleCandidateService(root);
   const documentWork = createDocumentWorkService(root);
   const operations = createIdempotencyService(connection());
   const viewVersion = (job, runs, revision) => crypto.createHash("sha256").update(JSON.stringify([job.version, revision, runs.map(run => [run.id, run.state, run.updatedAt])])).digest("hex");
@@ -84,11 +86,11 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   const wantsJson = req => /application\/json/i.test(req.get('accept') || '');
   async function reviewView(req,res,selected,review){
     const files=dataFilesForProject(root,req.user.id,req.assistantProjectId);
-    const [project,lists]=await Promise.all([readJson(files.projekt,{}),readJson(files.geraetelisten,[])]);
+    const [project,lists,matrix]=await Promise.all([readJson(files.projekt,{}),readJson(files.geraetelisten,[]),readJson(files.dokumentenmatrix,[])]);
     const activeProject={...project,id:req.assistantProjectId},revision=store.projectDataRevision(root,req.user.id,req.assistantProjectId);
     res.locals.currentProjectName=project.projektname||activeProject.id;res.locals.currentProjectNumber=project.projektnummer||'';
     const runs=exportJobs.list(req.user.id,activeProject.id).filter(x=>x.assistantJobId===selected.id);
-    const values={activeProject,selected,review,nextReview:reviewNavigation(selected.documents,review.id).next,panel:req.query.panel==='1',active:'assistent',revision,categories,deviceOptions:deviceReferenceOptions(lists),reviewReferences:referencesForDocument(review,selected.requirements),referenceKey,pending:selected.documents.filter(x=>x.state==='pending').sort(compareReviewDocuments),viewVersion:viewVersion(selected,runs,revision),section:'uebersicht'};
+    const values={protocolTargets:protocolTargets(matrix),activeProject,selected,review,nextReview:reviewNavigation(selected.documents,review.id).next,panel:req.query.panel==='1',active:'assistent',revision,categories,deviceOptions:deviceReferenceOptions(lists),reviewReferences:referencesForDocument(review,selected.requirements),referenceKey,pending:selected.documents.filter(x=>x.state==='pending').sort(compareReviewDocuments),viewVersion:viewVersion(selected,runs,revision),section:'uebersicht'};
     if(req.query.fragment==='review')return res.render('partials/assistantReview',values,(error,html)=>error?res.status(500).json({ok:false,message:"Prüfansicht konnte nicht geladen werden."}):res.json({ok:true,projectId:activeProject.id,jobId:selected.id,proposalId:review.id,state:review.state,revision,viewVersion:values.viewVersion,html}));
     return res.render('assistent',values);
   }
@@ -159,7 +161,7 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
     const entries = selected ? [{ job: selected, project: projects.find(p => p.id === selected.projectId), pending, approved, openQuestions, agentIssues, projectReadiness, datasheetCoverage: datasheetCoverage || await coverageFor(selected.projectId), revision, workItems: (await documentWork.inspect(req.user.id, selected.projectId, selected.id, { limit: 1000 })).items, exportRuns }] : dashboard;
     if (section === 'verlauf') for (const entry of entries) entry.workHistory = (await documentWork.inspect(req.user.id, entry.job.projectId, entry.job.id, { history: 'true', limit: 1000 })).items;
     const workspace = buildWorkspace(entries);
-    const values={ base:selected?jobLink(selected.id):'/assistent',scope:'',statuses:{queued:'Vorbereitet',working:'In Vorbereitung',needs_info:'Angaben offen',review:'Zur Prüfung bereit',closed:'Abgeschlossen'},activeProject, workspace, entries, scopeProject, panel: req.query.panel === '1', active: "assistent", projects, jobs, dashboard, dashboardVersion: !selected ? dashboardSnapshot(req.user.id, jobs, req.assistantProjectId) : '', newJob: req.query.neu === '1', selected, review, revision, categories, documentGroups, deviceOptions, reviewReferences, referenceKey, exportRuns, projectReadiness,
+    const values={ protocolTargets:review?protocolTargets(await readJson(dataFilesForProject(root,req.user.id,selected.projectId).dokumentenmatrix,[])):[],workspaceFragment:req.query.fragment==='workspace', base:selected?jobLink(selected.id):'/assistent',scope:'',statuses:{queued:'Vorbereitet',working:'In Vorbereitung',needs_info:'Angaben offen',review:'Zur Prüfung bereit',closed:'Abgeschlossen'},activeProject, workspace, entries, scopeProject, panel: req.query.panel === '1', active: "assistent", projects, jobs, dashboard, dashboardVersion: !selected ? dashboardSnapshot(req.user.id, jobs, req.assistantProjectId) : '', newJob: req.query.neu === '1', selected, review, revision, categories, documentGroups, deviceOptions, reviewReferences, referenceKey, exportRuns, projectReadiness,
       materialPolicy: require("../../services/documentationMaterialPolicy").effective(activeProject), materialPolicyLabels: require("../../services/documentationMaterialPolicy").labels, materialPolicyRevision: store.projectDataRevision(root,req.user.id,projectId),
       section, fileFilter, coverageFilter, datasheetCoverage, pending, approved, openQuestions, agentIssues, workflowPlan,
       viewVersion: selected ? viewVersion(selected, exportRuns, revision) : "", exportRequestId: crypto.randomUUID() };
@@ -188,6 +190,20 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
       if(policy.save(project,exclusions,{actor:req.user.id,source:'manual_gui',evidence:{selection:exclusions}}))await writeJson(files.projekt,project);
     });
     res.redirect('/assistent?success='+encodeURIComponent('Materialregeln gespeichert. Vorhandene Daten und Dateifreigaben bleiben erhalten.'));
+  }));
+  router.get('/kandidaten/:groupId',wrap(async(req,res)=>{
+    const auth={user:req.user,token:{projectIds:[req.assistantProjectId]}};
+    const result=await articleCandidates.list(auth,req.assistantProjectId,{groupId:req.params.groupId,limit:1});
+    if(!result.items.length)throw fault('Auswahl im aktuellen Projekt nicht gefunden.',404,'NOT_FOUND');
+    return res.render('assistantCandidates',{group:result.items[0],projectId:req.assistantProjectId,projectDataRevision:store.projectDataRevision(root,req.user.id,req.assistantProjectId),panel:req.query.panel==='1',active:'assistent'});
+  }));
+  router.post('/kandidaten/:groupId/entscheidung',auditAction('assistant.candidate.decision'),wrap(async(req,res)=>{
+    const auth={user:req.user,token:{projectIds:[req.assistantProjectId]}};
+    const outcome=req.body.outcome;
+    const evidence={sourceLabel:'Ausdrückliche Benutzerentscheidung in der GUI',sourceQuote:outcome==='select'?'Ich bestätige den ausgewählten Artikel bzw. die ausgewählte Unterlage.':outcome==='none'?'Keiner der vorgeschlagenen Kandidaten passt.':'Ich weiß nicht, welcher Kandidat passt.'};
+    const group=await articleCandidates.decide(auth,req.assistantProjectId,req.params.groupId,'"'+req.body._projectRevision+'"',{version:req.body.version,outcome,...(req.body.candidateId?{candidateId:req.body.candidateId}:{}),evidence},'gui');
+    if(wantsJson(req))return res.json({ok:true,projectId:req.assistantProjectId,group});
+    return res.redirect('/assistent?ansicht=datenblaetter&success='+encodeURIComponent('Auswahl gespeichert. Dateiprüfung und Einzel-Freigabe bleiben erforderlich.'));
   }));
   router.post("/auftraege", auditAction("assistant.job.create"), wrap((req, res) => {
     const job = service.create(req.user.id, req.assistantProjectId, { instruction: req.body.instruction });
@@ -230,8 +246,8 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
       catch { throw fault("Die Gerätezuordnung ist ungültig. Bitte die Prüfseite neu öffnen.", 400, "VALIDATION_ERROR"); }
     }
     const attachmentId = await service.approve(req.user.id, req.params.jobId, req.params.proposalId, {
-      reviewed: req.body.reviewed, sha256: req.body.sha256, revision: req.body.revision,
-      metadata: { title: req.body.title, category: req.body.category, stockwerk: req.body.stockwerk || "", anlage: req.body.anlage || "", ...(deviceReferences === undefined ? {} : { deviceReferences }) }
+      reviewed: req.body.reviewed, browserSourceReviewed:req.body.browserSourceReviewed, sha256: req.body.sha256, revision: req.body.revision,
+      metadata: { ...(req.body.matrixDocumentId?{matrixDocumentId:req.body.matrixDocumentId}:{}),title: req.body.title, category: req.body.category, stockwerk: req.body.stockwerk || "", anlage: req.body.anlage || "", ...(deviceReferences === undefined ? {} : { deviceReferences }) }
     });
     return decisionResponse(req,res,'approved',attachmentId ? 'Datei nach deiner Freigabe übernommen. Weitere Dateien separat prüfen.' : 'Interner Projekttext freigegeben.');
   }));

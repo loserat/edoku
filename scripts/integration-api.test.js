@@ -116,7 +116,7 @@ test("Echte API und MCP: Benutzergrenzen, Schlüssel, Schreibschutz und Protokol
       try {
         await client.initialize();
         const listed = await client.rpc("tools/list", {});
-        assert.equal(listed.result.tools.length, 22);
+        assert.equal(listed.result.tools.length, 23);
         assert.ok(listed.result.tools.some(tool => tool.name === 'edoku_knowledge' && tool.annotations.readOnlyHint));
         assert.ok(listed.result.tools.every(tool => tool.annotations.readOnlyHint));
         assert.ok(listed.result.tools.some(tool => tool.name === "edoku_document_work_status"));
@@ -132,7 +132,7 @@ test("Echte API und MCP: Benutzergrenzen, Schlüssel, Schreibschutz und Protokol
       try {
         await client.initialize();
         const tools = (await client.rpc("tools/list", {})).result.tools;
-        assert.equal(tools.length, 58);
+        assert.equal(tools.length, 61);
         assert.ok(tools.some(tool => tool.name === "edoku_record_document_work"));
         assert.ok(!tools.some(tool => /approve|freigeben/i.test(tool.name)));
         const read = await client.rpc("tools/call", { name: "edoku_get_project", arguments: { projectId: "same" } });

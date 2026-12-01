@@ -49,7 +49,7 @@ function build({ agent, user, state, pendingFiles = 0, blockers = [] }) {
     questionBatch = { topic, items, remaining: questions.length - items.length, tool: items.every(item => item.registered) ? 'edoku_record_chat_decision' : 'edoku_ask_question', maxQuestions: 3, presentation:'individual_targets' };
   }
   return { policy: POLICY, action, independentTasks, questions: questions.length, pendingFiles,
-    questionBatch, stopReason: action === 'continue' ? null : action === 'ask_batch' ? 'user_answers' : terminal ? state : blockers.some(row => ['technical','configuration'].includes(row.kind)) ? 'technical_blockers' : blockers.length ? 'source_blockers' : action === 'inspect_scope' ? 'scope' : pendingFiles ? 'manual_file_review' : 'external_sources',
+    questionBatch, stopReason: action === 'continue' ? null : action === 'ask_batch' ? 'user_answers' : terminal ? state : user.some(t=>t.code==='SELECT_ARTICLE_CANDIDATE'||t.code==='SELECT_DOCUMENT_CANDIDATE') ? 'user_candidate_choice' : blockers.some(row => ['technical','configuration'].includes(row.kind)) ? 'technical_blockers' : blockers.length ? 'source_blockers' : action === 'inspect_scope' ? 'scope' : pendingFiles ? 'manual_file_review' : 'external_sources',
     onUnchanged: 'do_not_repeat_without_new_evidence', budget: 'honor_user_limit_and_checkpoint_before_exhaustion' };
 }
 module.exports = { POLICY, build, questionTask };

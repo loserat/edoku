@@ -36,6 +36,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
   const service = createIntegrationService(root);
   const firestops = require('../../services/firestopCaptureService').createFirestopCaptureService(service);
   const datasheets = createDatasheetCoverageService(root);
+  const articleCandidates=require('../../services/articleCandidateService').createArticleCandidateService(root);
   const settings = createIntegrationSettingsService(root);
   const assistant = createDocumentAssistantService(root, { checkStorage });
   const readiness = createDocumentationReadinessService(root);
@@ -172,7 +173,18 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
     const options = parse(coverageQuery, req.query);
     const result = await datasheets.inspect(req.user.id, req.params.projectId);
     const items = result.items.filter(item => (!options.articleId || item.id === options.articleId) && (!options.listId || item.references.some(ref=>ref.listId===options.listId&&ref.position===options.position)) && (options.status === 'all' || (options.status === 'open' ? item.status !== 'approved' : item.status === options.status)));
-    return { ...result, ...paginate(items, options), exclusions: result.exclusions.slice(0,3), exclusionsTotal: result.exclusions.length, exclusionsTruncated: result.exclusions.length>3, materialExclusions: require("../../services/documentationMaterialPolicy").effective((await service.get(req.integration,req.params.projectId)).projekt).exclusions };
+    const compactItems=items.map(item=>item.candidateGroups?{...item,candidateGroupCount:item.candidateGroups.length,candidateGroups:item.candidateGroups.filter(g=>!options.listId||g.target.listId===options.listId&&g.target.position===options.position).slice(0,3)}:item);
+    return { ...result, ...paginate(compactItems, options), exclusions: result.exclusions.slice(0,3), exclusionsTotal: result.exclusions.length, exclusionsTruncated: result.exclusions.length>3, materialExclusions: require("../../services/documentationMaterialPolicy").effective((await service.get(req.integration,req.params.projectId)).projekt).exclusions };
+  }));
+  const candidateAccess=[scope('projects:read'),scope('devices:read'),scope('documents:read'),scope('assistant:read'),authorizedProject];
+  router.get('/projects/:projectId/article-candidates',...candidateAccess,respondRead(req=>articleCandidates.list(req.integration,req.params.projectId,req.query)));
+  router.post('/projects/:projectId/article-candidates',...candidateAccess,scope('projects:write'),scope('assistant:write'),guard,audit.middleware,wrap(async(req,res)=>{
+    const result=await articleCandidates.propose(req.integration,req.params.projectId,req.get('if-match'),req.body);
+    res.set('ETag','"'+service.revision(req.integration,req.params.projectId)+'"');return ok(req,res,result,201);
+  }));
+  router.post('/projects/:projectId/article-candidates/:groupId/decisions',...candidateAccess,scope('projects:write'),scope('devices:write'),scope('assistant:write'),guard,audit.middleware,wrap(async(req,res)=>{
+    const result=await articleCandidates.decide(req.integration,req.params.projectId,req.params.groupId,req.get('if-match'),req.body);
+    res.set('ETag','"'+service.revision(req.integration,req.params.projectId)+'"');return ok(req,res,result);
   }));
   router.post('/projects/:projectId/datasheet-searches', scope('projects:write'), scope('devices:read'), scope('documents:read'), scope('assistant:read'), authorizedProject, guard, audit.middleware, wrap(async (req, res) => {
     const result = await datasheets.recordSearch(req.integration, req.params.projectId, req.get('if-match'), req.body);
@@ -283,6 +295,12 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
       let metadata;
       try { metadata = JSON.parse(upload.fields.metadata); } catch { throw fault("Gültige Dokumentmetadaten sind erforderlich.", 400, "VALIDATION_ERROR"); }
       if (metadata.projectDocument) throw fault("Projekttexte über prepare-document vorbereiten.", 400, "VALIDATION_ERROR");
+      if(upload.fields.mode!==undefined&&!['check','propose'].includes(upload.fields.mode))throw fault('Ungültiger Prüfmodus.',400,'VALIDATION_ERROR');
+      if(upload.fields.mode==='check'){
+        if(!metadata.browserSource)throw fault('Lokale Prüfdateien benötigen einen Browser-Quellenbeleg.',400,'BROWSER_SOURCE_REQUIRED');
+        const result=await assistant.manufacturerDocument(req.user.id,req.params.jobId,{mode:'check',metadata},upload.file.buffer);
+        return ok(req,res,result);
+      }
       return ok(req, res, await assistant.propose(req.user.id, req.params.jobId, metadata, upload.file), 201);
     }));
   router.get("/projects/:projectId/device-lists", scope("devices:read"), respondRead(async req => {

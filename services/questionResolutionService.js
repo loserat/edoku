@@ -7,6 +7,11 @@ function resolved(data, job, target, questionId) {
   const index = job.questions.findIndex(q => q.id === questionId);
   if (index >= 0 && job.questions.slice(index + 1).some(q => !q.obsolete && present(q.answer) && q.targets?.some(t => key(t) === key(target)))) return true;
   const missingOnly = job.questions[index]?.intent === 'missing_information';
+  if(target.kind==='device'&&['typ','hersteller'].includes(target.field)) {
+    const row=data.geraetelisten.find(l=>l.id===target.listId)?.positionen.find(r=>r.pos===target.position);
+    if(row&&(data.projekt.assistantCandidateGroups||[]).some(g=>g.kind==='article'&&g.state==='selected'&&g.target.listId===target.listId&&g.target.position===target.position&&require('./articleCandidateService').stateAt(g,row)==='selected'))return true;
+  }
+
   if (target.kind === 'project' && missingOnly) return present(data.projekt[target.field]);
   if (target.kind === 'device' && missingOnly) {
     const list = data.geraetelisten.find(list => list.id === target.listId && list.aktiv !== false && data.leistungsbereiche.aktiv.includes(list.leistungsbereich));

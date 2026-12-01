@@ -50,6 +50,39 @@ function giraOrderRow(text,target){
   .filter(m=>m[1]+m[2]===target.model);
  return rows.length===1?{text:rows[0][0]+'\nEAN: '+rows[0][3]}:null;
 }
+function telegaertnerOrderRow(text,target){
+ const brand=plain(target.manufacturer).normalize('NFKD').replace(/\p{M}/gu,'');
+ const id=String(target.documentModel||target.model||'');
+ if(!['telegartner','telegaertner'].includes(brand)||!target.pageArticleConfirmed||! /^(?:\d{9}|J\d{5}[A-Z]\d{4})$/i.test(id))return null;
+ // The bilingual product table stacks current and legacy order numbers in
+ // one cell. Packaging tables and free mentions cannot establish this binding.
+ const header=/\bBestell-Nr\.\s+Order\s+no\s+Bezeichnung\s+Description\s+Barcode\s+EAN\s+13\s+Farbe\s+Colour\s+VPE\s+PU[ \t]*\r?\n/gi;
+ const rows=[],currentIds=[],legacyIds=[];
+ for(const h of String(text).matchAll(header)){
+  const tail=String(text).slice(h.index+h[0].length);
+  const end=tail.search(/\bBestell-Nr\.|Telegärtner\s+Karl/i);
+  const block=tail.slice(0,Math.min(end<0?tail.length:end,6000));
+  const starts=[...block.matchAll(/^(\d{9})[ \t]*\r?$/gm)];
+  if(starts.length>50)return null;
+  for(let i=0;i<starts.length;i++){
+   const lines=block.slice(starts[i].index,starts[i+1]?.index??block.length).trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+   currentIds.push(starts[i][1]);
+   const legacy=lines[1]?.match(/^(J\d{5}[A-Z]\d{4})\b/i)?.[1];
+   if(legacy)legacyIds.push(legacy.toUpperCase());
+   if(lines.length<2||lines.length>3)continue;
+   const cells=lines[1].match(/^(J\d{5}[A-Z]\d{4})[ \t]{2,}([^\n]{1,160}?)[ \t]{2,}(\d{13})[ \t]{2,}([^\n]{1,60})$/i);
+   if(!cells)continue;
+   const quantity=/^[1-9]\d{0,3}$/.test(cells[4]);
+   if(quantity?lines.length!==2:lines.length!==3||! /^[\p{L} .-]+$/u.test(cells[4])||! /^[\p{L} .-]+[ \t]{2,}[1-9]\d{0,3}$/u.test(lines[2]))continue;
+   const variantText=[cells[2],...(quantity?[]:[cells[4],lines[2].replace(/[ \t]{2,}\d+$/,'')])].join('\n');
+   rows.push({current:starts[i][1],legacy:cells[1].toUpperCase(),text:h[0].trim()+'\n'+lines.join('\n'),variantText});
+  }
+ }
+ const selected=rows.filter(row=>row.current===id||row.legacy===id.toUpperCase());
+ if(selected.length!==1)return null;
+ const row=selected[0];
+ return currentIds.filter(x=>x===row.current).length===1&&legacyIds.filter(x=>x===row.legacy).length===1?{text:row.text,variantText:row.variantText}:null;
+}
 function conduitTable(text,id,family){
  const inner=/Art[.-]*Nr\.?\s*:[^\n]*Type[^\n]*Innen\s*Ø\s*Außen\s*Ø/i.test(text);
  const outer=/Art[.-]*Nr\.?\s*:[^\n]*Type[^\n]*Außen\s*Ø[^\n]*Inhalt/i.test(text);
@@ -173,6 +206,8 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
     evidence={page:p.page,text:row.single&&own?p.text:row.text};via='pdf_article_table';break;}
    const gira=giraOrderRow(p.text,t);
    if(gira&&sourceLinked){evidence={page:p.page,...gira};via='pdf_article_table';break;}
+   const telegaertner=!manual&&sourceLinked&&telegaertnerOrderRow(p.text,t);
+   if(telegaertner){evidence={page:p.page,...telegaertner};via='pdf_article_table';break;}
    const conduit=conduitTable(p.text,t.documentModel||t.model);
    if(conduit){evidence={page:p.page,...conduit};via='pdf_article_table';break;}
    const vertical=verticalProductTable(p.text,t.documentModel||t.model);
@@ -224,7 +259,10 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
   const originProof=t.accessoryDocument&&t.accessoryOriginBound&&sourceLinked&&via==='pdf_product_heading'&&!conflictingPublisher;
   const manufacturerFound=(brandInPdf||Boolean(gtin)||originProof)&&!(t.accessoryDocument&&conflictingPublisher);
   const oboDimensions=evidence?oboPlmDimensions({pages,target:t,evidence:originalEvidence,sourceLinked,manual,truncated}):null;
-  const variantMatch=oboDimensions?oboDimensions.matched:Boolean(evidence)&&String(variant).split(/\s*[·;]\s*/).every(part=>variantFound(evidence.text,part)||dimensionEvidence(evidence.text,part,t)||(/^Nenngröße\s+(\d+)$/i.test(part)&&/fr[aä]nkische/i.test(t.manufacturer)&&evidence.nominalSize===Number(part.match(/\d+/)[0]))||cantileverVariantFound(evidence.text,part,t)||rawVariantFound(evidence.text,part,t)||(/^Typ\s+(.+)$/i.test(part)&&hasIdentifier(t.model,part.match(/^Typ\s+(.+)$/i)[1])&&hasIdentifier(evidence.text,t.documentModel||t.model)));
+  // Barcode/order-number digits are not variant text. A split-cell table
+  // supplies only its own description/colour cells for this comparison.
+  const variantText=evidence?.variantText??evidence?.text;
+  const variantMatch=oboDimensions?oboDimensions.matched:Boolean(evidence)&&String(variant).split(/\s*[·;]\s*/).every(part=>variantFound(variantText,part)||dimensionEvidence(variantText,part,t)||(/^Nenngröße\s+(\d+)$/i.test(part)&&/fr[aä]nkische/i.test(t.manufacturer)&&evidence.nominalSize===Number(part.match(/\d+/)[0]))||cantileverVariantFound(variantText,part,t)||rawVariantFound(variantText,part,t)||(/^Typ\s+(.+)$/i.test(part)&&hasIdentifier(t.model,part.match(/^Typ\s+(.+)$/i)[1])&&hasIdentifier(variantText,t.documentModel||t.model)));
   if(evidence&&t.documentModel&&['pdf_article','pdf_article_table'].includes(via))via='manufacturer_link_alias';
   return {listId:t.listId,position:t.position,manufacturer:t.manufacturer,model:t.model,variant,...(t.documentModel?{documentModel:t.documentModel}:{}),
    ...(oboDimensions?.matched?{variantEvidence:oboDimensions.evidence}:{}),
