@@ -13,7 +13,16 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       if (!response.ok) throw new Error('Fortschritt nicht verfügbar');
       const value = await response.json();
-      if (value.projectId !== bar.dataset.projectId || !Number.isFinite(value.percent) || value.percent < 0 || value.percent > 100) throw new Error('Projektstand nicht verfügbar');
+      if (value.projectId !== bar.dataset.projectId) throw new Error('Projektstand nicht verfügbar');
+      if (value.percent === null) {
+        bar.hidden = true;
+        bar.removeAttribute('aria-valuenow');
+        fill.style.width = '0%';
+        bar.closest('a').title = 'Übersicht · Dokumentationsumfang noch offen';
+        return;
+      }
+      if (!Number.isFinite(value.percent) || value.percent < 0 || value.percent > 100) throw new Error('Projektstand nicht verfügbar');
+      bar.closest('a').title = 'Übersicht';
       fill.style.width = value.percent + '%';
       bar.setAttribute('aria-valuenow', String(value.percent));
       bar.hidden = false;

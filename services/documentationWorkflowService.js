@@ -176,6 +176,9 @@ function createDocumentationWorkflowService(root) {
       let knowledgeSummary = null;
       const work = job ? documentWork.current(data, job).filter(record => record.state !== 'resume' && (record.target.kind !== 'requirement' || !status.requirements.some(r => r.jobId === job.id && r.id === record.target.requirementId && r.fulfilled))) : [];
       const held = task => task.code !== 'REVIEW_FILE' && work.some(record => {
+        // A specific candidate decision has its own lifecycle. A former
+        // generic identity question must not hide newer options or their result.
+        if (task.candidateGroupId) return false;
         if (['CORRECT_REQUIREMENT_MANUFACTURER','CONFIRM_REQUIREMENT_MANUFACTURER'].includes(task.code)) return false;
         if (record.target.kind === 'requirement') return task.target?.kind === 'requirement' && task.target.requirementId === record.target.requirementId;
         if (task.questionId === record.target.questionId) return true;
@@ -195,6 +198,7 @@ function createDocumentationWorkflowService(root) {
         else if(!question||owner==='agent')add(owner,'materials',code,title,target,extra);
       }
       const questions = job?.questions.filter(question => !question.obsolete && (present(question.answer) || require('./questionResolutionService').project(data,job,question))).map(question => present(question.answer) ? question : require('./questionResolutionService').project(data,job,question)) || [];
+      const structureRouting=questions.map(question=>({questionId:question.id,...require('./structureReconciliationService').assess(data,question)})).filter(row=>row.policy);
       for (const question of questions.filter(pendingQuestion).filter(q=>!q.targets?.length||!q.targets.every(t=>t.kind==='device'&&['typ','hersteller'].includes(t.field)&&coverage.items.flatMap(a=>a.candidateGroups||[]).some(g=>g.kind==='article'&&['pending','none','unknown'].includes(g.state)&&g.target.listId===t.listId&&g.target.position===t.position)))) add('user', question.stage || 'project', 'ANSWER_IN_CHAT', question.prompt, null, { questionId: question.id, intent: question.intent || 'confirmation', channel: 'agent_chat', context: question.context || 'Offene Projektangabe', required: question.required, targets: question.targets || [], tool: 'edoku_record_user_answers' });
       const missingTarget = (target, issue, stage, title, research = false, extra = {}) => {
         const question = questions.findLast(item => item.targets?.some(value => targetKey(value) === targetKey(target)));
@@ -236,11 +240,15 @@ function createDocumentationWorkflowService(root) {
             }
             const chosen=group.candidates.find(c=>c.id===group.decision.candidateId);
             if(!chosen)continue;
+            if(group.category==='Datenblätter'&&inventoryArticle.status==='approved'&&chosen.manufacturer===inventoryArticle.manufacturer&&chosen.model===inventoryArticle.model)continue;
             const candidate={...chosen,sourceUrl:chosen.sourceUrl||group.attempt?.sourceUrl};
             const ref=inventoryArticle.references.find(r=>r.listId===group.target.listId&&r.position===group.target.position);
             if(!ref)continue;
             if(group.kind==='article'||group.category==='Datenblätter')reserved.add(JSON.stringify(group.target));
             if(!candidate.sourceUrl){
+              const reviewedAt=Date.parse(inventoryArticle.search?.review?.recordedAt||inventoryArticle.search?.recordedAt),createdAt=Date.parse(group.createdAt),decidedAt=Date.parse(group.decision?.at||group.createdAt);
+              const reviewed=inventoryArticle.recovery?.state==='exhausted'&&[reviewedAt,createdAt,decidedAt].every(Number.isFinite)&&createdAt<=reviewedAt&&decidedAt<=reviewedAt;
+              if (['not_found','blocked'].includes(inventoryArticle.status) && inventoryArticle.search?.outcome !== 'retry' && (inventoryArticle.search?.sources?.includes(candidate.manufacturerPageUrl)||reviewed)) continue;
               add('agent','evidence','FIND_SELECTED_ARTICLE_DOCUMENT','Unterlage zum bestätigten Artikel finden: '+candidate.title,choiceTarget,{candidateGroupId:group.id,tool:'edoku_find_manufacturer_documents',call:{tool:'edoku_find_manufacturer_documents',arguments:{projectId,jobId:job.id,...group.target,manufacturerPageUrl:candidate.manufacturerPageUrl,category:group.category}},instructions:'Gespeicherte Artikelentscheidung und Herstellerseite nutzen, Original-Link kompakt ermitteln und anschließend regulär prüfen/vorschlagen. Keine erneute Artikelrückfrage.'});continue;
             }
             const alreadyCovered=group.category==='Datenblätter'&&!inventoryArticle.uncoveredReferences.some(r=>r.listId===ref.listId&&r.position===ref.position)||job.documents.some(d=>['pending','approved'].includes(d.state)&&d.category===group.category&&d.deviceReferences.some(r=>r.listId===ref.listId&&r.position===ref.position));
@@ -274,7 +282,8 @@ function createDocumentationWorkflowService(root) {
             article:details.article, recovery:article.recovery, tool:'edoku_datasheet_coverage',
             instructions:'Aktuellen Einzelbefund und vorhandene Material-/Antwortbelege prüfen. Neue offizielle Produktquelle gezielt suchen, Artikel und Variante unverändert lassen. Maximal zwei unterschiedliche Quellenwege; keine unveränderte PDF-Prüfung wiederholen. Neue Quelle regulär prüfen/vorschlagen. Ohne neue Evidenz edoku_record_datasheet_search mit outcome=reviewed, reviewOf=recovery.fingerprint, konkretem Grund, geprüften sources und tatsächlichem Beleg speichern. Danach andere Aufgaben weiterbearbeiten; nur echte Restmehrdeutigkeit gebündelt fragen.'
           });
-          if (article.status === 'research' && article.search?.retryKind === 'manufacturer_links') {
+          if(article.status==='research'&&article.search?.retryKind==='article_candidates')add('agent','materials','FIND_ARTICLE_CANDIDATES',`Belegte Artikeloptionen finden: ${article.manufacturer} ${article.model}`,target,{...details,tool:'edoku_propose_article_candidates',instructions:'Die Herstellerquelle ist korrigiert, die Artikelidentität noch nicht bestätigt. Gespeicherte Quellen/Eckdaten gezielt nutzen; höchstens zwei offizielle Quellenwege und maximal drei belegte Optionen mit Unterschieden vorlegen. Keine unbekannte Artikelnummer durch erneute PDF-Prüfung bestätigen. Ohne plausible Kandidaten needs_identity mit candidateSearchCompleted=true und tatsächlichem Beleg speichern. Keine Dateifreigabe.'});
+          else if (article.status === 'research' && article.search?.retryKind === 'manufacturer_links') {
             const manufacturerPageUrl = article.search.sources.find(url => require('./manufacturerSourcePolicy').trustedPage(article.manufacturer,url) && !new URL(url).pathname.toLowerCase().endsWith('.pdf'));
             const device = article.uncoveredReferences[0];
             add('agent','evidence','REFRESH_MANUFACTURER_LINKS',`Herstellerlinks aktualisieren: ${article.manufacturer} ${article.model}`,target,{
@@ -283,6 +292,7 @@ function createDocumentationWorkflowService(root) {
               instructions:'Die alte PDF-Adresse war nicht bestätigt. Veröffentlichte Original-Links einmal gezielt neu ermitteln. Bei productPages nur den exakt benannten Artikel öffnen, keine kompatiblen Vorgänger gleichsetzen. Aktuelles Original durch edoku_propose_document prüfen/vorschlagen. Bleibt die Quelle gesperrt, konkreten resolution.code als blockerCode speichern; keine Wiederholung ohne neuen Beleg. Keine Gerätewerte oder Freigaben ändern.'
             });
           }
+          else if(article.status==='research'&&article.search?.retryKind==='compatibility')add('agent','evidence','RESEARCH_COMPATIBILITY_EVIDENCE',`Kompatibilitätsbeleg prüfen: ${article.manufacturer} ${article.model}`,target,{...details,tool:'edoku_propose_document',category:'Datenblätter',requiredInputs:['manufacturerPageUrl','sourceUrl','compatibilitySource'],instructions:'Eigenes Datenblatt erhalten. Zusätzlich die exakte Herstellerseite und das dort verlinkte Original-PDF des benannten Bezugskanals als compatibilitySource mit model, manufacturerPageUrl und sourceUrl übergeben. Edoku prüft beide Artikel und die beschriftete Systemöffnung. Keine Maße gleichsetzen oder Gerätewerte ändern. Zusatzbeleg wird nicht automatisch als Anhang übernommen; neue Datei nur zur manuellen Einzelprüfung vorschlagen.'});
           else if (['research', 'rejected'].includes(article.status)) add('agent', 'evidence', retryDocument ? 'RETRY_DATASHEET_CHECK' : 'RESEARCH_DATASHEET', `${retryDocument ? 'Vorhandenes Datenblatt erneut prüfen' : 'Datenblatt'}: ${article.manufacturer} ${article.model}`, target, { ...details, rejected: article.rejected, tool: 'edoku_propose_document', category: 'Datenblätter', instructions: (retryDocument ? 'Gespeicherte Originalquellen nach behobener Prüfsperre gezielt erneut prüfen, nicht dieselbe Datenblattsuche wiederholen. Quellen bei Bedarf über contextRead lesen. ' : '') + 'Offizielle Produktseite einmal ermitteln; edoku_find_manufacturer_documents liefert gezielt maximal drei PDF-Links ohne HTML-Volltext; manufacturerPageUrl und sourceUrl an edoku_propose_document übergeben. Edoku lädt das PDF und prüft Artikelnummer und Variante. Nur passende Unterlagen einmal vorschlagen; mode check prüft ohne Vorschlag. Kein vollständiges PDF im Chat lesen oder routinemäßig rendern. Frühere Ablehnungen beachten. Keine ähnliche Variante verwenden. Bei mehrdeutiger Artikelidentität belegte Optionen über edoku_propose_article_candidates vorlegen; keine Gerätewerte erraten. Einen belegten Nichtfund über edoku_record_datasheet_search speichern; keine Dateifreigabe.' });
           else if (article.status === 'ready_to_link') add('agent', 'evidence', 'LINK_EXISTING_DATASHEET', `Vorhandenes Datenblatt zuordnen: ${article.manufacturer} ${article.model}`, target, { ...details, documents: article.reusable, tool: 'edoku_link_existing_document' });
           else if (article.status === 'needs_identity') {
@@ -365,7 +375,16 @@ function createDocumentationWorkflowService(root) {
             ...(issue.requirementId ? {requirementId:issue.requirementId,jobId:job.id,contextRead:{tool:'edoku_documentation_status',arguments:{projectId,jobId:job.id,section:'requirements',entryId:issue.requirementId,limit:1}}} : {}),
             repeatWithoutNewEvidence:false});
         }
-        for (const question of questions.filter(question => question.targets?.some(target => target.kind === 'structure') && present(question.answer))) add('agent', question.stage, 'RESOLVE_STRUCTURE_GAP', question.prompt, null, { questionId: question.id, answer: question.answer, targets: question.targets, tool: 'edoku_get_section', instructions: 'Vorhandene Struktur und Antwort abgleichen. Dieser Zugang ändert keine globalen Strukturen und erfindet keine Felder. Fehlende unterstützte Erweiterung im Agentenchat als offene Produktaufgabe melden; betroffene Daten nicht falsch ablegen.' });
+        // An answered ad-hoc structure request has no supported write operation.
+        // Keep its evidence/history, but never count a read-only lookup as work
+        // the agent can execute repeatedly. Other supported tasks remain ready.
+        for(const question of questions.filter(q=>q.targets?.some(t=>t.kind==='structure')&&present(q.answer))){
+          if(held({code:'RESOLVE_STRUCTURE_GAP',questionId:question.id}))continue;
+          if(structureRouting.some(row=>row.questionId===question.id&&row.state==='routed'))continue;
+          blockers.push({code:'STRUCTURE_RECONCILIATION_REQUIRED',kind:'technical',owner:'maintainer',jobId:job.id,questionId:question.id,
+            resumeWhen:'Beantwortetes Strukturziel mit dem Bestand abgleichen und einen unterstützten Abschluss- oder Bearbeitungsvorgang bereitstellen. Keine Materialliste erneut anfordern oder Angaben als erledigt erfinden.',
+            contextRead:{tool:'edoku_get_documentation_job',arguments:{projectId,jobId:job.id,section:'questions',entryId:question.id,limit:1}},repeatWithoutNewEvidence:false});
+        }
         for (const document of status.pendingDocuments) add('user', 'review', 'REVIEW_FILE', document.title, { kind: 'proposal', proposalId: document.proposalId }, { channel: 'edoku_gui', url: `/assistent/auftraege/${document.jobId}/dateien/${document.proposalId}` });
         for (const list of [agent, user]) for (let i = list.length - 1; i >= 0; i--) if (held(list[i])) list.splice(i, 1);
         if (job) {
@@ -417,12 +436,12 @@ function createDocumentationWorkflowService(root) {
         code: 'REPORT_BLOCKERS', blockerCode: blockerSummary.next.code,
         instructions: 'Konkreten Prüfbefund gezielt lesen und einmal mit Zuständigkeit melden. Technische Fehler nicht als fehlende Benutzerangabe behandeln. Keine Softwareänderung im Doku-Lauf. Nur mit neuer Quelle, Artikelinformation oder behobener Prüfung über edoku_record_datasheet_search outcome=retry wiederaufnehmen; keine blinden Wiederholungen. Dateiprüfung bleibt separat möglich.'
       } : null;
-      const nextAction = job?.status === 'closed' ? null : agent[0] || blockedAction || user[0] || null;
+      const nextAction = job?.status === 'closed' ? null : agent[0] || user.find(task => ['SELECT_ARTICLE_CANDIDATE','SELECT_DOCUMENT_CANDIDATE'].includes(task.code)) || blockedAction || user[0] || null;
       const resetGeneration=projectResetGeneration(connection(),userId,projectId);
       const result = {
         ...(resetGeneration?{reset:{generation:resetGeneration,materialPolicy:'new_material_only',instruction:'Dieses Projekt wurde bewusst zurückgesetzt. Frühere Materiallisten und Aufträge aus dem Chat nicht wieder einspielen. Nur neu bereitgestellte Materialien und den neuen Auftrag verwenden.'}}:{}),
         ...(knowledgeSummary ? {knowledge:knowledgeSummary} : {}),
-        contractVersion: '2.10', progress: require('./documentationProgressService').compactProgress(status.progress), blockers:blockerSummary, material: material.summary, projectId, jobId: job?.id || null, jobVersion: job?.version || null,
+        contractVersion: '2.12', structureRouting:{policy:'historical_structure_routing_v1',routed:structureRouting.filter(row=>row.state==='routed').length,unsupported:structureRouting.filter(row=>row.state==='unsupported').length}, progress: require('./documentationProgressService').compactProgress(status.progress), blockers:blockerSummary, material: material.summary, projectId, jobId: job?.id || null, jobVersion: job?.version || null,
         projectETag: revision ? `"${revision}"` : null, checkpoint: hash(['2.9',execution.policy,blockerSummary,userId,projectId,job?.id,revision,job?.version,agent,user,work,view,limit,offset]), state, execution,
         stage: nextAction?.stage || (state === 'technically_complete' ? 'export' : 'project'), nextAction,
         policy: { documentScope: policy?.documentScope || 'internal', requirementScopes: policy?.requirementScopes || [], excludeConsumables: policy?.excludeConsumables !== false, materialExclusions: require('./documentationMaterialPolicy').effective(data.projekt).exclusions, materialPolicy: require('./documentationMaterialPolicy').POLICY, fileApproval: 'manual_gui_per_file', questions: 'agent_chat', research: 'manufacturer_sources_first', fireProtectionWorkflow: require('./fireProtectionPolicy').POLICY,productDocumentCheck:require('./productDocumentVerificationService').POLICY, ...(status.firestopDocumentation.active ? { firestopDocuments: firestopDocs.POLICY } : {}) },
@@ -430,6 +449,7 @@ function createDocumentationWorkflowService(root) {
         rules: ['Aktualisierte continuation aus Schreibantworten verwenden; nur bei refresh_required oder neuer Änderung kompakt neu lesen. Bei Versionskonflikt neu lesen und Änderungen abgleichen.', 'Vorhandene Angaben und passende freigegebene Unterlagen zuerst nutzen; erst dann recherchieren und anschließend gezielt nachfragen.', 'Neue Datenblätter und Anleitungen benötigen eine verlinkende Hersteller-Produktseite sowie die gezielte serverseitige PDF-, Artikelnummern- und Variantenprüfung. Unklare Befunde gezielt klären; keine wiederholten Vollabrufe.', 'Unabhängige Agentenaufgaben trotz offener Rückfragen weiterbearbeiten. Keine erfundenen Projektfakten, Messwerte, Abnahmen oder Unterschriften.', 'edoku gibt Felder, Leistungsbereiche und Kapitel vor. Strukturlücken im Chat klären; keine Ersatzstruktur erfinden.', 'Dateien bleiben Vorschläge bis zur individuellen manuellen GUI-Freigabe. Interne Texte niemals automatisch zum Kundenexport machen.'],
         stages: stageStates, agentActions: { total: agent.length, items: agent.slice(offset, offset + limit), limit, offset }, userActions: { total: user.length, items: user.slice(offset, offset + limit), limit, offset },
         structure: {
+          reconciliations:{total:structureRouting.length,items:structureRouting.slice(offset,offset+limit),limit,offset},
           serviceAreas: data.leistungsbereiche,
           deviceLists: data.geraetelisten.map(list => ({ id: list.id, title: list.titel || list.id, active: list.aktiv !== false && data.leistungsbereiche.aktiv.includes(list.leistungsbereich), serviceArea: list.leistungsbereich, positions: list.positionen.length, fields: deviceListFieldsForLeistungsbereich(list.leistungsbereich).map(({ name, label, required }) => ({ name, label, required })) })),
           chapters: data.matrix.filter(entry => entry.aktiv && entry.export !== false).map(entry => ({ id: entry.id, title: entry.titel, chapter: entry.kapitel || '', form: entry.formularart || '', required: Boolean(entry.pflicht) })),
@@ -446,7 +466,7 @@ function createDocumentationWorkflowService(root) {
       return {
         ...(result.reset?{reset:result.reset}:{}),
         ...(knowledgeSummary ? {knowledge:knowledgeSummary} : {}),
-        contractVersion: result.contractVersion, progress: result.progress, blockers:result.blockers, changed:true, view: 'compact', projectId, jobId: result.jobId,
+        contractVersion: result.contractVersion, structureRouting:result.structureRouting, progress: result.progress, blockers:result.blockers, changed:true, view: 'compact', projectId, jobId: result.jobId,
         jobVersion: result.jobVersion, projectETag: result.projectETag, checkpoint: result.checkpoint,
         state, stage: result.stage, nextAction, execution, material: result.material,
         policy: { fileApproval: result.policy.fileApproval, documentScope: result.policy.documentScope, excludeConsumables: result.policy.excludeConsumables, materialExclusions: result.policy.materialExclusions, materialPolicy: result.policy.materialPolicy, questions: result.policy.questions, research: result.policy.research,productDocumentCheck:require('./productDocumentVerificationService').POLICY, fireProtectionWorkflow:require('./fireProtectionPolicy').POLICY, ...(result.policy.firestopDocuments ? { firestopDocuments: result.policy.firestopDocuments } : {}) },

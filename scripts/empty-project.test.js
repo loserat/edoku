@@ -73,7 +73,7 @@ test('Echte GUI-Neuanlage startet leer, setzt nur dieses neue Projekt aktiv und 
   const login=await(await browser('/login')).text(),csrf=login.match(/name="csrf-token" content="([a-f0-9]+)"/)[1];
   assert.equal((await browser('/login',{method:'POST',body:new URLSearchParams({email:'alice',password:f.password,_csrf:csrf})})).status,302);
   const html=await(await browser('/projekte')).text(),token=html.match(/name="csrf-token" content="([a-f0-9]+)"/)[1];
-  const created=await browser('/projekte',{method:'POST',body:new URLSearchParams({_csrf:token,projektname:'GUI leer',projektnummer:'NEU-GUI'})});assert.equal(created.status,302);assert.equal(new URL(created.headers.get('location'),f.base).pathname,'/projekt');
+  const created=await browser('/projekte',{method:'POST',body:new URLSearchParams({_csrf:token,projektname:'GUI leer',projektnummer:'NEU-GUI'})});assert.equal(created.status,302);assert.equal(new URL(created.headers.get('location'),f.base).pathname,'/projekte');
   const id=f.db.prepare("SELECT current_project_id FROM users WHERE id='alice'").get().current_project_id;assert.notEqual(id,'same');assertEmpty(await documents(f,id));assert.equal(existing(f),before);
   assert.equal((await browser('/geraetelisten')).status,200);
  }finally{await f.cleanup();}

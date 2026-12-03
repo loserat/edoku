@@ -12,7 +12,7 @@ const store = require("../../services/projectDataStoreService");
 const { categories } = require("../api/assistantSchemas");
 const { createDocumentationReadinessService } = require("../../services/documentationReadinessService");
 const { createIdempotencyService } = require("../../services/idempotencyService");
-const { connection, getCurrentProjectId } = require("../../services/dbService");
+const { connection, getCurrentProjectId, getProject } = require("../../services/dbService");
 const crypto = require("node:crypto");
 const { dataFilesForProject } = require("../../services/projectArchiveService");
 const { deviceReferenceOptions, referencesForDocument, referenceKey } = require("../../services/deviceDocumentService");
@@ -51,7 +51,12 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   router.use((req, res, next) => {
     try {
       const projectId = getCurrentProjectId(req.user.id);
-      if (!projectId) throw fault('Bitte zuerst ein Projekt in der Projektverwaltung öffnen.', 409, 'ACTIVE_PROJECT_REQUIRED');
+      const current = projectId && getProject(req.user.id, projectId);
+      if (!current || current.status === 'geloescht') {
+        const existing = connection().prepare("SELECT 1 FROM projects WHERE user_id=? AND status<>'geloescht' LIMIT 1").get(req.user.id);
+        if (!existing && ['GET', 'HEAD'].includes(req.method) && !/application\/json/i.test(req.get('accept') || '')) return res.redirect('/projekte');
+        throw fault('Bitte zuerst ein Projekt in der Projektverwaltung öffnen.', 409, 'ACTIVE_PROJECT_REQUIRED');
+      }
       service.project(req.user.id, projectId);
       req.assistantProjectId = projectId;
       res.locals.currentProjectId = projectId;
@@ -182,7 +187,9 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   }));
   router.post('/materialregeln', auditAction('assistant.material_policy.update'), wrap(async(req,res)=>{
     const policy=require('../../services/documentationMaterialPolicy');
-    const exclusions=require('../api/materialPolicySchemas').exclusions.parse(Object.fromEntries(policy.keys.map(key=>[key,req.body[key]==='on'])));
+    if(req.body.materialPolicyFormVersion && req.body.materialPolicyFormVersion!=='2')throw fault('Unbekannte Materialauswahl. Bitte die Seite neu laden.',400,'MATERIAL_POLICY_FORM_INVALID');
+    const submittedKeys=req.body.materialPolicyFormVersion==='2'?policy.keys:policy.legacyKeys;
+    const exclusions=require('../api/materialPolicySchemas').exclusions.parse(Object.fromEntries(submittedKeys.map(key=>[key,req.body[key]==='on'])));
     const projectId=req.assistantProjectId;
     const auth={user:req.user,token:{projectIds:[projectId],scopes:['projects:write']}};
     await require('../../services/integrationService').createIntegrationService(root).mutate(auth,projectId,req.body.revision,async files=>{

@@ -62,7 +62,7 @@ Eine echte Neuinstallation aktiviert die beiden aktuellen Speicherstufen: vollst
 
 Compose bindet `storage/` vom Rechner nach `/app/storage/` ein. Datenbank und Projekte überstehen deshalb einen Austausch des Containers, solange dieselben fünf Laufzeitordner erhalten bleiben. Die Datenbank ist nicht als vorgefüllte Datei Teil des GitHub-Repositories. Eine vorhandene Datenbank wird nicht durch eine neue ersetzt; eine vorhandene leere Datenbank wird auch nicht automatisch mit Startkonten gefüllt. `storage/app.db` niemals löschen, um ein Konto oder eine Installation vermeintlich zurückzusetzen.
 
-Bestehende Installationen wechseln nicht allein durch einen Programmneustart in einen neuen Speicherstand. Zunächst Vollsicherung und Projektkopien prüfen, danach gegebenenfalls [SQLite ausdrücklich aktivieren](docs/SQLITE_PROJEKTDATEN.md). Status im passenden Programmabbild prüfen:
+Bestehende Installationen wechseln nicht allein durch einen Programmneustart in einen neuen Speicherstand. Zunächst Vollsicherung und Projektkopien prüfen, danach gegebenenfalls [SQLite ausdrücklich aktivieren](docs/TECHNIK.md#lokale-projektspeicherung). Status im passenden Programmabbild prüfen:
 
 ```bash
 docker compose run --rm --no-deps edoku npm run storage:status -- --root /app
@@ -110,7 +110,7 @@ storage/imports/
 output/
 ```
 
-Die gesamten fünf Laufzeitordner müssen gemeinsam gesichert werden. Insbesondere enthält `storage/app.db` nach SQLite-Aktivierung auch die aktuellen Projektinhalte. Alte Projekt-JSON-Dateien sind dann nur Ausgangskopien. Details: [SQLite-Projektdaten](docs/SQLITE_PROJEKTDATEN.md). Die privaten Inhalte unter `storage/` und `output/` werden nicht in Git versioniert.
+Die gesamten fünf Laufzeitordner müssen gemeinsam gesichert werden. Insbesondere enthält `storage/app.db` nach SQLite-Aktivierung auch die aktuellen Projektinhalte. Alte Projekt-JSON-Dateien sind dann nur Ausgangskopien. Details: [SQLite-Projektdaten](docs/TECHNIK.md#lokale-projektspeicherung). Die privaten Inhalte unter `storage/` und `output/` werden nicht in Git versioniert.
 
 ## Docker-Volumes
 
@@ -137,7 +137,7 @@ Die automatisierten Prüfungen werden in [docs/TESTS.md](docs/TESTS.md) beschrie
 
 Für produktiven Serverbetrieb müssen unter anderem HTTPS, sichere Secrets, Härtung der Sessions, Benutzerrollen, Backups und Reverse-Proxy-Konfiguration geprüft werden.
 
-Selbstregistrierung ist standardmäßig geschlossen. Neue Passwörter müssen 12 bis 256 Zeichen enthalten und dürfen nicht nur aus Leerzeichen bestehen; vorhandene Passwörter werden beim Update nicht geändert. Systemadmins können Benutzer in der Anwendung sperren, wieder aktivieren, Rollen ändern und Passwörter zurücksetzen. Details: [Benutzerverwaltung](docs/BENUTZERVERWALTUNG.md). Für öffentliche Installationen sollten die bekannten Startpasswörter direkt nach dem ersten Start geändert und nicht benötigte Konten gesperrt werden.
+Selbstregistrierung ist standardmäßig geschlossen. Neue Passwörter müssen 12 bis 256 Zeichen enthalten und dürfen nicht nur aus Leerzeichen bestehen; vorhandene Passwörter werden beim Update nicht geändert. Systemadmins können Benutzer in der Anwendung sperren, wieder aktivieren, Rollen ändern und Passwörter zurücksetzen. Details: [Benutzerverwaltung](docs/BEDIENUNGSANLEITUNG.md#konten-und-berechtigungen). Für öffentliche Installationen sollten die bekannten Startpasswörter direkt nach dem ersten Start geändert und nicht benötigte Konten gesperrt werden.
 
 ## Serverbetrieb: Cookie-Optionen
 

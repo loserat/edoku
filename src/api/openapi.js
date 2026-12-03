@@ -9,7 +9,7 @@ const { askInput, startInput, researchInput, nextActionQuery } = require('./work
 const datasheet = require('./datasheetSchemas');
 const documentWork = require('./documentWorkSchemas');
 const content = schema => ({ "application/json": { schema } });
-const errorSchema = { type: "object", required: ["success", "error", "requestId"], properties: { success: { const: false }, error: { type: "object", required: ["code", "message"], properties: { code: { type: "string" }, message: { type: "string" }, verification: { type: "object", description: "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED." } } }, requestId: { type: "string" } } };
+const errorSchema = { type: "object", required: ["success", "error", "requestId"], properties: { success: { const: false }, error: { type: "object", required: ["code", "message"], properties: { code: { type: "string" }, message: { type: "string" }, verification: { type: "object", description: "Kompakter serverseitiger Produktprüfbefund bei PRODUCT_DOCUMENT_UNCONFIRMED." }, recovery: {type:"object",description:"Optionaler read-only Folgeplan datasheet_recovery_v1: gezielten Prüfbefund versionsgeschützt über vorhandene Werkzeuge speichern; keine automatische Änderung oder Dateifreigabe."} } }, requestId: { type: "string" } } };
 const param = name => ({ name, in: "path", required: true, schema: { type: "string", pattern: "^[a-z0-9][a-z0-9_-]{0,79}$" } });
 const projectParam = param("projectId"), jobParam = param("jobId"), exportParam = param("exportId");
 const listParam = { name: "listId", in: "path", required: true, schema: { type: "string", minLength: 1, maxLength: 100 } };

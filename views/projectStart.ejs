@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <%- include('partials/head', { pageTitle: 'Erstes Projekt anlegen' }) %>
+    <link rel="stylesheet" href="/css/components/project-start.css">
+  </head>
+  <body>
+    <%- include('partials/header', { active }) %>
+    <main id="main-content" tabindex="-1" class="project-start-page">
+      <section class="project-start-card" aria-labelledby="project-start-title">
+        <p class="eyebrow">Willkommen bei edoku</p>
+        <h1 id="project-start-title"><%= typeof additionalProject !== 'undefined' && additionalProject ? 'Neues Projekt anlegen' : 'Lege dein erstes Projekt an' %></h1>
+        <p><%= typeof additionalProject !== 'undefined' && additionalProject ? 'Gib dem neuen Projekt einen Namen.' : 'Noch keine Projekte vorhanden. Mit einem Namen geht es los.' %></p>
+        <%- include('partials/flash', { flash }) %>
+        <% if (user.role !== 'viewer') { %>
+          <form action="/projekte" method="post" class="stack-form">
+            <%- include('partials/formSecurity') %>
+            <label><span>Projektname</span><input type="text" name="projektname" required maxlength="200" autocomplete="off" placeholder="z. B. Logistikhalle"></label>
+            <label><span>Projektnummer <small>optional</small></span><input type="text" name="projektnummer" maxlength="100" autocomplete="off"></label>
+            <button type="submit">Projekt anlegen →</button>
+          </form>
+          <p class="field-hint">Danach ergänzt du die Stammdaten und fügst deine Materialliste hinzu.</p>
+          <a class="project-start-import" href="/projektarchiv">Vorhandenes Projekt importieren</a>
+        <% } else { %>
+          <p>Bitte deinen Systemadmin, ein Projekt für dich bereitzustellen.</p>
+        <% } %>
+      </section>
+    </main>
+    <%- include('partials/footer') %>
+    <script src="/js/app.js"></script>
+  </body>
+</html>

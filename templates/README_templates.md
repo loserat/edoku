@@ -1,12 +1,3 @@
-# Templates
+# Lokale Vorlagen
 
-Dieser Ordner ist fuer spaetere Dokumentvorlagen vorgesehen.
-
-Moegliche Vorlagen in weiteren Versionen:
-
-- Deckblatt fuer Projektdokumentation
-- Inhaltsverzeichnis
-- Pruefprotokoll-Uebersichten
-- Anlagenlisten
-- Fotodokumentation
-- Export-Layouts fuer PDF
+Eigene PDF- und Formularvorlagen gehören zur jeweiligen Installation und bleiben lokal. edoku legt benötigte Verzeichnisse beim Start an. Produktweite Formular-Standardwerte stehen im Quellcode, insbesondere in `services/formTemplateService.js`.

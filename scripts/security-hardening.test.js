@@ -131,6 +131,8 @@ test('Echte HTTP-Kette schützt gespeicherte Anhangstitel, begrenzt Bodies und p
     assert.doesNotMatch(login.response.headers.get('content-security-policy').split(';').find(x=>x.includes('script-src')),/unsafe-inline/);
     const token=login.html.match(/name="csrf-token" content="([^"]+)"/)[1];
     const signed=await fetch(app.base+'/login',{method:'POST',redirect:'manual',headers:{Cookie:cookies(login.response)},body:new URLSearchParams({_csrf:token,email:'security-test',password})});assert.equal(signed.status,302);cookies(signed);await signed.text();
+    const welcome=await get('/dashboard'),initialCsrf=welcome.html.match(/name="csrf-token" content="([^"]+)"/)[1];
+    const created=await fetch(app.base+'/projekte',{method:'POST',redirect:'manual',headers:{Cookie:[...cookieJar].map(([k,v])=>k+'='+v).join('; ')},body:new URLSearchParams({_csrf:initialCsrf,projektname:'Sicherheitsprüfung'})});assert.equal(created.status,302);await created.text();
     const page=await get('/geraetelisten'),revision=page.html.match(/name="edoku-project-revision" content="([^"]*)"/)[1],csrf=page.html.match(/name="csrf-token" content="([^"]+)"/)[1];
     const pdf=await require('pdf-lib').PDFDocument.create();pdf.addPage();const form=new FormData();form.set('_csrf',csrf);form.set('_projectRevision',revision);form.set('title',attack);form.set('file',new Blob([await pdf.save()],{type:'application/pdf'}),'synthetic.pdf');
     const upload=await fetch(app.base+'/anhaenge/upload?kategorie=Bedienungsanleitungen',{method:'POST',redirect:'manual',headers:{Cookie:[...cookieJar].map(([k,v])=>k+'='+v).join('; ')},body:form});assert.equal(upload.status,302);assert.doesNotMatch(upload.headers.get('location'),/[?&]error=/);await upload.text();

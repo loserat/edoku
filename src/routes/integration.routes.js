@@ -284,8 +284,19 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
   }));
   router.post('/projects/:projectId/assistant/jobs/:jobId/manufacturer-documents',scope('assistant:write'),scope('projects:read'),scope('devices:read'),scope('documents:read'),authorizedProject,authorizedJob,guard,audit.middleware,wrap(async(req,res)=>{
     const input=parse(require('../api/productDocumentSchemas').manufacturerDocumentInput,req.body);
-    const result=await assistant.manufacturerDocument(req.user.id,req.params.jobId,input);
-    return ok(req,res,result,input.mode==='check'?200:201);
+    try {
+      const result=await assistant.manufacturerDocument(req.user.id,req.params.jobId,input);
+      return ok(req,res,result,input.mode==='check'?200:201);
+    } catch(error) {
+      if(error.apiCode==='PRODUCT_DOCUMENT_UNCONFIRMED'&&error.verification&&req.integration.token.scopes.includes('assistant:read')) {
+        try {
+          error.recovery=await require('../../services/datasheetRecoveryService').recoveryForFailure(root,req.user.id,req.params.projectId,{
+            category:input.metadata.category,targets:(error.verification.targets||[]).filter(t=>t.state!=='matched'),
+            sources:[input.metadata.manufacturerPageUrl,input.metadata.sourceUrl],reason:error.verification.reason,resolution:require('../../services/workflowBlockerService').verificationResolution(error.verification)});
+        } catch { /* Optional advice must never hide or replace the original verification failure. */ }
+      }
+      throw error;
+    }
   }));
   router.post("/projects/:projectId/assistant/jobs/:jobId/documents", scope("assistant:write"), authorizedProject, authorizedJob,
     (req, res, next) => req.is("multipart/form-data") ? express.raw({ type: "multipart/form-data", limit: "15mb" })(req, res, next) : next(fault("Ein Multipart-Upload ist erforderlich.", 415, "UNSUPPORTED_MEDIA_TYPE")),

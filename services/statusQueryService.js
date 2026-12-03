@@ -24,11 +24,12 @@ function statusPage(base, rows, { limit, offset, view = 'compact' }, project = r
   return value;
 }
 const pick = (row, fields) => Object.fromEntries(fields.filter(key => row[key] !== undefined).map(key => [key, row[key]]));
-function compactStatusRow(section, row) {
+function compactStatusRow(section, row, projectId) {
   if (section === 'requirements') return { ...pick(row, ['id', 'jobId', 'category', 'scope', 'applicable', 'exclusionReason', 'fulfilled', 'fulfilledBy']), title: brief(row.title, 200),
     deviceCount: (row.devices || (row.device ? [row.device] : [])).length, dependencyCount: (row.dependsOn || []).length };
   if (section === 'issues') return { ...pick(row, ['code', 'jobId', 'requirementId', 'questionId', 'listId', 'position', 'field', 'documentId', 'proposalId', 'entryId']),
-    key: brief(row.key, 300), message: brief(row.message), detailsAvailable: true };
+    key: brief(row.key, 300), message: brief(row.message), detailsAvailable: true,
+    contextRead:{tool:'edoku_documentation_status',arguments:{projectId,...(row.jobId?{jobId:row.jobId}:{}),section:'issues',issueKey:row.key,view:'full',limit:1}} };
   if (section === 'questions') return { id: row.id, prompt: brief(row.prompt), required: row.required, issueKey: brief(row.issueKey, 300) };
   if (section === 'documents') return { ...pick(row, ['jobId', 'proposalId']), title: brief(row.title, 200) };
   return { ...pick(row, ['id', 'status', 'required']), title: brief(row.title, 200), reason: brief(row.reason) };
@@ -50,11 +51,15 @@ function readinessView(status, query, jobVersion = null) {
     return base;
   }
   let rows = { issues: status.issues, questions: status.suggestedQuestions, documents: status.pendingDocuments, requirements: status.requirements, outputs: missingOutputs }[query.section];
+  if(query.issueKey){
+    rows=rows.filter(row=>row.key===query.issueKey);
+    if(!rows.length)throw fault('Statusproblem wurde nicht gefunden.',404,'NOT_FOUND');
+  }
   if (query.entryId) {
     rows = rows.filter(row => row.id === query.entryId);
     if (!rows.length) throw fault('Anforderung wurde nicht gefunden.', 404, 'NOT_FOUND');
   }
-  return statusPage(base, rows, query, query.view === 'compact' ? row => compactStatusRow(query.section, row) : row => row);
+  return statusPage(base, rows, query, query.view === 'compact' ? row => compactStatusRow(query.section, row, status.projectId) : row => row);
 }
 function compactWorkRow(row) {
   return { target: row.target, state: row.state, reason: brief(row.reason), ...(row.resumeCondition ? { resumeCondition: brief(row.resumeCondition, 160) } : {}),

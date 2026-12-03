@@ -40,6 +40,9 @@
             <div><dt>MCP</dt><dd data-component-version="mcp"><%= mcpVersion %></dd></div>
             <div><dt>API</dt><dd data-component-version="api"><%= apiVersion %></dd></div>
           </dl>
+          <% if (isSystemAdmin) { %>
+            <div class="system-reset-entry"><div><strong>Werkseinstellungen</strong><small>edoku vollständig zurücksetzen</small></div><a class="system-reset-button" href="/einstellungen/werkseinstellungen"><%- include("partials/icon", { name: "trash" }) %><span>Zurücksetzen …</span></a></div>
+          <% } %>
           <div class="form-grid compact">
             <label>
               <span>App-Titel</span>

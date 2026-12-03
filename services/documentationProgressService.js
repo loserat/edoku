@@ -4,7 +4,7 @@ const { normalizeBrandschutz, BRANDSCHUTZ_REQUIRED_FIELDS } = require('./brandsc
 const materialPolicy = require('./documentationMaterialPolicy');
 const targetKey = require('./questionResolutionService').key;
 
-const POLICY = 'documentation_inputs_v2';
+const POLICY = 'documentation_inputs_v3';
 const present = value => String(value ?? '').trim().length > 0;
 function count(total, missing) {
   missing = Math.min(total, Math.max(0, missing));
@@ -23,6 +23,17 @@ function buildProgress(data, { coverage = { articles: 0, approved: 0, pending: 0
   add('project', 'Projektstammdaten', fields.length, fields.filter(field => !present(project[field])).length);
   add('areas', 'Leistungsbereiche', 1, areas.aktiv?.length ? 0 : 1);
   const material = require('./materialImportService').summary({ ...data, projekt: project, geraetelisten: data.geraetelisten || [], leistungsbereiche: areas });
+  const activeLists = filterExportGeraetelisten(data.geraetelisten || [], areas, project);
+  const firestops = areas.aktiv?.includes('Brandschutzabschottungen') ? normalizeBrandschutz(data.brandschutz).filter(row => row.aktiv) : [];
+  // Ein leerer Startbestand ist noch kein bekannter Dokumentationsumfang.
+  // Manuell erfasste Positionen zählen ebenso wie ein vollständig erfasster Import.
+  const hasInventory = activeLists.some(list => list.positionen.some(row => !materialPolicy.historicalSample(row) && (present(row.typ) || present(row.beschreibung))))
+    || firestops.some(row => BRANDSCHUTZ_REQUIRED_FIELDS.some(field => present(row[field])))
+    || coverage.articles > 0;
+  const hasSource = material.recording === 'complete' && material.total === material.expectedRows;
+  const missingScope = [...(!areas.aktiv?.length ? ['service_areas'] : []), ...(!hasSource && !hasInventory ? ['materials_or_inventory'] : [])];
+  const scope = { known: missingScope.length === 0, missing: missingScope,
+    label: missingScope.length ? 'Dokumentationsumfang noch offen' : 'Dokumentationsumfang erfasst' };
   if (material.source !== 'legacy_inventory') {
     add('source', 'Materialquelle', 1, material.recording === 'complete' ? 0 : 1);
     const exempt = ['excluded', 'not_used', 'out_of_scope', 'material_only'].reduce((n, key) => n + (material.counts?.[key] || 0), 0);
@@ -30,14 +41,13 @@ function buildProgress(data, { coverage = { articles: 0, approved: 0, pending: 0
     add('materials', 'Materialzuordnung', expected - exempt, material.open + expected - material.total);
   }
   let deviceTotal = 0, deviceMissing = 0;
-  for (const list of filterExportGeraetelisten(data.geraetelisten || [], areas, project)) {
+  for (const list of activeLists) {
     const required = deviceListFieldsForLeistungsbereich(list.leistungsbereich).filter(field => field.required);
     const rows = list.positionen.filter(row => !materialPolicy.historicalSample(row));
     if (!rows.length) { deviceTotal++; deviceMissing++; }
     for (const row of rows) for (const field of required) { deviceTotal++; if (!present(row[field.name])) deviceMissing++; }
   }
   add('devices', 'Geräteangaben', deviceTotal, deviceMissing);
-  const firestops = areas.aktiv?.includes('Brandschutzabschottungen') ? normalizeBrandschutz(data.brandschutz).filter(row => row.aktiv) : [];
   const fireTotal = firestops.length * BRANDSCHUTZ_REQUIRED_FIELDS.length;
   const fireMissing = firestops.reduce((n, row) => n + BRANDSCHUTZ_REQUIRED_FIELDS.filter(field => !present(row[field])).length, 0);
   add('firestops', 'Brandschutz', fireTotal || (areas.aktiv?.includes('Brandschutzabschottungen') ? 1 : 0), firestops.length ? fireMissing : areas.aktiv?.includes('Brandschutzabschottungen') ? 1 : 0);
@@ -67,15 +77,15 @@ function buildProgress(data, { coverage = { articles: 0, approved: 0, pending: 0
   };
   const inputs = summarize('data'), documents = summarize('documents');
   const combined = count(inputs.total + documents.total, inputs.missing + documents.missing);
-  const complete = inputs.complete && documents.complete && pendingFiles === 0 && issues.length === 0;
+  const complete = scope.known && inputs.complete && documents.complete && pendingFiles === 0 && issues.length === 0;
   // Equal input/evidence weight prevents many filled device fields masking missing originals.
   const ratio = part => part.total ? part.done / part.total : 1;
   const percent = Math.round(100 * (documents.total ? (ratio(inputs) + ratio(documents)) / 2 : ratio(inputs)));
-  return { policy: POLICY, ...combined, percent: complete ? 100 : Math.min(99, percent), complete,
+  return { policy: POLICY, ...combined, scope, percent: scope.known ? (complete ? 100 : Math.min(99, percent)) : null, complete,
     data: inputs, documents: { ...documents, pending: coverage.pending || 0 }, review: { pending: pendingFiles, complete: pendingFiles === 0 }, checks };
 }
 function compactProgress(progress) {
-  const { policy, percent, complete, data, documents, review } = progress;
-  return { policy, percent, complete, data, documents, review, exportAffectsProgress: false };
+  const { policy, scope, percent, complete, data, documents, review } = progress;
+  return { policy, scope, percent, complete, data, documents, review, exportAffectsProgress: false };
 }
 module.exports = { POLICY, buildProgress, compactProgress };

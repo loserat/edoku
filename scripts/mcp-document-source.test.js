@@ -49,7 +49,7 @@ test('HTML-/PDF-Abrufe über alle Weiterleitungen mit ehrlicher edoku-Kennung un
   await downloadPdf('https://manufacturer.example/start',{lookup:publicLookup});
   assert.equal(seen.length,4);
   for(const [i,{options}]of seen.entries()){
-   assert.match(options.headers['User-Agent'],/^edoku\/[\d.]+ \(manufacturer-document-verification\)$/);
+   assert.equal(options.headers['User-Agent'],`edoku/${require('../package.json').version} (manufacturer-document-verification)`);
    assert.equal(options.headers.Accept,i<2?'text/html, application/xhtml+xml;q=0.9, */*;q=0.1':'application/pdf, application/octet-stream;q=0.8');
    assert.equal(options.headers['Accept-Encoding'],'identity');assert.equal(options.headers.Cookie,undefined);assert.equal(options.headers.Authorization,undefined);assert.equal(options.rejectUnauthorized,undefined);
   }

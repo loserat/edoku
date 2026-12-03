@@ -16,7 +16,7 @@
     <section class="assistant-document-group" aria-label="<%= group.category %>" data-file-group>
       <h3><%= group.category %> <span><%= group.documents.length %></span></h3>
       <div class="assistant-file-rows"><% group.documents.forEach(document => { %>
-        <a class="assistant-file-row" data-file-row href="<%= base %>/dateien/<%= document.id %>">
+        <a class="assistant-file-row" data-file-row href="<%= document.reviewHref || base + '/dateien/' + document.id %>">
           <span class="assistant-file-icon" aria-hidden="true"><%= document.mimeType === 'application/pdf' ? 'PDF' : 'BILD' %></span>
           <span class="assistant-file-name"><strong><%= document.title %></strong><small><%= document.documentRevision ? 'Revision ' + document.documentRevision + ' · ' : '' %><%= (document.bytes/1024).toFixed(0) %> KiB</small></span>
           <span class="badge <%= document.state === 'pending' ? 'off' : 'on' %>"><%= document.state === 'pending' ? 'Prüfen' : document.projectDocument && document.projectDocument.scope !== 'documentation' ? 'Intern' : 'Übernommen' %></span><span aria-hidden="true">→</span>

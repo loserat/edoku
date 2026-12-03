@@ -25,7 +25,7 @@ const article = z.object({
   documents: z.array(document), reusable: z.array(document), rejected: z.array(document), withdrawn: z.array(document.extend({ reason: z.string() })).optional(),
   blocker:z.object({code:z.string(),kind:z.string(),owner:z.string(),resumeWhen:z.string(),repeatWithoutNewEvidence:z.literal(false),askUser:z.boolean().optional(),missingFields:z.array(z.string()).max(10).optional()}).optional(),
   recovery:z.object({policy:z.literal('article_evidence_review_v1'),fingerprint:z.string().regex(/^[a-f0-9]{64}$/),kind:z.enum(['source_discovery','identity_evidence']),state:z.enum(['available','exhausted'])}).optional(),
-  search: z.object({ candidateSearchCompleted:z.boolean().optional(), review:z.object({reason:z.string(),sources:z.array(z.string()).max(2),recordedAt:z.string()}).optional(), outcome: z.string(), retryKind:z.literal('manufacturer_links').optional(), reason: z.string(), sources: z.array(z.string()), recordedAt: z.string(),blockerCode:z.string().optional() }).nullable()
+  search: z.object({ candidateSearchCompleted:z.boolean().optional(), review:z.object({reason:z.string(),sources:z.array(z.string()).max(2),recordedAt:z.string()}).optional(), outcome: z.string(), retryKind:z.enum(['manufacturer_links','compatibility','article_candidates']).optional(), reason: z.string(), sources: z.array(z.string()), recordedAt: z.string(),blockerCode:z.string().optional() }).nullable()
 });
 const summary = z.object({ articles: z.number().int().nonnegative(), positions: z.number().int().nonnegative(), excludedPositions: z.number().int().nonnegative(),
   approved: z.number().int().nonnegative(), pending: z.number().int().nonnegative(), research: z.number().int().nonnegative(),

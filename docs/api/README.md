@@ -2,7 +2,7 @@
 
 Automatisch erzeugt mit `npm run docs:api`. Nicht von Hand bearbeiten. `npm run docs:check` erkennt Abweichungen. Diese Referenz beschreibt den Quellstand. [Versionsschema](../VERSIONIERUNG.md) und [Prüfverfahren](../TESTS.md) ergänzen den Vertrag.
 
-OpenAPI **3.23.0** · MCP **3.24.0** · **72 HTTP-Operationen** · **23 Lese- / 38 Schreibwerkzeuge**.
+OpenAPI **3.30.0** · MCP **3.31.0** · **72 HTTP-Operationen** · **23 Lese- / 38 Schreibwerkzeuge**.
 
 ## HTTP-Vertrag
 

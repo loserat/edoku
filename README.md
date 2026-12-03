@@ -4,7 +4,7 @@
 
 edoku verbindet Projektstammdaten, Gerätelisten, Brandschutz und technische Unterlagen zu einer geordneten PDF-/ZIP-Dokumentation. Du arbeitest in der Weboberfläche oder verbindest einen Agenten wie Codex über den integrierten **MCP-Server**. edoku gibt den Projektaufbau und die nächsten Aufgaben vor; der Agent ergänzt belegte Informationen und schlägt passende Herstellerunterlagen vor.
 
-**Version `0.3.4`** · HTTP-API `3.23.0` / MCP `3.24.0` · **61 MCP-Werkzeuge** · Docker und SQLite.
+**Version `0.4.5`** · HTTP-API `3.30.0` / MCP `3.31.0` · **61 MCP-Werkzeuge** · Docker und SQLite.
 
 [![Prüfung für main](https://github.com/loserat/edoku/actions/workflows/local-beta.yml/badge.svg?branch=main)](https://github.com/loserat/edoku/actions/workflows/local-beta.yml)
 
@@ -17,6 +17,8 @@ edoku verbindet Projektstammdaten, Gerätelisten, Brandschutz und technische Unt
 3. **Materialliste bereitstellen:** Dem Agenten das Zielprojekt und die neue Materialliste geben. Er beginnt mit `edoku_next_action`, folgt edokus Aufgabensteuerung und bündelt notwendige Rückfragen im Chat.
 
 Der Agent kann Material zuordnen, Geräte und Leistungsbereiche pflegen, Herstellerdatenblätter und erforderliche Anleitungen recherchieren, PDFs auf Artikel-/Variantenpassung prüfen lassen und Dateien zur manuellen Prüfung vorschlagen. Gespeicherte Fakten und Entscheidungen erlauben die Fortsetzung in einem neuen Chat. Offene Freigaben blockieren keine unabhängige Recherche.
+
+Quellen- und Datenblattprüffehler können einen gezielten Folgeaufruf liefern. Damit hält der Agent den Befund fest und arbeitet mit anderen Artikeln weiter. Fehlende Unterlagen oder unklare Varianten bleiben sichtbar; passende PDFs benötigen weiterhin deine manuelle Einzelprüfung.
 
 Die Produktprüfung berücksichtigt auch eindeutig zugeordnete Telegärtner-Tabellen mit aktueller und alter Bestellnummer in derselben Zelle. Varianten bleiben an die jeweilige Produktzeile gebunden; die manuelle Einzeldateifreigabe bleibt erforderlich.
 
@@ -47,9 +49,9 @@ Die Entwicklungsnachweise verwenden künstliche Daten oder getrennte Kopien. Sie
 
 | Projekt und nächster Arbeitsschritt | Export prüfen, bevor er versendet wird |
 | --- | --- |
-| [![Projektübersicht mit Erfassungsstand und Arbeitsschritten](docs/screenshots/2026-11-17/02-uebersicht.jpg)](docs/screenshots/2026-11-17/02-uebersicht.jpg) | [![Exportprüfung mit getrennten Datei- und Seitenzählern sowie fehlenden Unterlagen](docs/screenshots/2026-11-17/09b-exportpruefung.jpg)](docs/screenshots/2026-11-17/09b-exportpruefung.jpg) |
+| [![Projektübersicht mit Erfassungsstand und Arbeitsschritten](docs/screenshots/uebersicht.jpg)](docs/screenshots/uebersicht.jpg) | [![Exportprüfung mit getrennten Datei- und Seitenzählern sowie fehlenden Unterlagen](docs/screenshots/zip-export.jpg)](docs/screenshots/zip-export.jpg) |
 
-Echte Aufnahmen der Anwendung vom 17.11.2026, ausschließlich mit künstlichen Testdaten. Das Beispiel enthält bewusst fehlende Unterlagen: **33 vorhandene von 48 geplanten Einzel-PDFs, 35 tatsächliche Seiten**. Ein erstellter Export ersetzt keine Vollständigkeitsprüfung. [Screenshots und Herkunft](docs/screenshots/README.md).
+Aufnahmen der Anwendung, ausschließlich mit künstlichen Testdaten. Das Beispiel enthält bewusst fehlende Unterlagen: **33 vorhandene von 48 geplanten Einzel-PDFs, 35 tatsächliche Seiten**. Ein erstellter Export ersetzt keine Vollständigkeitsprüfung. [Screenshots und Herkunft](docs/screenshots/README.md).
 
 ## Vom Projekt zur Dokumentation
 
@@ -99,7 +101,7 @@ Der mehrstufige Docker-Build enthält Node.js 22, die SQLite-Anbindung und Pytho
 
 Für Coolify **Dockerfile** mit internem Port `3000` oder die separate `docker-compose.coolify.yml` verwenden. HTTPS, eigene Erstzugangsvariablen und dauerhafte Volumes einrichten. Der Healthcheck `/ready` prüft die tatsächliche SQLite-Bereitschaft. Lokal ergänzt `/api/v1` echte Projektzugriffe mit begrenzbaren API-Schlüsseln und einem lokalen MCP-Adapter. Schreibfunktionen umfassen wiederholungssichere Projektanlage, Stammdaten, Gerätepositionen, Bereichs-/System-/Dokumentauswahl und dauerhafte PDF-/ZIP-Aufträge. Jede vorgeschlagene Datei verlangt weiterhin deine Einzelfreigabe in der GUI. Lokale und entfernte Anbindung verwenden denselben Vertrag. Die tatsächlich laufende Version jeder Installation separat prüfen. Die bisherige Demo-API unter `/api` bleibt getrennt erhalten.
 
-[Coolify einrichten](docs/COOLIFY.md) · [SQLite verstehen](docs/SQLITE_PROJEKTDATEN.md) · [API und MCP einrichten](docs/API.md)
+[Coolify einrichten](docs/COOLIFY.md) · [SQLite verstehen](docs/TECHNIK.md#lokale-projektspeicherung) · [API und MCP einrichten](docs/API.md)
 
 ## Daten erhalten und sichern
 
@@ -108,8 +110,8 @@ Strukturierte Projektdaten, Konten und Sitzungen liegen in SQLite. Fotos, Anhän
 | Zweck | Richtiger Weg |
 | --- | --- |
 | Fertige Unterlagen weitergeben | [Gesamt-PDF und Dokumentations-ZIP](docs/BEDIENUNGSANLEITUNG.md#10-gesamt-pdf-und-zip-erstellen) |
-| Ein Projekt zur Weiterbearbeitung übertragen | [Projektpaket mit Manifest und Prüfsummen](docs/PROJEKTARCHIVE.md) |
-| Ganze Installation einschließlich Konten und Altbestand absichern | [Vollsicherung und getrennte Wiederherstellung](docs/BETA_BETRIEB.md) |
+| Ein Projekt zur Weiterbearbeitung übertragen | [Projektpaket mit Manifest und Prüfsummen](docs/BEDIENUNGSANLEITUNG.md#projektpakete-und-archive) |
+| Ganze Installation einschließlich Konten und Altbestand absichern | [Vollsicherung und getrennte Wiederherstellung](docs/UPDATE.md) |
 
 Eine Kopie auf einem weiteren Datenträger und regelmäßige Wiederherstellungsproben bleiben erforderlich. Private Projekte, Kontodaten, Sicherungen und Laufzeitdateien gehören nicht ins Repository.
 
@@ -136,7 +138,7 @@ Tester und Mitentwickler sind willkommen. Bei Fehlern bitte Schritte, erwartetes
 
 ## Weiterführende Dokumentation
 
-[Bedienung](docs/BEDIENUNGSANLEITUNG.md) · [Dokumentationsübersicht](docs/README.md) · [Benutzerverwaltung](docs/BENUTZERVERWALTUNG.md) · [Sicherheit](docs/SICHERHEIT.md) · [Brandschutzfotos](docs/BRANDSCHUTZFOTOS.md) · [Changelog](CHANGELOG.md)
+[Bedienung](docs/BEDIENUNGSANLEITUNG.md) · [Dokumentationsübersicht](docs/README.md) · [Benutzerverwaltung](docs/BEDIENUNGSANLEITUNG.md#konten-und-berechtigungen) · [Sicherheit](docs/SICHERHEIT.md) · [Brandschutzfotos](docs/BEDIENUNGSANLEITUNG.md#fotos-und-brandschottungsfotos) · [Changelog](CHANGELOG.md)
 
 **Lizenz:** Noch nicht festgelegt.
 
@@ -145,3 +147,7 @@ Tester und Mitentwickler sind willkommen. Bei Fehlern bitte Schritte, erwartetes
 Zentraler Einstieg: [API-/MCP-Übersicht](docs/API_MCP.md), [automatisch geprüfter Vertrag](docs/api/README.md), [Architektur und Refactoring](docs/TECHNIK.md), [Speicherpflege auf dem Mac](docs/SICHERHEIT.md). `npm run docs:check` erkennt veraltete Schnittstellendokumentation; `npm run test:maintenance` prüft die neuen Wartungswerkzeuge.
 
 Brandschutzpflichten werden automatisch und herstellerunabhängig aus dem Projektstand abgeleitet; offene Systeme werden gezielt geklärt. Der externe MCP-Agent bearbeitet die Aufgaben, jede neue Datei bleibt bis zur manuellen Einzelprüfung ein Vorschlag. [Ablauf und Voraussetzungen](docs/API_MCP.md#automatische-brandschutzpflichten).
+
+## Quellcode und lokale Daten
+
+Das Repository enthält den Anwendungscode, künstliche Tests und die freigegebenen Produktanleitungen. edoku erzeugt fehlende Dateien in `data/` und `config/` aus seinen Code-Defaults. Projekte, individuelle Einstellungen, Herstellerprofile, Dateien, Zugänge, Sicherungen und interne Arbeitsberichte bleiben lokal. Vorhandene Installationsdaten werden bei einem Update nicht aus dem Repository ersetzt. GitHub ist keine Sicherung dieser Daten.

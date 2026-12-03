@@ -1,14 +1,14 @@
 # Dokumentation
 
-Quellstand **0.3.4** · HTTP-API **3.23.0** / MCP **3.24.0**. [Änderungen](RELEASE_NOTES.md) · [Update und Datenerhalt](UPDATE.md).
+Quellstand **0.4.5** · HTTP-API **3.30.0** / MCP **3.31.0**. [Änderungen](RELEASE_NOTES.md) · [Update und Datenerhalt](UPDATE.md).
 
 ## Nutzung
 
 - [Bedienungsanleitung](BEDIENUNGSANLEITUNG.md): Projekte, Gerätelisten, Anhänge und Ausgabe.
 - [Doku-Assistent](DOKU_ASSISTENT.md): Material, Rückfragen und manuelle Dateiprüfung.
 - [Herstellerunterlagen prüfen](PRODUKTPRUEFUNG.md).
-- [Konten und Rollen](BENUTZERVERWALTUNG.md), [Brandschutzfotos](BRANDSCHUTZFOTOS.md), [Projektpakete](PROJEKTARCHIVE.md).
-- [Darstellung](THEME.md) und [Software-/Schnittstellenversionen](SYSTEMVERSIONEN.md).
+- [Konten und Rollen](BEDIENUNGSANLEITUNG.md#konten-und-berechtigungen), [Brandschutzfotos](BEDIENUNGSANLEITUNG.md#fotos-und-brandschottungsfotos), [Projektpakete](BEDIENUNGSANLEITUNG.md#projektpakete-und-archive).
+- [Darstellung](BEDIENUNGSANLEITUNG.md#oberflaeche-und-darstellung) und [Software-/Schnittstellenversionen](VERSIONIERUNG.md#versionsanzeige).
 
 ## API und MCP
 
@@ -19,8 +19,8 @@ Quellstand **0.3.4** · HTTP-API **3.23.0** / MCP **3.24.0**. [Änderungen](RELE
 ## Installation und Betrieb
 
 - [Installation](../INSTALL.md), [Coolify](COOLIFY.md).
-- [Updates und Datenerhalt](UPDATE.md), [Vollsicherung und Wiederherstellung](BETA_BETRIEB.md).
-- [Sicherheit](SICHERHEIT.md), [SQLite-Projektdaten](SQLITE_PROJEKTDATEN.md).
+- [Updates und Datenerhalt](UPDATE.md), [Vollsicherung und Wiederherstellung](UPDATE.md).
+- [Sicherheit](SICHERHEIT.md), [SQLite-Projektdaten](TECHNIK.md#lokale-projektspeicherung).
 
 ## Entwicklung
 

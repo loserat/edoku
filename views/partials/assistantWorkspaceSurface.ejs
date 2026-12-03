@@ -1,23 +1,26 @@
-  <header class="assistant-heading assistant-clean-heading"><div><p class="eyebrow"><span class="sr-only">Aktuelles Projekt: </span><%= [activeProject.projektname || activeProject.id, activeProject.projektnummer].filter(Boolean).join(' · ') %></p><h1>Doku-Assistent</h1></div><div class="assistant-actions"><button type="button" class="secondary" data-work-detail="material-input">Material hinzufügen</button><button type="button" class="secondary" data-work-detail="agent-request">Auftrag formulieren</button></div></header>
+  <header class="assistant-heading assistant-clean-heading"><div><p class="eyebrow"><span class="sr-only">Aktuelles Projekt: </span><%= [activeProject.projektname || activeProject.id, activeProject.projektnummer].filter(Boolean).join(' · ') %></p><h1>Doku-Assistent <sup class="feature-beta" aria-label="Betaversion">BETA</sup></h1></div><div class="assistant-actions"><button type="button" class="secondary" data-work-detail="material-input">Material hinzufügen</button><button type="button" class="secondary" data-work-detail="agent-request">Auftrag formulieren</button></div></header>
   <% if (section === 'uebersicht') { const progress = workflowPlan?.progress || entries[0]?.projectReadiness?.progress; if (progress) { %>
     <section class="assistant-progress-line" aria-label="Angaben und Unterlagen">
+      <% if (!progress.scope.known) { %><p role="status">Dokumentationsumfang noch offen</p><% } else { %>
       <% [['Angaben', progress.data], ['Unterlagen freigegeben', progress.documents]].forEach(([label, part]) => { %>
         <div><span><%= label %></span><strong><%= part.done %> / <%= part.total %></strong><progress max="100" value="<%= part.percent %>" aria-label="<%= label %>"></progress></div>
       <% }) %>
+      <% } %>
     </section>
   <% } %><%- include('assistantWorklist') %><% } %>
   <% if (section === 'auftraege') { %><%- include('assistantStart', { statuses }) %><% } %>
   <% if (section === 'dateien') { %>
     <% if (workspace.counts.files) { const firstFile = workspace.groups.find(group => group.id === 'file').rows[0]; %><div class="assistant-file-start"><span><strong><%= workspace.counts.files %></strong> Dateien warten auf Einzelprüfung</span><a class="secondary" data-review-link href="<%= firstFile.href %>">Datei prüfen →</a></div><% } %>
     <div class="assistant-file-controls"><nav class="assistant-filters" aria-label="Dateistatus"><% [['pending','Zu prüfen'],['approved','Übernommen'],['all','Alle']].forEach(([value,label]) => { %><a href="<%= base %>?ansicht=dateien&filter=<%= value %><%= scope %>" <%- fileFilter === value ? 'aria-current="page"' : '' %>><%= label %></a><% }) %></nav><label class="assistant-search"><span class="sr-only">Dateien suchen</span><input type="search" data-file-search placeholder="Datei suchen …"></label></div>
+    <% const files = entries.flatMap(entry => [...entry.pending,...entry.approved].map(document => ({...document,reviewHref:'/assistent/auftraege/'+entry.job.id+'/dateien/'+document.id}))); const groups = categories.map(category => ({category,documents:files.filter(d => d.category === category && (fileFilter === 'all' || d.state === fileFilter)).sort((a,b) => (a.state === 'pending' ? 0 : 1) - (b.state === 'pending' ? 0 : 1) || compareReviewDocuments(a,b))})).filter(group => group.documents.length); %>
+    <%- include('assistantFiles', { pending: files.filter(d => d.state === 'pending'), approved: files.filter(d => d.state === 'approved'), documentGroups: groups, showControls: false }) %>
   <% } %>
   <% if (section === 'datenblaetter') { %><%- include('assistantDatasheetControls', { base, scope }) %><% } %>
-  <% if (['dateien','datenblaetter','export','verlauf','angaben'].includes(section)) { %>
+  <% if (section === 'datenblaetter' && entries.length) { %><%- include('assistantDatasheets', { datasheetCoverage: entries[0].datasheetCoverage }) %><% } %>
+  <% if (['export','verlauf','angaben'].includes(section)) { %>
     <% if (!entries.length) { %><p class="assistant-empty">Kein offener Auftrag in dieser Auswahl.</p><% } %>
     <% entries.forEach(entry => { const jobBase = '/assistent/auftraege/' + entry.job.id; %>
       <section class="assistant-dashboard-job" data-file-group><% if (!selected && entries.length > 1) { %><h2 class="assistant-entry-heading"><a href="<%= jobBase %>"><%= [entry.project?.projektname || entry.job.projectId,entry.project?.projektnummer].filter(Boolean).join(' · ') %></a></h2><% } %>
-      <% if (section === 'dateien') { const groups = categories.map(category => ({ category, documents: [...entry.pending,...entry.approved].filter(d => d.category === category && (fileFilter === 'all' || d.state === fileFilter)).sort((a,b) => (a.state === 'pending' ? 0 : 1) - (b.state === 'pending' ? 0 : 1) || compareReviewDocuments(a,b)) })).filter(g => g.documents.length); %><%- include('assistantFiles', { base: jobBase, pending: entry.pending, approved: entry.approved, documentGroups: groups, showControls: false }) %><% } %>
-      <% if (section === 'datenblaetter') { %><%- include('assistantDatasheets', { datasheetCoverage: entry.datasheetCoverage }) %><% } %>
       <% if (section === 'angaben') { %><%- include('assistantQuestions', { selected: entry.job, base: jobBase, openQuestions: entry.openQuestions, agentIssues: entry.agentIssues, projectReadiness: entry.projectReadiness }) %><% } %>
       <% if (section === 'export') { %><%- include('assistantExport', { selected: entry.job, exportRuns: entry.exportRuns, projectReadiness: entry.projectReadiness }) %><% } %>
       <% if (section === 'verlauf') { %><%- include('assistantHistory', { selected: entry.job, base: jobBase, workHistory: entry.workHistory || [] }) %><% } %>

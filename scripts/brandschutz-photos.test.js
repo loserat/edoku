@@ -108,7 +108,16 @@ test("HTTP: Warnung auf drei Seiten und beim finalen Export; nach Dateizuordnung
   try {
     let ready = false; for (let i = 0; i < 120; i++) { try { if ((await request("/api/health")).status === 200) { ready = true; break; } } catch {} if (child.exitCode !== null) throw Error(logs); await new Promise(r => setTimeout(r, 50)); } assert.ok(ready, logs);
     await page("/login"); await post("/login", { email: "admin", password: "admin" }); await page("/dashboard");
+    await post('/projekte', { projektname: 'Foto-Prüfung', projektnummer: 'TEST' }); await page('/dashboard');
     db = new Database(path.join(root, "storage/app.db"), { readonly: true }); const projectId = db.prepare("SELECT current_project_id FROM users WHERE id='user_demo'").get().current_project_id;
+    // Der Testbestand wird ausdrücklich eingerichtet; Anmeldung liefert kein Demoprojekt.
+    const seed = new Database(path.join(root, 'storage/app.db'));
+    seed.transaction(() => {
+      for (const [name,value] of [['leistungsbereiche.json',areas],['dokumentenmatrix.json',matrix],['brandschutz.json',fire]]) {
+        seed.prepare('UPDATE project_documents SET payload=?,revision=revision+1 WHERE user_id=? AND project_id=? AND name=?').run(JSON.stringify(value),'user_demo',projectId,name);
+      }
+      seed.prepare('UPDATE project_data_revisions SET version=version+1 WHERE user_id=? AND project_id=?').run('user_demo',projectId);
+    })(); seed.close();
     const owner = path.join(root, "storage/users/user_demo/projects", projectId), data = path.join(owner, "data");
     for (const url of ["/dashboard", "/brandschutz", "/export"]) assert.match(await page(url), /1 Brandschutz-Fotoverweis/);
     const location = new URL(await post("/export/final"), base); assert.match(location.searchParams.get("error"), /1 Brandschutz-Fotoverweis/); assert.equal(location.searchParams.has("success"), false);

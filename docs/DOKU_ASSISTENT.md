@@ -80,3 +80,13 @@ Die Auswahl ist keine Dateifreigabe. Danach prüft edoku das Original-PDF wie bi
 ### Nach der letzten Dateientscheidung
 
 Sind nach einer erfolgreichen Einzelentscheidung keine Vorschläge des Auftrags mehr offen, schließt sich das Prüffenster automatisch. Arbeitsliste und Dateizähler aktualisieren sich ohne komplette Seitenneuladung. Eine direkt geöffnete Prüfansicht kehrt stattdessen zur Dateiliste zurück. Sind frühere übersprungene Dateien noch offen, bleiben diese gezielt erreichbar; es wird nicht automatisch wieder zur ersten Datei gesprungen. Fehler oder ein unklarer Speicherstatus schließen die Prüfung nicht automatisch.
+
+## Materialauswahl ab 0.4.4
+
+In den Einstellungen des aktuellen Projekts unter **Materialauswahl → Nicht dokumentieren** lassen sich neun Gruppen unabhängig wählen: Verbindungsklemmen (z. B. WAGO), Verteiler-/Reihenklemmen, Kabel/Leitungen, Befestigungsmaterial, Schraubsicherungen, Kabelschuhe/Pressverbinder, Schaltermaterial, Verlegesysteme und Kleinverbrauchsmaterial. Die Auswahl gilt für neue Übernahme, Herstellerrecherche und erzeugte Gerätelisten. Vorhandene Daten und Dateientscheidungen bleiben erhalten.
+
+Bestehende Klemmenauswahl wird zunächst in beide Klemmenarten übernommen. Andere neu hinzugekommene Gruppen sind zunächst ungewählt. Technische Tragsystemteile sind nicht automatisch gewöhnliches Befestigungsmaterial; Brandschutzpflichten bleiben geschützt. Einzelne bereits manuell ausgenommene Positionen bleiben ausgenommen. Nach einer Auswahländerung PDFs neu erzeugen; alte Exporte werden nicht rückwirkend geändert.
+
+### Mehrere Aufträge im aktuellen Projekt
+
+„Dateien prüfen“ zeigt eine gemeinsame Dateiliste über die Aufträge desselben geöffneten Projekts. Ein Folgeauftrag erzeugt keinen zweiten Projektblock und keine zusätzliche Leeranzeige. Statusfilter, Suche und die Links zur manuellen Einzelprüfung bleiben erhalten. Die Datenblattabdeckung wird ebenfalls nur einmal für den aktuellen Projektbestand angezeigt. Aufträge, Quellen und bisherige Dateientscheidungen werden dadurch nicht zusammengelegt oder gelöscht.

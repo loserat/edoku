@@ -13,10 +13,18 @@ const responseContracts = Object.entries(contract.paths).flatMap(([route, method
 }))));
 const source = path.resolve(__dirname, "../..");
 
-async function fixture({ setup, port: requestedPort, productChecks = false, env = {} } = {}) {
+async function fixture({ setup, port: requestedPort, productChecks = false, env = {}, supervised = false } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "edoku-integration-"));
-  for (const name of ["server.js", "package.json", "services", "src", "views", "public", "data", "config", "templates", "docs"]) await fs.cp(path.join(source, name), path.join(root, name), { recursive: true });
+  // Runtime originals are never test fixtures, including when they are ignored
+  // by Git. Generate data/config/templates from the public code defaults.
+  for (const name of ["server.js", "package.json", "services", "src", "views", "public", "docs"]) await fs.cp(path.join(source, name), path.join(root, name), { recursive: true });
+  require('../../services/bootstrapService').bootstrapStorage(Object.fromEntries(['DATA','CONFIG','OUTPUT','TEMPLATES','STORAGE'].map(name=>[name+'_DIR',path.join(root,name.toLowerCase())])));
   await fs.symlink(path.join(source, "node_modules"), path.join(root, "node_modules"), "dir");
+  if (supervised) {
+    await fs.mkdir(path.join(root, 'scripts'));
+    await fs.copyFile(path.join(source, 'scripts/start.js'), path.join(root, 'scripts/start.js'));
+  }
+  const entrypoint = path.join(root, supervised ? 'scripts/start.js' : 'server.js');
   // Old suites isolate product matching; the dedicated suite enables the real gate.
   await require('./productVerificationFixture').install(root,productChecks);
   const db = dbService.initDatabase(path.join(root, "storage"));
@@ -47,7 +55,7 @@ async function fixture({ setup, port: requestedPort, productChecks = false, env 
   await new Promise(resolve => socket.listen(0, "127.0.0.1", resolve));
   const port = requestedPort || socket.address().port;
   await new Promise(resolve => socket.close(resolve));
-  let child = spawn(process.execPath, [path.join(root, "server.js")], { cwd: root, env: { ...process.env, NODE_ENV: "test", PORT: String(port), ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  let child = spawn(process.execPath, [entrypoint], { cwd: root, env: { ...process.env, NODE_ENV: "test", PORT: String(port), ...env }, stdio: ["ignore", "pipe", "pipe"] });
   let logs = "";
   child.stdout.on("data", data => logs += data);
   child.stderr.on("data", data => logs += data);
@@ -78,7 +86,7 @@ async function fixture({ setup, port: requestedPort, productChecks = false, env 
   }
   async function restart() {
     await stop();
-    child = spawn(process.execPath, [path.join(root, "server.js")], { cwd: root, env: { ...process.env, NODE_ENV: "test", PORT: String(port), ...env }, stdio: ["ignore", "pipe", "pipe"] });
+    child = spawn(process.execPath, [entrypoint], { cwd: root, env: { ...process.env, NODE_ENV: "test", PORT: String(port), ...env }, stdio: ["ignore", "pipe", "pipe"] });
     logs = "";
     child.stdout.on("data", data => logs += data); child.stderr.on("data", data => logs += data);
     for (let n = 0; n < 150; n++) {

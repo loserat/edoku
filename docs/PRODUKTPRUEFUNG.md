@@ -1,5 +1,50 @@
 # Herstellerunterlagen prüfen
 
+## Quellen- und Prüffehler (V19)
+
+Große HTML-Tabellen ohne die gesuchte Kennung dürfen eine anderweitig eindeutig gebundene Produktseite nicht sperren. Sobald die Kennung in einer überlangen Tabelle vorkommt, bleibt die Größen-/Eindeutigkeitsgrenze verbindlich. Beschriftete Katalogtabellen mit Bezeichnung, Beschreibung und Bestellnummer können genau eine eigene Modellzeile an deren veröffentlichtes PDF binden; Umbrüche innerhalb einer Zelle sind erlaubt. Eine Nachbarzeile oder ein anders gebundenes Original wird nicht durch einen allgemeinen Seitenhinweis akzeptiert.
+
+Aufgeteilte achtstellige Artikelnummern in expliziten Artikel-/Typ-/Inhalt-/Verpackungstabellen bestätigen ausschließlich die eigene Zeile. Verpackungszahl und Gewicht sind keine Produktmaße. Die englische Gira-Tabelle wird mit eigener vollständiger Bestellnummer, Farbe und EAN ausgewertet; dreistellige Suffixe gelten nicht als zweistellige Variante.
+
+Eine veröffentlichte Beschriftung „Instrucțiuni de instalare“ kann eine Anleitung bezeichnen. Die Artikelbindung und der tatsächliche PDF-Inhalt bleiben separat erforderlich. Beim bestehenden Zubehör-Herkunftsbeleg darf eine Herstellerdomain den vollständigen Herstellernamen mit Bindestrich trennen. Dazu müssen weiterhin Herstellerquelle, eigener Zubehörabschnitt, Original-Link und exakte Produktüberschrift im PDF passen. Dies ist ein Herkunftsbeleg, kein erfundener Hersteller-Texttreffer; widersprüchliche Hersteller sperren die Datei.
+
+Projektkonflikte bleiben HTTP 409, statt als PDF-Fehler gespeichert zu werden. Zeit-, Ausgabe- und Prozessgrenzen der begrenzten Extraktion werden getrennt von unlesbarem Text gemeldet. Ein alter unspezifischer `source_or_text_check_failed`-Befund belegt keinen PDF-Lesefehler; unerwartete neue Prüffehler heißen `product_verification_failed`, ohne interne Details auszugeben.
+
+Nur passende durch V19 betroffene V18-Fälle werden einmal wieder angeboten. Aktuelle Sperren, HTTP-/Adressprobleme und echte Artikel-/Variantenkonflikte bleiben erhalten. Keine Zugriffsprüfung wird umgangen; jede neue Datei braucht manuelle Einzelprüfung.
+
+
+## Allgemeine Produktbelege (V18)
+
+Der gemeinsame Prüfer arbeitet vor den bestehenden Speziallesern mit beschrifteten Produktzeilen, senkrechten Produktspalten und Schlüssel/Wert-Blöcken. Deutsche und englische Feldnamen binden SKU/Bestellnummer, Modell, GTIN und Varianten an den eigenen Artikel. Kleine Positionshinweise aus dem PDF helfen bei nebeneinanderliegenden Zellen; sie bleiben intern und sind begrenzt. Nachbarzeilen, Kennungsziffern und Verpackungswerte bestätigen keine Variante. Millimeter/Zentimeter/Meter werden nur bei ausdrücklich beschrifteten passenden Größen umgerechnet. Widersprüchliche eigene Werte, mehrere passende Zeilen und unvollständig erfasste Produkttabellen bleiben offen.
+
+Für einen neuen Hersteller kann die Administration nach Herkunftsprüfung `config/manufacturerSources.json` ergänzen. Alte Domainlisten bleiben gültig; alternativ enthält ein Profil `domains` und optional `names` für belegte juristische Herstellernamen:
+
+```json
+{
+  "Beispielhersteller": {
+    "domains": ["manufacturer.example"],
+    "names": ["Beispielhersteller Werk GmbH"]
+  }
+}
+```
+
+Diese fiktive Domain ist kein vertrauenswürdiger echter Hersteller. Profile erlauben nur konkrete öffentliche HTTPS-Hosts und deren Subdomains; keine URLs, Wildcards oder Zugangsdaten. Die bestehenden Download-, Weiterleitungs-, Adress-, Größen- und Zeitprüfungen bleiben wirksam. Die Registrierung ersetzt weder Artikel-/Variantenbeleg noch Dateifreigabe. Geänderte Profile trennen den Prüfcache, damit ein widerrufener Herstellername nicht weiter aus einem alten Treffer bestätigt wird.
+
+Eine ausdrücklich beschriftete eigene Kompatibilitätsangabe oder eine Zubehörzuordnung im separat vollständig geprüften Original des genannten Gegenartikels kann „passend für MODEL“ belegen. Bloße Erwähnung, ähnliche Bezeichnung oder gleiche Maße genügen nicht. Ausdrücklicher Widerspruch bleibt gesperrt. Der vorhandene enge OBO-Systemöffnungsabgleich bleibt als separater getesteter Weg erhalten.
+
+Grenzen: keine OCR, keine automatische Vertrauensentscheidung über neue Websites, keine Ausführung von Herstellerskripten. Nicht erkannte Layouts, fehlende Angaben und unsichere Varianten bleiben konkrete Restlücken. Eine neue Regel öffnet nicht pauschal alle früheren Fehler. Neue Dateien bleiben pending bis zur manuellen GUI-Einzelprüfung.
+
+## Quellen und Kompatibilitätsbelege (V17)
+
+ISOLEDs aktueller Shop `isoled.shop` ist als Herstellerquelle registriert: [Herstellerkontakt](https://www.isoled.shop/de/contact/) und [amtlicher EPREL-Herstellernachweis](https://eprel.ec.europa.eu/fiches/lightsources/Fiche_2582042_EN.pdf). Das bestätigt weder eine Bestellnummer noch den Einbau. Korrigierte ISOLED-Quellenfälle mit bislang unbestätigter Artikelnummer führen ausdrücklich zu `FIND_ARTICLE_CANDIDATES` statt zur Wiederholung einer PDF-Prüfung des bloßen Beschreibungstexts. Fremde Hosts und nicht passende Artikel bleiben gesperrt.
+
+Für OBO GK-OTGRW mit dem vorhandenen Variantenbezug „passend für GK-…“ kann genau ein zusätzliches Originaldatenblatt des konkret genannten Kanals geprüft werden. Der Zusatzweg benötigt dessen eigene Herstellerseite und den dort veröffentlichten PDF-Link. Quellenherkunft und Artikelbindung werden vollständig separat geprüft. Der begrenzte Rapid-80-Abgleich verlangt die ausdrückliche Verschlussfunktion des Oberteils sowie übereinstimmende beschriftete 76,5-mm-Breite/Systemöffnung in den eigenen Herstellerartikeln. „80er-System“ ist eine Serienbezeichnung, keine Gleichsetzung von 80 mm mit 76,5 mm. Andere Systeme, Fremdartikel, widersprüchliche Maße, bloße Nennungen und abgeschnittene Dokumente bleiben gesperrt.
+
+Der Zusatzbeleg wird mit Quelle und SHA-256 im Prüfbefund erhalten. Bei manueller Übernahme muss derselbe Zusatzoriginalstand noch vorliegen; geänderte Bytes sperren die Übernahme statt still ein neues Original zu benutzen. Das eigentliche Datenblatt bleibt ein einzeln manuell freizugebender Vorschlag; der Zusatzbeleg ist kein automatisch übernommener Anhang. Bei späterer Nichterreichbarkeit bleibt die Übernahme offen. Keine Freigabe über API/MCP.
+
+NIEDAX RES 60.300: 300 mm im vorhandenen freien Breitenfeld und 302 mm beschriftete Innenbreite sind unterschiedliche Angaben. Die technische Strukturbezeichnung ersetzt keinen Maßbeleg. Der Konflikt wird als `DOCUMENT_DIMENSION_CONFLICT` statt als unklarer Technikfehler geführt und kann gezielt abgeglichen werden. Gespeicherte Maße werden nicht automatisch verändert, Nenn- und Innenmaße nicht gleichgesetzt. Herstellerdatenblatt und tatsächliche Einbaumaße bleiben unterschiedliche Angaben.
+
+
 ## Telegärtner: gestapelte Bestellnummern in Produkttabellen (V16)
 
 Eine eindeutig gebundene Telegärtner-Produktseite darf auf ein Originaldatenblatt mit mehreren Artikelzeilen verweisen. Die Produktprüfung erkennt dessen zweisprachige Bestellnummern-/Beschreibungs-/Barcode-/Farb-/Verpackungseinheit-Tabelle auch dann, wenn aktuelle und alte Bestellnummer innerhalb einer Zelle untereinander stehen.

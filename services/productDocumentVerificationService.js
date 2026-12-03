@@ -3,7 +3,7 @@ const {execFile}=require('node:child_process');
 const {promisify}=require('node:util');
 const run=promisify(execFile);
 const {downloadResource}=require('./mcpDocumentSourceService');
-const {trustedPage,aliasFor}=require('./manufacturerSourcePolicy');
+const {trustedPage,aliasFor,publisherNames,domainsFor}=require('./manufacturerSourcePolicy');
 const {matchDocument,zz330TradeNameTarget,hasIdentifier}=require('./productDocumentMatchingService');
 const {dataFilesForProject}=require('./projectArchiveService');
 const {readJson,writeJson}=require('./jsonService');
@@ -11,7 +11,17 @@ const {assertSafePath}=require('./pathService');
 const {resolveDeviceReferences,referenceKey}=require('./deviceDocumentService');
 const store=require('./projectDataStoreService');
 const {fault}=require('../src/api/validation');
-const POLICY='manufacturer_pdf_article_variant_v16';
+const POLICY='manufacturer_pdf_article_variant_v19';
+function retryCompatibilityAfterPolicyChange(record,target){
+ const v=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
+ return record.outcome==='blocked'&&(!v||Number(v)<17)&&/^OBO(?: Bettermann)?$/i.test(target.manufacturer)&&target.model==='GK-OTGRW'&&/^passend für GK-\d{5}(?:RW|CW|LGR)$/.test(target.variant||'')
+  &&/Variantenbezug|variant_not_confirmed/.test(record.reason||'')&&(record.sources||[]).some(url=>trustedPage(target.manufacturer,url));
+}
+function correctedIsoledSource(record,target){
+ const v=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
+ return record.outcome==='blocked'&&(!v||Number(v)<17)&&/^ISOLED$/i.test(target.manufacturer)&&/MANUFACTURER_SOURCE_UNCONFIRMED|manufacturer_source_unconfirmed/.test([record.reason,record.blockerCode].join(' '))
+  &&(record.sources||[]).some(url=>{try{return new URL(url).hostname==='www.isoled.shop'||new URL(url).hostname==='isoled.shop';}catch{return false;}});
+}
 function correctedTelegaertnerCheck(record,target){
  const brand=String(target.manufacturer||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z]/g,'');
  if(record.outcome!=='blocked'||record.verificationPolicy!=='manufacturer_pdf_article_variant_v15'||!['telegartner','telegaertner'].includes(brand)||! /^(?:\d{9}|J\d{5}[A-Z]\d{4})$/i.test(target.model||''))return false;
@@ -63,6 +73,19 @@ function retrySourceAfterPolicyChange(record,target){
   && (record.sources||[]).some(url=>trustedPage(target.manufacturer,url)&&!new URL(url).pathname.toLowerCase().endsWith('.pdf'));
 }
 function retryAfterPolicyChange(record,target){
+ const previous=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
+ const issue=[record.reason,record.blockerCode].join(' ');
+ if(record.outcome==='blocked'&&previous&&Number(previous)===18&&(record.sources||[]).some(url=>trustedPage(target.manufacturer,url))
+  &&!/variant|dimension|conflict|PROPOSAL_|SOURCE_(?:HTTP|TIMEOUT|DOWNLOAD|FILE|ADDRESS|URL|ACCESS)/i.test(issue)){
+  if(/source_or_text_check_failed/.test(issue))return true;
+  if(/^NIEDAX$/i.test(target.manufacturer)&&/manufacturer_page_article_not_confirmed|ARTICLE_SOURCE_UNCONFIRMED|product_table_layout_limit/.test(issue))return true;
+  if(/^INDEXA$/i.test(target.manufacturer)&&/manufacturer_page_article_not_confirmed|ARTICLE_SOURCE_UNCONFIRMED/.test(issue))return true;
+  if(/^Eaton$/i.test(target.manufacturer)&&/manual_link_not_confirmed/.test(issue))return true;
+  if(/^Gira$/i.test(target.manufacturer)&&/^\d{6}$/.test(target.model)&&/article_not_confirmed|ARTICLE_UNCONFIRMED/.test(issue))return true;
+  if(/manufacturer_not_in_pdf/.test(issue)&&(record.sources||[]).some(url=>{try{return new URL(url).hostname.split('.').some(label=>label.replace(/[^a-z0-9]/gi,'').toLowerCase()===target.manufacturer.toLowerCase().replace(/[^a-z0-9]/g,''));}catch{return false;}}))return true;
+  if(/fr[aä]nkische/i.test(target.manufacturer)&&/^(?:AKS-E|ASG-E) \d{2,3}$/.test(target.model)&&/article_not_confirmed|ARTICLE_UNCONFIRMED/.test(issue))return true;
+ }
+ if(correctedIsoledSource(record,target)||retryCompatibilityAfterPolicyChange(record,target))return true;
  if(correctedTelegaertnerCheck(record,target))return true;
  if(retrySourceAfterPolicyChange(record,target))return true;
  if(record.outcome==='blocked'&&record.verificationPolicy==='manufacturer_pdf_article_variant_v10'){
@@ -108,20 +131,23 @@ function retryAfterPolicyChange(record,target){
  return brand==='niedax'&&/^RAW\s+\d+\.\d+$/i.test(target.model)&&/\(\s*H\s*[×x]\s*B\s+innen\s*\)\s*,\s*Gesamtbreite\s+\d+(?:[.,]\d+)?\s*mm$/i.test(target.variant||'')&&/variant_not_confirmed/.test(reason)
   ||brand==='obobettermann'&&target.model==='GS-KUP70 (VE2)'&&/manufacturer_page_article_not_confirmed|no_bound_pdf_link|pdf_not_linked_by_manufacturer/.test(reason);
 }
-const {pageContent,linkedPdf,productFragment,pageEvidence,systemManualEvidence}=require('./manufacturerPageService');
+const {pageContent,linkedPdf,productFragment,pageEvidence,systemManualEvidence,manualLabel}=require('./manufacturerPageService');
 const digest=x=>crypto.createHash('sha256').update(typeof x==='string'||Buffer.isBuffer(x)?x:JSON.stringify(x)).digest('hex');
 const technical=category=>['Datenblätter','Bedienungsanleitungen'].includes(category);
 function compactVerification(report){
  if(!report)return undefined;
  const {policy,state,reason,sha256,checkedAt,pagesChecked,totalPages,truncated,cacheHit,sourceFailure}=report,targets=report.targets||[];
  return {policy,state,reason,resolution:require('./workflowBlockerService').verificationResolution(report),sha256,checkedAt,pagesChecked,totalPages,truncated,cacheHit,...(report.source?.assurance?{sourceAssurance:report.source.assurance,manualSourceReviewRequired:report.source.manualSourceReviewRequired,browserReceipt:report.source.receipt}:{}),targetCount:report.targetCount??targets.length,matchedTargets:report.matchedTargets??targets.filter(x=>x.state==='matched').length,
-  ...(sourceFailure?{sourceFailure}:{}),targets:targets.slice(0,3).map(({listId,position,manufacturer,model,documentModel,variant,variantRequired,variantMatched,state,reason,via,page,manufacturerEvidence,gtin,variantEvidence})=>({listId,position,manufacturer,model,documentModel,variant,variantRequired,variantMatched,state,reason,via,page,manufacturerEvidence,gtin,...(variantEvidence?{variantEvidence}:{})})),fullTextReturned:false,fileApproval:'manual_gui_per_file'};
+  ...(sourceFailure?{sourceFailure}:{}),...(report.source?.compatibility?{compatibilitySource:report.source.compatibility}:{}),targets:targets.slice(0,3).map(({listId,position,manufacturer,model,documentModel,variant,variantRequired,variantMatched,state,reason,via,page,manufacturerEvidence,gtin,variantEvidence,evidenceStrategy})=>({listId,position,manufacturer,model,documentModel,variant,variantRequired,variantMatched,state,reason,via,page,manufacturerEvidence,gtin,...(variantEvidence?{variantEvidence}:{}),...(evidenceStrategy?{evidenceStrategy}:{})})),fullTextReturned:false,fileApproval:'manual_gui_per_file'};
 }
 async function extractPdf(file){
  try{
   const {stdout}=await run(process.execPath,['--max-old-space-size=160',path.join(__dirname,'workers/pdfTextWorker.mjs'),file],{timeout:10000,maxBuffer:400000,windowsHide:true});
   const result=JSON.parse(stdout);if(!Array.isArray(result.pages))throw Error();return result;
- }catch{return {pages:[],totalPages:0,truncated:false,error:'PDF_TEXT_UNAVAILABLE'};}
+ }catch(error){
+  const code=error.killed&&error.signal==='SIGTERM'?'PDF_TEXT_TIMEOUT':error.code==='ERR_CHILD_PROCESS_STDIO_MAXBUFFER'?'PDF_TEXT_OUTPUT_LIMIT':error.signal?'PDF_TEXT_PROCESS_FAILED':'PDF_TEXT_UNAVAILABLE';
+  return {pages:[],totalPages:0,truncated:false,error:code};
+ }
 }
 function createProductDocumentVerificationService(root,{sourceLoader=downloadResource,extract=extractPdf,clock=Date.now,checkStorage=require('./storageBudgetService').createStorageBudget(root)}={}){
  const inFlight=new Map();
@@ -136,21 +162,21 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
   ?'Die gespeicherte Datei unterscheidet sich vom aktuellen Herstellerdownload. Ohne passenden ursprünglichen Prüfnachweis muss sie erneut als Dateivorschlag geprüft werden.'
   :'Hersteller-PDF und Artikel-/Variantenpassung sind noch nicht eindeutig bestätigt.';
   const error=fault(message,422,'PRODUCT_DOCUMENT_UNCONFIRMED');error.verification=report;return error;}
- async function perform(userId,projectId,jobId,data,bytes,storedOriginal=false){
+ async function perform(userId,projectId,jobId,data,bytes,storedOriginal=false,storedCompatibility=null){
   const expected=await targets(userId,projectId,data),revision=store.projectDataRevision(root,userId,projectId);
   if(!expected.length)return {report:fail('unclear','device_targets_required'),bytes:null,revision};
   if(expected.length>20)return {report:fail('unclear','too_many_targets',{limit:20}),bytes:null,revision};
   if(!data.manufacturerPageUrl||!data.sourceUrl)return {report:fail('unclear','manufacturer_page_and_pdf_url_required'),bytes:null,revision};
-  let extra,aliases;
-  try{extra=await readJson(path.join(root,'config/manufacturerSources.json'),{});aliases=await readJson(path.join(root,'config/manufacturerArticleAliases.json'),{});}catch{return {report:fail('unclear','publisher_configuration_invalid'),bytes:null,revision};}
+  let extra,aliases,publisherProfiles;
+  try{extra=await readJson(path.join(root,'config/manufacturerSources.json'),{});aliases=await readJson(path.join(root,'config/manufacturerArticleAliases.json'),{});publisherProfiles=expected.map(t=>[domainsFor(t.manufacturer,extra),publisherNames(t.manufacturer,extra)]);}catch{return {report:fail('unclear','publisher_configuration_invalid'),bytes:null,revision};}
   if(!expected.every(t=>trustedPage(t.manufacturer,data.manufacturerPageUrl,extra)))return {report:fail('unclear','manufacturer_source_unconfirmed'),bytes:null,revision};
   // Browser observations are an explicitly weaker provenance class, never a
   // substitute for a fresh server fetch in the normal path or its cache.
-  const key=digest([POLICY,expected,data.category,data.manufacturerPageUrl,data.sourceUrl,aliases,...(data.browserSource?[data.browserSource]:[])]),folder=path.join(root,'storage/users',userId,'assistant',jobId,'product-checks'),reportFile=path.join(folder,key+'.json');
+  const key=digest([POLICY,expected,data.category,data.manufacturerPageUrl,data.sourceUrl,aliases,publisherProfiles,data.compatibilitySource||null,...(data.browserSource?[data.browserSource]:[])]),folder=path.join(root,'storage/users',userId,'assistant',jobId,'product-checks'),reportFile=path.join(folder,key+'.json');
   await assertSafePath(root,folder,{allowMissing:true});
   try{
    const saved=await readJson(reportFile);const file=path.join(folder,saved.sha256+'.pdf');await assertSafePath(root,file,{type:'file'});const cached=await fs.readFile(file);
-   if(!data.browserSource&&saved.binding===key&&saved.checkedAt>clock()-3600000&&digest(cached)===saved.sha256&&(!bytes||digest(bytes)===saved.sha256))return {report:{...saved.report,cacheHit:true},bytes:cached,revision};
+   if(!data.browserSource&&!(storedOriginal&&data.compatibilitySource)&&saved.binding===key&&saved.checkedAt>clock()-3600000&&digest(cached)===saved.sha256&&(!bytes||digest(bytes)===saved.sha256))return {report:{...saved.report,cacheHit:true},bytes:cached,revision};
   }catch(error){if(error.apiCode||error.status===403)throw error;}
   let page,pdf,browser;
   try{
@@ -168,9 +194,11 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
    }
    const text=pageContent(html);
    if(!link.linked)return {report:fail('unclear','pdf_not_linked_by_manufacturer'),bytes:null,revision};
+   const bindingFailures=[];
    const bound=expected.map(t=>{
     const direct=pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:data.sourceUrl,model:t.model});
-    if(direct.matched)return {...t,...(direct.documentModel?{documentModel:direct.documentModel}:{}),sourceGtins:direct.sourceGtins,pageArticleConfirmed:true,accessoryDocument:direct.via==='accessory_document'};
+    if(direct.reason)bindingFailures.push(direct.reason);
+    if(direct.matched)return {...t,publisherNames:publisherNames(t.manufacturer,extra),...(direct.pageModel?{pageModel:direct.pageModel}:{}),...(direct.documentModel?{documentModel:direct.documentModel}:{}),sourceGtins:direct.sourceGtins,pageArticleConfirmed:true,accessoryDocument:direct.via==='accessory_document'};
     if(direct.familyTarget&&data.category==='Datenblätter')return {...t,familyTarget:direct.familyTarget,pageArticleConfirmed:false,sourceGtins:[]};
     if(t.systemDocumentEligible&&data.category==='Bedienungsanleitungen'){
      const system=systemManualEvidence({html,pageUrl:page.finalUrl,sourceUrl:data.sourceUrl,model:t.model});
@@ -181,10 +209,10 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
     const evidence=pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:data.sourceUrl,model:t.model,documentModel:alias});
     // Rittal's page omits the catalogue dot; its PDF keeps the original notation.
     const pageOnlyFormatting=/^rittal$/i.test(t.manufacturer)&&alias===t.model.replace('.','');
-    return evidence.matched?{...t,...(pageOnlyFormatting?{}:{documentModel:alias}),sourceGtins:evidence.sourceGtins,pageArticleConfirmed:true,accessoryDocument:evidence.via==='accessory_document'}:null;
+    return evidence.matched?{...t,publisherNames:publisherNames(t.manufacturer,extra),...(pageOnlyFormatting?{}:{documentModel:alias}),sourceGtins:evidence.sourceGtins,pageArticleConfirmed:true,accessoryDocument:evidence.via==='accessory_document'}:null;
    });
-   if(bound.some(x=>!x))return {report:fail('unclear','manufacturer_page_article_not_confirmed'),bytes:null,revision};
-   if(data.category==='Bedienungsanleitungen'&&!/anleitung|manual|instruction|montage|installation|operating/i.test(link.label))return {report:fail('unclear','manual_link_not_confirmed'),bytes:null,revision};
+   if(bound.some(x=>!x))return {report:fail('unclear',bindingFailures.find(reason=>['product_table_layout_limit','ambiguous_article_table','article_row_pdf_not_linked'].includes(reason))||'manufacturer_page_article_not_confirmed'),bytes:null,revision};
+   if(data.category==='Bedienungsanleitungen'&&!manualLabel(link.label))return {report:fail('unclear','manual_link_not_confirmed'),bytes:null,revision};
    // During GUI approval, re-evaluate the exact reviewed historical original,
    // provided its server-side proof still binds these unchanged targets/URLs.
    // A changing PDF generator must never replace that reviewed file silently.
@@ -193,23 +221,49 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
    const sha=digest(pdf.bytes);await checkStorage(userId,pdf.bytes.length+16384);await fs.mkdir(folder,{recursive:true,mode:0o700});const file=path.join(folder,sha+'.pdf');await assertSafePath(root,file,{allowMissing:true});
    try{await fs.writeFile(file,pdf.bytes,{flag:'wx',mode:0o600});}catch(error){if(error.code!=='EEXIST')throw error;if(digest(await fs.readFile(file))!==sha)throw Error('CACHE_FILE_CHANGED');}
    const extracted=await extract(file);
-   if(data.category==='Bedienungsanleitungen'&&!extracted.pages.some(p=>/anleitung|manual|instruction|montage|installation|operating|assembly/i.test(p.text)))return {report:fail('unclear','manual_content_not_confirmed',{sha256:sha}),bytes:null,revision};
+   if(data.category==='Bedienungsanleitungen'&&!extracted.pages.some(p=>manualLabel(p.text)))return {report:fail('unclear','manual_content_not_confirmed',{sha256:sha}),bytes:null,revision};
    const checkedTargets=bound.map(t=>{
     const brand=t.manufacturer.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
     const originBound=t.accessoryDocument&&brand.length>=4&&typeof pdf.finalUrl==='string'&&new URL(page.finalUrl).origin===new URL(pdf.finalUrl).origin
-      &&new URL(page.finalUrl).hostname.toLowerCase().split(/[.-]/).includes(brand);
-    return {...t,accessoryOriginBound:Boolean(originBound)};
+      &&new URL(page.finalUrl).hostname.toLowerCase().split('.').some(label=>label.replace(/[^a-z0-9]/g,'')===brand);
+    return {...t,publisherNames:publisherNames(t.manufacturer,extra),accessoryOriginBound:Boolean(originBound)};
    });
-   const match=matchDocument({...extracted,pageText:text,sourceLinked:true,manual:data.category==='Bedienungsanleitungen',targets:checkedTargets});
-   const report={policy:POLICY,...match,reason:extracted.error||(extracted.pages.every(p=>p.text.trim().length<10)?'pdf_text_unreadable':match.targets.find(t=>t.state!=='matched')?.reason||null),sha256:sha,source:{manufacturerPageUrl:data.manufacturerPageUrl,pdfUrl:data.sourceUrl,linked:true,...(browser?{assurance:browser.assurance,independentlyFetched:false,manualSourceReviewRequired:true,receipt:browser.receipt,capturedAt:browser.capturedAt}:{}),...(storedOriginal?{original:'stored_verified_proposal'}:{})},checkedAt:new Date(clock()).toISOString(),fileApproval:'manual_gui_per_file',cacheHit:false};
+   let compatibility,compatibilityProof;
+   if(data.compatibilitySource){
+    const c=data.compatibilitySource;
+    if(data.category!=='Datenblätter'||data.browserSource||!expected.every(t=>['passend für '+c.model,'compatible with '+c.model].includes(t.variant)))return {report:fail('unclear','compatibility_target_unsupported'),bytes:null,revision};
+    if(!expected.every(t=>trustedPage(t.manufacturer,c.manufacturerPageUrl,extra)&&trustedPage(t.manufacturer,c.sourceUrl,extra)))return {report:fail('unclear','compatibility_manufacturer_source_unconfirmed'),bytes:null,revision};
+    const cp=await sourceLoader(c.manufacturerPageUrl,{kind:'html',maxBytes:768*1024,projectHtml:true});
+    if(!trustedPage(expected[0].manufacturer,cp.finalUrl,extra))return {report:fail('unclear','compatibility_manufacturer_redirect_unconfirmed'),bytes:null,revision};
+    const ch=cp.bytes.toString('utf8'),bound=pageEvidence({html:ch,pageUrl:cp.finalUrl,sourceUrl:c.sourceUrl,model:c.model});
+    if(!bound.matched||!linkedPdf(ch,cp.finalUrl,c.sourceUrl).linked)return {report:fail('unclear','compatibility_page_article_not_confirmed'),bytes:null,revision};
+    const original=await sourceLoader(c.sourceUrl,{kind:'pdf'});
+    if(!trustedPage(expected[0].manufacturer,original.finalUrl,extra))return {report:fail('unclear','compatibility_manufacturer_redirect_unconfirmed'),bytes:null,revision};
+    const hash=digest(original.bytes);
+    if(storedOriginal&&(!storedCompatibility||storedCompatibility.sha256!==hash||storedCompatibility.manufacturerPageUrl!==c.manufacturerPageUrl||storedCompatibility.sourceUrl!==c.sourceUrl||storedCompatibility.model!==c.model))return {report:fail('unclear','compatibility_original_changed'),bytes:null,revision};
+    await checkStorage(userId,original.bytes.length+16384);
+    const cf=path.join(folder,hash+'.pdf');await assertSafePath(root,cf,{allowMissing:true});
+    try{await fs.writeFile(cf,original.bytes,{flag:'wx',mode:0o600});}catch(error){if(error.code!=='EEXIST')throw error;if(digest(await fs.readFile(cf))!==hash)throw Error('CACHE_FILE_CHANGED');}
+    const ce=await extract(cf),ct={...expected[0],publisherNames:publisherNames(expected[0].manufacturer,extra),model:c.model,variant:'',documentModel:bound.documentModel,pageModel:bound.pageModel,pageArticleConfirmed:true,sourceGtins:bound.sourceGtins};
+    const cm=matchDocument({...ce,sourceLinked:true,manual:false,targets:[ct]});
+    const skus=ce.pages?.flatMap(p=>[...p.text.matchAll(/Artikelnummer\s*:\s*(\d{6,})/gi)].map(m=>m[1]))||[];
+    const ownEvidence=require('./genericProductEvidenceService').findArticleEvidence(ce.pages||[],bound.documentModel||c.model);
+    if(cm.state!=='matched'||ce.truncated||ownEvidence.state!=='matched'&&(!skus.length||new Set(skus).size!==1))return {report:fail('unclear','compatibility_article_not_confirmed'),bytes:null,revision};
+    compatibility={state:'matched',sourceLinked:true,model:c.model,truncated:false,text:ownEvidence.state==='matched'?ownEvidence.evidence.text:ce.pages.map(p=>p.text).join('\n')};
+    compatibilityProof={...c,sha256:hash,state:'matched',via:'bound_manufacturer_original'};
+   }
+   const match=matchDocument({...extracted,pageText:text,sourceLinked:true,manual:data.category==='Bedienungsanleitungen',targets:checkedTargets,compatibility});
+   const report={policy:POLICY,...match,reason:extracted.error||(extracted.pages.every(p=>p.text.trim().length<10)?'pdf_text_unreadable':match.targets.find(t=>t.state!=='matched')?.reason||null),sha256:sha,source:{manufacturerPageUrl:data.manufacturerPageUrl,pdfUrl:data.sourceUrl,linked:true,...(compatibilityProof?{compatibility:compatibilityProof}:{}),...(browser?{assurance:browser.assurance,independentlyFetched:false,manualSourceReviewRequired:true,receipt:browser.receipt,capturedAt:browser.capturedAt}:{}),...(storedOriginal?{original:'stored_verified_proposal'}:{})},checkedAt:new Date(clock()).toISOString(),fileApproval:'manual_gui_per_file',cacheHit:false};
    // No complete page or PDF text leaves the verifier. Evidence stays short and target-bound.
-   report.targets=report.targets.map(({excerpt,...x})=>({...x,excerpt:excerpt.slice(0,140)}));
+   report.targets=report.targets.map(({excerpt,...x})=>({...x,excerpt:String(excerpt||'').slice(0,140)}));
    await writeJson(reportFile,{binding:key,sha256:sha,checkedAt:clock(),report});
    store.assertProjectRevision(root,userId,projectId,revision);
    return {report,bytes:pdf.bytes,revision};
   }catch(error){
-   if(error.apiCode||error.status===507||error.status===403)throw error;
-   return {report:fail('unclear',/^(?:SOURCE_|BROWSER_)/.test(error.code||'')?error.code:'source_or_text_check_failed',Number.isInteger(error.httpStatus)?{sourceFailure:{code:error.code,httpStatus:error.httpStatus}}:{}),bytes:null,revision};
+   // A concurrent project change is not an unreadable PDF. Preserve normal
+   // conflict/permission/storage errors for the caller's targeted refresh.
+   if(error.apiCode||Number.isInteger(error.status)&&error.status>=400&&error.status<600)throw error;
+   return {report:fail('unclear',/^(?:SOURCE_|BROWSER_)/.test(error.code||'')?error.code:'product_verification_failed',Number.isInteger(error.httpStatus)?{sourceFailure:{code:error.code,httpStatus:error.httpStatus}}:{}),bytes:null,revision};
   }
  }
  async function check(userId,projectId,jobId,data,bytes){
@@ -231,8 +285,8 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
   // stored PDF under the CURRENT policy and validates every article/variant.
   // Previously stored browser proof is bound to the exact original/targets.
   // Expiry limits new submissions, not the user's later review of that file.
-  return perform(userId,projectId,jobId,data,bytes,true);
+  return perform(userId,projectId,jobId,data,bytes,true,saved.source?.compatibility);
  }
  return {check,checkStoredOriginal,targets,blocked,technical};
 }
-module.exports={createProductDocumentVerificationService,extractPdf,pageContent,linkedPdf,compactVerification,POLICY,retryAfterPolicyChange,retrySourceAfterPolicyChange};
+module.exports={createProductDocumentVerificationService,extractPdf,pageContent,linkedPdf,compactVerification,POLICY,retryAfterPolicyChange,retrySourceAfterPolicyChange,retryCompatibilityAfterPolicyChange,retryCandidateAfterPolicyChange:correctedIsoledSource};

@@ -576,3 +576,27 @@ input[type="password"]:focus {
   gap: 10px;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
+
+.feature-beta { font-size:.52em; line-height:0; vertical-align:super; font-weight:600; letter-spacing:.04em; color:var(--muted); white-space:nowrap; }
+
+/* Project selection stays separate from the editable project data. */
+.project-selection-tabs .project-selection-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.project-selection-head > div { display:grid; gap:8px; min-width:0; }
+.project-selection-head .section-plus-button { flex:0 0 34px; width:34px; height:34px; min-height:34px; border-radius:10px; }
+.project-selection-list { display:grid; gap:4px; }
+.project-selection-tabs .section-project-item { min-height:44px; padding:10px 12px; }
+.project-selection-tabs .section-project-item > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.project-editor-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.project-editor-heading h2 { margin:4px 0 16px; overflow-wrap:anywhere; }
+.project-editor { display:grid; gap:18px; }
+.project-editor-section { margin:0; }
+.project-editor-section .panel-head p { display:none; }
+.project-editor-areas { margin-top:18px; }
+.system-reset-entry { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:4px 0 24px; padding:14px 16px; border:1px solid color-mix(in srgb,var(--danger,#cf222e) 25%,var(--border)); border-radius:12px; background:color-mix(in srgb,var(--danger,#cf222e) 4%,var(--surface)); }
+.system-reset-entry > div { display:grid; gap:4px; }
+.system-reset-entry small { color:var(--text-muted); }
+.system-reset-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 14px; border:1px solid color-mix(in srgb,var(--danger,#cf222e) 45%,var(--border)); border-radius:10px; color:var(--danger,#cf222e); background:var(--surface); text-decoration:none; white-space:nowrap; }
+.system-reset-button:hover { background:color-mix(in srgb,var(--danger,#cf222e) 10%,var(--surface)); color:var(--danger,#cf222e); }
+.system-reset-button:focus-visible { outline:2px solid var(--danger,#cf222e); outline-offset:3px; }
+.system-reset-button svg { width:17px; height:17px; }
+@media (max-width:600px) { .system-reset-entry,.project-editor-heading { align-items:flex-start; flex-direction:column; } .system-reset-button { min-height:44px; } }

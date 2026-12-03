@@ -547,11 +547,15 @@ test("Nicht zuordenbare externe PDFs werden ausdrücklich ausgewiesen", async ()
   assert.match(await fs.readFile(result.orderFile, "utf8"), /NICHT ZUGEORDNETE EXTERNE PDFS/);
 });
 
-test("Vollständige vorhandene Demostruktur: jede erzeugte PDF ist genau einmal zugeordnet", async () => {
-  const read = async (name) => JSON.parse(await fs.readFile(path.join(__dirname, "..", name), "utf8"));
+test("Standardstruktur aus Code: jede erzeugte PDF ist genau einmal zugeordnet", async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "edoku-default-test-"));
+  const read = async (name) => JSON.parse(await fs.readFile(path.join(root, name), "utf8"));
+  require('../services/bootstrapService').bootstrapStorage(Object.fromEntries(['DATA','CONFIG','OUTPUT','TEMPLATES','STORAGE'].map(name=>[name+'_DIR',path.join(root,name.toLowerCase())])));
   const project = { ...await read("data/projekt.json"), projektname: "Generatortest - Beispieldaten", projektnummer: "TEST-003" };
   const matrix = await read("data/dokumentenmatrix.json");
+  assert.deepEqual(matrix.filter(entry => entry.ebene === 1).map(entry => entry.kapitel), Array.from({length:13}, (_,index) => String(index+1)));
+  assert.ok(matrix.some(entry => entry.dokumenttyp === "Geräteliste"));
+  assert.ok(matrix.some(entry => entry.dokumenttyp === "Konformitätserklärung"));
   const lists = await read("data/geraetelisten.json");
   const areas = await read("data/leistungsbereiche.json");
   const systems = await read("data/systeme.json");

@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert/strict');
-const { buildProgress } = require('../services/documentationProgressService');
+const { buildProgress, compactProgress } = require('../services/documentationProgressService');
 const { buildDashboardStats } = require('../services/dashboardService');
 const { fixture, mcpClient } = require('./helpers/integrationFixture');
 const { readJson, writeJson } = require('../services/jsonService');
@@ -7,6 +7,50 @@ const { dataFilesForProject } = require('../services/projectArchiveService');
 const { scopes } = require('../src/api/schemas');
 const area = 'Elektroinstallation / DIN VDE 0100';
 const data = () => ({ projekt: { projektname:'DUMMY',projektnummer:'X',auftraggeber:'DUMMY',liegenschaft:'Halle',baumassnahme:'Test' }, leistungsbereiche:{aktiv:[area]}, geraetelisten:[],brandschutz:[],matrix:[],anhaenge:[] });
+
+test('Neues Projekt zeigt keinen Gesamtwert; Stammdaten oder leere Vorlagen legen keinen Umfang fest', () => {
+  const d = data();
+  d.projekt = {projektname:'Neues Testprojekt',projektnummer:'NEU',assistantMaterialImports:{version:1,imports:[]}};
+  d.leistungsbereiche.aktiv = [];
+  const before = JSON.stringify(d), p = buildProgress(d);
+  assert.equal(p.percent,null); assert.equal(p.complete,false);
+  assert.equal(p.data.done,2); assert.equal(p.data.total,7);
+  assert.deepEqual(p.scope,{known:false,missing:['service_areas','materials_or_inventory'],label:'Dokumentationsumfang noch offen'});
+  assert.deepEqual(compactProgress(p).scope,p.scope); assert.equal(compactProgress(p).percent,null);
+  assert.equal(JSON.stringify(d),before);
+  d.projekt = {...d.projekt,...data().projekt}; d.leistungsbereiche.aktiv = [area];
+  d.geraetelisten = [{id:'empty',aktiv:true,export:true,leistungsbereich:area,positionen:[{pos:1}]}];
+  assert.equal(buildProgress(d).percent,null);
+  d.geraetelisten[0].positionen[0] = {pos:1,typ:'Beispieldatensatz'};
+  assert.equal(buildProgress(d).percent,null);
+});
+
+test('Umfang wird aus manuellen Geräten oder vollständiger Materialquelle abgeleitet und bei Rücknahme wieder offen', () => {
+  const d = data();
+  d.projekt.assistantMaterialImports = {version:1,activeId:'source',imports:[]};
+  const source = {id:'source',finished:false,expectedRows:2,rows:[{id:'one',text:'DUMMY',candidate:{},disposition:'pending'}]};
+  d.projekt.assistantMaterialImports.imports.push(source);
+  assert.equal(buildProgress(d).percent,null);
+  source.finished = true;
+  assert.equal(buildProgress(d).percent,null,'Unvollständig erfasste Quelle reicht nicht');
+  source.rows.push({id:'two',text:'DUMMY 2',candidate:{},disposition:'pending'});
+  let p = buildProgress(d);
+  assert.equal(p.scope.known,true); assert.ok(Number.isFinite(p.percent)); assert.equal(p.complete,false);
+  assert.equal(p.checks.find(c=>c.id==='materials').missing,2,'Offene Artikelzuordnung bleibt offen');
+  d.leistungsbereiche.aktiv = []; assert.equal(buildProgress(d).percent,null);
+  d.leistungsbereiche.aktiv = [area]; d.projekt.assistantMaterialImports.imports = [];
+  d.geraetelisten = [{id:'manual',aktiv:true,export:true,leistungsbereich:area,positionen:[{pos:1,hersteller:'DUMMY',typ:'DUMMY-1'}]}];
+  p = buildProgress(d); assert.equal(p.scope.known,true); assert.ok(Number.isFinite(p.percent));
+  d.geraetelisten[0].export = false; assert.equal(buildProgress(d).percent,null);
+  d.geraetelisten[0].export = true; d.geraetelisten[0].positionen = []; assert.equal(buildProgress(d).percent,null);
+});
+
+test('Manuelles Schott zählt zum Umfang; reine Vorlage und inaktive Schotts zählen nicht', () => {
+  const d = data(); d.leistungsbereiche.aktiv = ['Brandschutzabschottungen'];
+  d.brandschutz = [{id:'schott',aktiv:true}]; assert.equal(buildProgress(d).percent,null);
+  d.brandschutz[0].raum = 'DUMMY Wand'; assert.equal(buildProgress(d).scope.known,true);
+  d.brandschutz[0].aktiv = false; assert.equal(buildProgress(d).percent,null);
+});
 
 test('Benötigte Daten/Originale zählen getrennt; PDF-Erzeugung ist kein inhaltlicher Fortschritt', () => {
   const d = data(), coverage = { articles:119, approved:51, pending:0 };

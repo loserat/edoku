@@ -17,7 +17,7 @@ function apiError(error, req, res, next) {
     code: error.apiCode || codes[status] || "INTERNAL_ERROR",
     message: status >= 500 ? "Anfrage konnte nicht ausgeführt werden. Bitte Serverstatus prüfen." :
       error.type === "entity.parse.failed" ? "Ungültiges JSON." : error.message,
-    ...(error.apiCode==='PRODUCT_DOCUMENT_UNCONFIRMED'&&error.verification?{verification:require('../../services/productDocumentVerificationService').compactVerification(error.verification)}:{})
+    ...(error.apiCode==='PRODUCT_DOCUMENT_UNCONFIRMED'&&error.verification?{verification:require('../../services/productDocumentVerificationService').compactVerification(error.verification),...(error.recovery?{recovery:error.recovery}:{})}:{})
   }, requestId: req.apiRequestId });
 }
 module.exports = { prepareResponse, ok, apiError };

@@ -7,7 +7,7 @@ Der optionale Zugang `/mcp` ist standardmäßig aus. Er verlangt HTTPS, feste `A
 
 ## Zugriff
 
-Eigene Erstzugangsdaten für neue öffentlich erreichbare Installationen verwenden. Bestehende Konten und Passwörter werden durch Updates nicht zurückgesetzt. Benutzerrollen und Projektgrenzen gelten serverseitig; API-Schlüssel benötigen zusätzlich passende Rechte und gegebenenfalls eine Projektbegrenzung. Selbstregistrierung und Integrationsschreibrechte bewusst konfigurieren. [Konten](BENUTZERVERWALTUNG.md), [Installation](../INSTALL.md).
+Eigene Erstzugangsdaten für neue öffentlich erreichbare Installationen verwenden. Bestehende Konten und Passwörter werden durch Updates nicht zurückgesetzt. Benutzerrollen und Projektgrenzen gelten serverseitig; API-Schlüssel benötigen zusätzlich passende Rechte und gegebenenfalls eine Projektbegrenzung. Selbstregistrierung und Integrationsschreibrechte bewusst konfigurieren. [Konten](BEDIENUNGSANLEITUNG.md#konten-und-berechtigungen), [Installation](../INSTALL.md).
 
 GUI-Schreibzugriffe verwenden Sitzung und CSRF-Schutz; ein Bearer-Schlüssel umgeht keine Webformulare. Sichere Cookies und vertrauenswürdigen Proxy nur passend zur tatsächlichen HTTPS-Bereitstellung konfigurieren. [Coolify](COOLIFY.md).
 
@@ -26,3 +26,12 @@ Zugangsdaten, echte Projektinhalte, persönliche Konfiguration, Exporte, Sicheru
 ## Grenzen
 
 Automatisierte Tests sind kein vollständiger Sicherheitsnachweis. Tatsächliche HTTPS-/Proxy-Konfiguration, Dateirechte, Datensicherungen und fachliche Abnahme in der eigenen Umgebung prüfen. Sicherheitsprobleme nicht mit echten Zugangsdaten oder Kundendateien in öffentliche Issues eintragen. [Tests](TESTS.md), [Update](UPDATE.md).
+
+
+## Werkseinstellungen
+
+Der installationsweite Reset ist ausschließlich über eine Systemadmin-Sitzung, CSRF-Prüfung, erneute begrenzte Passwortprüfung, exakten Bestätigungstext und gesonderte Zustimmung erreichbar. API-/MCP-Schlüssel besitzen diese Berechtigung nicht. Während des Neustarts werden neue Fachzugriffe abgewiesen; erst nach Ende des alten Prozesses wird gesichert und gelöscht. Gewöhnliche Updates führen keinen Reset aus.
+
+Prüfsummen, getrennte Wiederherstellungsprobe, SQLite-Integrität und Fremdschlüssel werden vor der Löschung geprüft. Externe/absolute Verknüpfungen, verknüpfte Laufzeit-/Kontrollpfade und besondere Dateien sperren die Aktion. Relative interne Verknüpfungen werden nur als Linktext gesichert und wiederhergestellt; Ziele niemals verfolgt. Ein journalisierter Löschlauf wird nur mit unverändertem Sicherungsmanifest fortgesetzt. Bei Fehlern vor dem Löschen bleibt die bisherige Installation erreichbar. Die zufällige Vorgangskennung erlaubt ohne Sitzung nur den groben Status `pending/complete/failed/unknown`, keine Projekt-, Konto- oder Sicherungsdaten. Dies ist nötig, da ein erfolgreicher Reset alle Sitzungen beendet.
+
+Die neueste eigene Reset-Sicherung liegt geschützt unter `storage/.factory-reset`, einschließlich alter Kontodaten und Passwort-Hashes. Keine öffentliche Dateiablage und keine Git-Veröffentlichung. Externe Backups und der eigene Systemadmin bleiben ausdrücklich erhalten; Werkseinstellungen sind keine sichere physische Datenvernichtung. Nur eine App-Instanz darf den betreffenden Laufzeitbestand verwenden. [Betrieb und Grenzen](UPDATE.md#werkseinstellungen-und-starthelfer-ab-040).

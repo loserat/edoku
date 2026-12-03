@@ -34,12 +34,18 @@
     <% }) %>
   </nav>
 <% } else if (projectTabs.includes(active)) { %>
-  <%# * INFO: Projektbereich: Haupttabs bleiben fachlich schlank, Archiv und Import liegen im Projektmanager. %>
-  <% tabs = [
-    ["projekte", "/projekte#projekt-auswahl", typeof currentProjectName === "string" && currentProjectName.trim() ? currentProjectName : "Projektübersicht", "overview"],
-    ["projekt", "/projekt", "Stammdaten", "edit"],
-    ["leistungsbereiche", "/leistungsbereiche", "Leistungsbereiche", "list"]
-  ]; %>
+  <% const allProjects = typeof projectSidebarProjects !== "undefined" && Array.isArray(projectSidebarProjects) ? projectSidebarProjects : []; const activeProjects = allProjects.filter(project => project.status === "aktiv"); const archiveProjects = allProjects.filter(project => project.status !== "aktiv"); %>
+  <nav class="section-tabs project-selection-tabs" aria-label="Projektauswahl">
+    <div class="section-tabs-head project-selection-head"><div><span>Projekte</span><strong>Projekt auswählen</strong></div><a class="section-plus-button" href="/projekte?neu=1" aria-label="Neues Projekt anlegen" title="Neues Projekt anlegen"></a></div>
+    <div class="project-selection-list">
+      <% activeProjects.forEach(project => { const current = project.id === currentProjectId; %>
+        <form action="/projekte/<%= project.id %>/oeffnen" method="post"><%- include("formSecurity") %><button class="section-project-item <%= current ? "active" : "" %>" type="submit" <%- current ? 'aria-current="page"' : '' %> title="<%= project.projektname || project.id %>"><%- include("icon", { name: "project" }) %><span><%= project.projektname || project.id %></span><% if(current){ %><strong>aktiv</strong><% } %></button></form>
+      <% }) %>
+    </div>
+    <div class="section-tabs-divider"></div>
+    <a class="section-project-item section-project-link" href="/projekte#projekt-archiv"><%- include("icon", { name: "archive" }) %><span>Archiv</span><strong><%= archiveProjects.length %></strong></a>
+    <a class="section-project-item section-project-link" href="/projektarchiv"><%- include("icon", { name: "folder-tree" }) %><span>Import / Pakete</span></a>
+  </nav>
 <% } else if (documentationTabs.includes(active)) { %>
   <%# Dokumentationsbereich: kategorisierte Anhänge/Nachweise. Die Matrix liegt im Exportbereich. %>
   <% tabs = [
@@ -97,41 +103,6 @@
         : active === key && !href.includes("#"); %>
       <a class="<%= isCurrentAttachmentTab ? "active" : "" %>" href="<%= href %>"><%- include("icon", { name: icon || "file" }) %><span><%= label %></span></a>
     <% }) %>
-    <% if (projectTabs.includes(active) && typeof projectSidebarProjects !== "undefined" && Array.isArray(projectSidebarProjects)) { %>
-      <% const activeProjects = projectSidebarProjects.filter((project) => project.status === "aktiv"); %>
-      <% const archiveProjects = projectSidebarProjects.filter((project) => project.status !== "aktiv"); %>
-      <div class="section-tabs-group">
-        <div class="section-tabs-subhead">
-          <span>Projektmanager</span>
-          <form action="/projekte" method="post" class="section-plus-form">
-            <%- include("formSecurity") %>
-            <input type="hidden" name="projektname" value="Neues Projekt">
-            <input type="hidden" name="auftragGewerk" value="Elektrotechnik">
-            <button class="section-plus-button" type="submit" aria-label="Neues Projekt anlegen" title="Neues Projekt anlegen"></button>
-          </form>
-        </div>
-        <% activeProjects.forEach((project) => { %>
-          <% const isCurrentProject = project.id === currentProjectId; %>
-          <form action="/projekte/<%= project.id %>/oeffnen" method="post">
-            <%- include("formSecurity") %>
-            <button class="section-project-item <%= isCurrentProject ? "active" : "" %>" type="submit">
-              <%- include("icon", { name: "project" }) %>
-              <span><%= project.projektname || project.id %></span>
-              <% if (isCurrentProject) { %><strong>aktiv</strong><% } %>
-            </button>
-          </form>
-        <% }) %>
-        <div class="section-tabs-divider"></div>
-        <a class="section-project-item section-project-link" href="/projekte#projekt-archiv">
-          <%- include("icon", { name: "archive" }) %>
-          <span>Archiv</span>
-          <strong><%= archiveProjects.length %></strong>
-        </a>
-        <a class="section-project-item section-project-link" href="/projektarchiv">
-          <%- include("icon", { name: "folder-tree" }) %>
-          <span>Import / Pakete</span>
-        </a>
-      </div>
-    <% } %>
+
   </nav>
 <% } %>

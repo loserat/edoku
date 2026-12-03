@@ -11,6 +11,7 @@ const {target:targetSchema,deletionInput,confirmation}=require('../src/api/delet
 const {id}=require('../src/api/schemas');
 const {changes,reverse}=require('./deletionPatchService');
 const {resolveDeviceReferences}=require('./deviceDocumentService');
+const questionArchive=require('./deletionQuestionArchiveService');
 const hash=value=>crypto.createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
 async function fileHash(file){const h=crypto.createHash('sha256');for await(const chunk of syncFs.createReadStream(file))h.update(chunk);return h.digest('hex');}
 function createItemDeletionService(root,{db=connection(),checkStorage=async()=>{}}={}){
@@ -54,7 +55,7 @@ function createItemDeletionService(root,{db=connection(),checkStorage=async()=>{
       const refers=x=>x&&x.listId===target.listId&&x.position===target.position;
       for(const r of sql.requirements){const v=JSON.parse(r.payload);if([v.device,...(v.devices||[])].some(refers)||(v.dependsOn||[]).some(ref=>ref.subject?.kind==='device'&&refers(ref.subject)))blockers.push({kind:'requirement',jobId:r.job_id,id:r.id});}
       for(const p of sql.proposals){const v=JSON.parse(p.metadata);if(p.state==='pending'&&!v.supersededBy&&!v.withdrawal&&(v.deviceReferences||[]).some(refers))blockers.push({kind:'proposal',jobId:p.job_id,id:p.id});}
-      for(const j of sql.jobs)for(const q of JSON.parse(j.questions))if(!q.obsolete&&(q.targets||[]).some(x=>(x.kind==='device'&&refers(x))||(x.kind==='fact'&&x.subject?.kind==='device'&&refers(x.subject))))blockers.push({kind:'question',jobId:j.id,id:q.id});
+      for(const j of sql.jobs)for(const q of JSON.parse(j.questions))if(!q.obsolete&&(q.targets||[]).some(x=>(x.kind==='device'&&refers(x))||(x.kind==='fact'&&x.subject?.kind==='device'&&refers(x.subject))))blockers.push(questionArchive.reference(j,q,target));
       list.positionSequence=Math.max(Number(list.positionSequence)||0,0,...list.positionen.map(x=>x.pos));
       list.positionen=list.positionen.filter(x=>x.pos!==target.position);
       for(const a of attachments)if(a.deviceReferences?.some(refers)){a.deviceReferences=a.deviceReferences.filter(x=>!refers(x));links++;}
@@ -85,7 +86,7 @@ function createItemDeletionService(root,{db=connection(),checkStorage=async()=>{
   }
   async function preview(auth,projectId,target){
     const s=await inspect(auth,projectId,target);
-    return {projectId,target:s.target,label:s.label,etag:s.etag,previewCheckpoint:s.checkpoint,canDelete:s.blockers.length===0,blockerCount:s.blockers.length,blockers:s.blockers.slice(0,5),affected:{links:s.links,proposals:s.sql.proposals.length,requirements:s.sql.requirements.length,files:s.files.length},recovery:'project_item_trash',fileApproval:'manual_gui_per_file',...(s.target.kind==='job'?{warning:'Auftrag und seine Anforderungen/Vorschläge entfallen. Bereits übernommene Dokumente und deren Freigaben bleiben erhalten.'}:{})};
+    return {projectId,target:s.target,label:s.label,etag:s.etag,previewCheckpoint:s.checkpoint,canDelete:s.blockers.length===0,canDeleteWithAnsweredQuestions:s.blockers.length>0&&s.blockers.length<=20&&s.blockers.every(b=>b.kind==='question'&&b.archivable),blockerCount:s.blockers.length,blockers:s.blockers.slice(0,5),affected:{links:s.links,proposals:s.sql.proposals.length,requirements:s.sql.requirements.length,files:s.files.length},recovery:'project_item_trash',fileApproval:'manual_gui_per_file',...(s.target.kind==='job'?{warning:'Auftrag und seine Anforderungen/Vorschläge entfallen. Bereits übernommene Dokumente und deren Freigaben bleiben erhalten.'}:{})};
   }
   const folderFor=(auth,deletionId)=>path.join(root,'storage/users',auth.user.id,'item-trash',parse(id,deletionId));
   async function saveFiles(auth,deletionId,entries){
@@ -101,11 +102,14 @@ function createItemDeletionService(root,{db=connection(),checkStorage=async()=>{
   async function remove(auth,projectId,target,etag,raw,deletionId,onCommit){
     const input=parse(deletionInput,raw),s=await inspect(auth,projectId,target);assertIdle(auth.user.id,projectId);
     if(etag!==s.etag||input.previewCheckpoint!==s.checkpoint)throw fault('Löschvorschau ist veraltet; erneut prüfen.',412,'DELETE_PREVIEW_STALE');
-    if(s.blockers.length)throw fault('Eintrag wird noch von Anforderungen, Rückfragen, offenen Vorschlägen oder Exporten verwendet. Bezüge zuerst ausdrücklich klären.',409,'DELETE_REFERENCES_EXIST');
+    const questionPatches=questionArchive.prepare(s.allSql.jobs,s.target,input.archiveAnsweredQuestions,deletionId,fault);
+    const remaining=s.blockers.filter(b=>!questionPatches.some(p=>b.kind==='question'&&p.jobId===b.jobId&&p.questionId===b.id));
+    if(remaining.length)throw fault('Eintrag wird noch von Anforderungen, Rückfragen, offenen Vorschlägen oder Exporten verwendet. Bezüge zuerst ausdrücklich klären.',409,'DELETE_REFERENCES_EXIST');
+    const questionUpdates=questionArchive.updatedJobs(s.allSql.jobs,questionPatches,'archive',fault);
     await checkStorage(auth.user.id,s.files.reduce((sum,x)=>sum+x.bytes,0));
     await saveFiles(auth,deletionId,s.files);
     if((await inspect(auth,projectId,target)).checkpoint!==s.checkpoint)throw fault('Bestand während der Sicherung geändert.',412,'DELETE_PREVIEW_STALE');
-    const snapshot={target:s.target,label:s.label,patches:s.patches,sql:s.sql,files:s.files,generation:s.generation};
+    const snapshot={target:s.target,label:s.label,patches:s.patches,sql:s.sql,files:s.files,generation:s.generation,...(questionPatches.length?{questionPatches}:{})};
     const row={id:deletionId,user_id:auth.user.id,project_id:projectId,kind:s.target.kind,state:'deleted',snapshot:JSON.stringify(snapshot),created_at:new Date().toISOString()};
     const result=receipt(row,snapshot);
     return integration.mutate(auth,projectId,etag,async files=>{
@@ -115,6 +119,7 @@ function createItemDeletionService(root,{db=connection(),checkStorage=async()=>{
       store.onProjectDataCommit(()=>{
         assertIdle(auth.user.id,projectId);
         if(hash(sqlState(auth.user.id,projectId))!==hash(s.allSql))throw fault('Aufträge oder Dateientscheidungen wurden geändert.',412,'DELETE_PREVIEW_STALE');
+        for(const update of questionUpdates)db.prepare('UPDATE documentation_jobs SET questions=?,updated_at=? WHERE id=? AND user_id=? AND project_id=?').run(update.questions,row.created_at,update.jobId,auth.user.id,projectId);
         schema();
         if(target.kind==='job'){
           if(jobExports(auth.user.id,projectId,target.jobId).length)throw fault('Für diesen Auftrag ist noch ein Export offen. Erst abbrechen oder abschließen.',409,'DELETE_REFERENCES_EXIST');
@@ -146,6 +151,7 @@ function createItemDeletionService(root,{db=connection(),checkStorage=async()=>{
     if(generation!==s.generation)throw fault('Projekt wurde inzwischen zurückgesetzt. Alte Einträge nicht automatisch zurückholen.',409,'RESTORE_RESET_CONFLICT');
     assertIdle(auth.user.id,projectId);
     const sql=sqlState(auth.user.id,projectId);
+    const questionUpdates=questionArchive.updatedJobs(sql.jobs,s.questionPatches,'restore',fault);
     for(const j of s.sql.jobs)if(db.prepare('SELECT 1 FROM documentation_jobs WHERE id=?').get(j.id))throw fault('Auftragskennung wird bereits verwendet.',409,'RESTORE_CONFLICT');
     const files=dataFilesForProject(root,auth.user.id,projectId),docs={};for(const name of store.PROJECT_DOCUMENTS)docs[name]=await readJson(path.join(files.dataDir,name));
     let restored;try{restored=reverse(docs,s.patches)}catch{throw fault('Betroffene Daten wurden inzwischen geändert. Wiederherstellung würde sie überschreiben.',409,'RESTORE_CONFLICT');}
@@ -171,6 +177,7 @@ function createItemDeletionService(root,{db=connection(),checkStorage=async()=>{
       store.onProjectDataCommit(()=>{
         assertIdle(auth.user.id,projectId);
         if(hash(sqlState(auth.user.id,projectId))!==hash(sql))throw fault('Aufträge/Dateientscheidungen geändert.',412,'PRECONDITION_FAILED');
+        for(const update of questionUpdates)db.prepare('UPDATE documentation_jobs SET questions=?,updated_at=? WHERE id=? AND user_id=? AND project_id=?').run(update.questions,restoredAt,update.jobId,auth.user.id,projectId);
         if(!db.prepare("UPDATE project_item_deletions SET state='restored',restored_at=? WHERE id=? AND state='deleted' AND snapshot_hash=?").run(restoredAt,row.id,row.snapshot_hash).changes)throw fault('Papierkorbeintrag wurde geändert.',409,'RESTORE_CONFLICT');
         for(const [table,entries]of [['documentation_jobs',s.sql.jobs],['document_proposals',s.sql.proposals],['documentation_requirements',s.sql.requirements],['document_review_views',s.sql.reviews]])for(const entry of entries){const columns=Object.keys(entry);db.prepare('INSERT INTO '+table+'('+columns.join(',')+')VALUES('+columns.map(()=>'?').join(',')+')').run(...Object.values(entry));}
         event(row,'restored',input);onCommit?.(result);

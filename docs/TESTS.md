@@ -1,5 +1,46 @@
 # Tests
 
+## Quellenprüfung V19 und auftragsübergreifende Dateiansicht
+
+`scripts/source-verification-v19.test.js` prüft große fremde gegenüber relevanten Produkttabellen, vollständige Artikelzeilen mit Original-Link, getrennte Artikelnummern, fremdsprachige Anleitungsbeschriftung, englische Gira-Bestellzeilen, grafische Herstellerkennzeichnung mit strengem Zubehör-Herkunftsbeleg und begrenzte Wiederaufnahme alter Fehler. Gegenproben umfassen fremde Artikel, Nachbar-PDFs, doppelte Zeilen, Varianten und Herstellerkonflikte.
+
+Ein künstlicher konkurrierender Versionswechsel muss als HTTP-409-Konflikt erhalten bleiben. Tabellenlimits und mehrdeutige Treffer dürfen nicht als angeblich unlesbare PDF erscheinen. Zwei künstliche Aufträge desselben Projekts erscheinen als eine Dateiliste mit einem Leerzustand, korrekten auftragsgebundenen Einzelprüflinks und derselben Darstellung nach Fragmentaktualisierung. Kein Test erteilt für reale Projektdateien eine Freigabe.
+
+
+## Werkseinstellungen – Quellstand 0.4.0
+
+**498 Anwendungstests, 497 bestanden, ein optionaler Herstellerabruf übersprungen, null Fehler**. Zusätzlich 8 Sicherungs- und 8 MCP-Startertests, 2 Vertrags- sowie 5 native macOS-Wartungstests bestanden. 244 JavaScript-Dateien und 54 Templates geprüft; API-/MCP-Vertrag aktuell.
+
+Elf neue Tests prüfen mit getrennten künstlichen Daten: Adminrolle, Passwort/CSRF/Bestätigung, Sicherung und getrennte Wiederherstellung, vollständige Leerung mit einzigem eigenem Admin, Entzug alter Sitzungen/Schlüssel, leeren Startbestand, automatischen Neustart, Prüf-Abbruch ohne Löschen, Fortsetzung unterbrochener Löschungen, manipulierte Sicherung, Symlinks und Speichermangel. Statusseite unterscheidet Erfolg von Prüf-Abbruch. Eigene Reset-Sicherungen wachsen nicht bei jedem erfolgreichen Test weiter; fremde Betriebsbackups bleiben erhalten.
+
+Keine tatsächlichen Kundendaten gelöscht, keine Datei als Benutzer freigegeben. Lokales Produktabbild, Aktivierung und tatsächliche Browserabnahme bleiben gesonderte Schritte.
+
+## Reguläre Version 0.3.5
+
+Release-Kandidat 0.3.5 in einer bereinigten Kopie mit neutralen Laufzeitvorgaben geprüft: **487 Anwendungstests, 486 bestanden, ein optionaler Herstellerabruf übersprungen, null Fehler**. Zusätzlich acht Sicherungs- und acht MCP-Startertests bestanden. Zwei Vertrags-/Dokumentationstests erfolgreich; fünf APFS-Wartungstests unter Linux erwartungsgemäß übersprungen und zusätzlich auf macOS vollständig bestanden. Quellprüfung: 240 JavaScript-Dateien und 53 Templates; erzeugte API-/MCP-Referenz aktuell.
+
+Der Versionsvergleich erkennt 0.3.5 als neuer als 0.3.5-beta.5 und meldet dieselbe reguläre Version nicht erneut als Update. API 3.28.0, MCP 3.29.0, 72 REST-Operationen und 61 Werkzeuge gegenüber beta.5 unverändert. Die Tests verwenden künstliche Daten und beweisen keine fachliche Anlagenabnahme oder uneingeschränkte Beschaffbarkeit aller Herstellerunterlagen. Auslieferungsabbild, lokale Aktivierung und Veröffentlichung sind zusätzliche getrennte Nachweise.
+
+## Durchgehende Materialbearbeitung über MCP
+
+Quellstand 0.3.5-beta.5: **487 Anwendungstests, 486 bestanden, ein optionaler Skip, null Fehler**, zusätzlich acht Sicherungs- und acht MCP-Startertests. Quellprüfung: 240 JavaScript-Dateien und 53 Templates; Vertragsprüfung erfolgreich. Der abschließende gezielte Lauf enthält drei bestandene Tests einschließlich tatsächlich ausgeführter alternativer Quellenabrufe. Die beiden Gesamtdurchläufe benötigen 61 bzw. 62 Werkzeugaufrufe und übertragen 146.563 bzw. 152.808 Antwortbytes; größte einzelne MCP-Antwort 6.578 Bytes. Das sind gemessene Testwerte, keine allgemeine Token- oder Laufzeitgarantie.
+
+`scripts/continuous-material-flow.test.js` beginnt über echte MCP-Aufrufe mit einem neuen leeren Projekt und einer neuen künstlichen Liste aus zehn Zeilen. Geprüft werden doppelte Artikel, drei Materialausschlüsse, eindeutige und fehlende Identitäten, Hersteller-Linkermittlung, echte PDF-Extraktion und Variantenprüfung, ein Quellenfehler, ein Nichtfund, ein einzelnes Frageziel und eine gespeicherte Antwort. Zwei Durchläufe verwenden entweder unmittelbar die gelieferten Folgepläne oder eine neue MCP-Verbindung nach der Antwort. Alle eindeutig passenden PDFs müssen als `pending` bereitstehen; offene Dateiprüfungen und einzelne Fehler dürfen unabhängige Arbeit nicht stoppen. Bestehende andere Testprojekte und das geöffnete GUI-Projekt bleiben unverändert. Kein Testagent sichtet oder genehmigt diese Dateien.
+
+Nur der externe HTTP-Transport wird durch ausdrücklich künstliche Herstellerseiten/PDFs ersetzt. Fachprüfung, PDF-Worker, HTTP-API, MCP-Transport, Versionsschutz und Speicherung sind echt. Ein weiterer Test schützt vor falschen/überholten Gerätebezügen, gemischten Artikeln, fremden Projekten, unzulässigen Quellen, übergroßen Folgeaufrufen und veralteten ETags. Anzahlen und tatsächliche Antwortbytes werden gemessen; Modell-Tokens werden ohne Modellaufruf ausdrücklich nicht behauptet. Das ist ein deterministischer MCP-Gesamttest und keine Garantie, dass beliebige externe Agenten oder Herstellerseiten jederzeit störungsfrei funktionieren.
+
+## Allgemeine Hersteller- und PDF-Prüfung V18
+
+Quellstand 0.3.5-beta.3 (02.12.2026): **477 Anwendungstests, 476 bestanden, ein optionaler Herstellerabruf übersprungen, null Fehler**. Zusätzlich acht Sicherungs- und acht MCP-Startertests bestanden; Quellsyntax (236 JavaScript-Dateien / 53 Templates), Vertragsgenerator und `docs:check` erfolgreich. Getrennte künstliche Testdaten, keine echten Dokumentfreigaben.
+
+`scripts/general-product-check.test.js` ergänzt elf Fälle für erst zur Laufzeit erzeugte Hersteller-/Artikelkennungen, administrativ geprüfte Domains/juristische Namen, widerrufene Profile und Cachetrennung, eigene Produktzeilen/-spalten/Eigenschaftsblöcke, Einheiten, widersprüchliche Varianten, Nachbarartikel und Layoutgrenzen. Echtes HTTP/MCP und der reale PDF-Worker prüfen den Vorschlagsweg einschließlich separat gebundenem Kompatibilitätsoriginal; es entsteht ausschließlich pending. Gespeicherte Quellenregistrierungsfehler werden nach belegter Registrierung einmal wieder angeboten und nach identischem neuem Fehlversuch wieder geschlossen.
+
+Die gezielte Suite umfasst 47 bestandene Tests. Diese Zahlen sind keine Aussage zur Erreichbarkeit beliebiger realer Herstellerseiten oder zur Erkennung sämtlicher PDF-Layouts. Build, lokale Aktivierung und Online-Veröffentlichung bleiben getrennte Nachweise.
+
+## Gesamtablauf und gezielte Statusprobleme
+
+`scripts/completion-flow.test.js` prüft zusammengesetzte Problemschlüssel über HTTP und echtes MCP einschließlich Rückgabe eines ausführbaren Detailabrufs, Projektgrenze, ungültigen Zielkombinationen und unveränderter Datenbankzeilen bei Leseaufrufen. Künstliche beantwortete Strukturfragen bleiben mit Historie erhalten, verdrängen keine unabhängige Artikelrecherche und erzeugen ohne unterstützten Bearbeitungsvorgang kein endloses `continue`. Keine fachliche Erfüllung oder Dateifreigabe wird aus der technischen Blockereinordnung abgeleitet.
+
 ## Konsolidierter Prüfstand 0.3.4
 
 Der endgültige lokale Docker-Code mit HTTP-API 3.23.0, MCP 3.24.0 und Produktprüfung V16 wurde mit 455 Anwendungstests geprüft: 454 bestanden, ein optionaler Skip, null Fehler. Zusätzlich acht Sicherungs-, acht MCP-Starter-, Quellsyntax- und Vertragsprüfungen erfolgreich. Die Prüfung umfasst die nachfolgenden aktuellen Ergänzungen; frühere Zahlen bleiben ausdrücklich historische Nachweise.
@@ -97,7 +138,7 @@ Die Versionsanzeige wird gegen Paketversion, tatsächliche OpenAPI-Antwort und e
 
 Suche, Filter, Dialoge, Tastaturbedienung und schmale Ansichten im Browser prüfen. Für erforderliche Fensterbreiten `document.documentElement.scrollWidth <= innerWidth` nachweisen. Lange Versions-/Artikelnamen nicht abschneiden. Nach Softwareupdates tatsächlich laufende Version und ausgelieferte Dateien prüfen; ein bestandener Quelltest belegt keinen Rollout.
 
-Sicherung getrennt wiederherstellen und mit passendem Abbild starten, bevor eine bestehende Installation gewechselt wird. Integrität, Fremdschlüssel, Projekt-/Dateibestand und Entscheidungen vor/nach vergleichen. Keine künstliche Sichtung oder Freigabe als realer Benutzer ausführen. [Betrieb](BETA_BETRIEB.md), [Update](UPDATE.md).
+Sicherung getrennt wiederherstellen und mit passendem Abbild starten, bevor eine bestehende Installation gewechselt wird. Integrität, Fremdschlüssel, Projekt-/Dateibestand und Entscheidungen vor/nach vergleichen. Keine künstliche Sichtung oder Freigabe als realer Benutzer ausführen. [Sicherung und Wiederherstellung](UPDATE.md), [Update](UPDATE.md).
 
 [GitHub-Prüflauf für main](https://github.com/loserat/edoku/actions/workflows/local-beta.yml). Lokale Tests, GitHub-Prüfung und tatsächliche Online-/Fachabnahme sind getrennte Aussagen. Persönliche Testlogs und Betriebsnachweise gehören nicht in die öffentliche Dokumentation.
 
@@ -170,3 +211,18 @@ Die Langformat-Tests prüfen zusätzlich tatsächliche Text- und Logo-Mittelpunk
 ## Kandidatenauswahl
 
 `scripts/article-candidates.test.js` nutzt ausschließlich künstliche Daten für Kandidatenbegrenzung, vertrauenswürdige Herstellerquelle, ETags, Benutzer-/Projekt-/Scope-Grenzen, idempotente Wiederholung, Unknown-/None-Entscheidungen und deren Historie, geschützte Altbezüge, sichere Wiederanwendung einer gespeicherten Wahl, alte Artikelziele und begrenzte Kandidatenrecherche. API und echter MCP werden aufgerufen; falsches Original muss blockieren und eine andere explizit gewählte passende Unterlage ausschließlich pending bleiben. GUI-Tests prüfen die eigenständige Entscheidung, CSRF-/Projektbezug und null Dateifreigaben. Der frühere Katalogumfang ist im aktuellen Vertrag gezielt auf 61 (23 Lesen / 38 Schreiben) angehoben; historische Testnachweise bleiben unverändert.
+
+
+`source-routing.test.js` prüft Hersteller-Hostgrenzen, einmalige gezielte Wiederaufnahme, historische Strukturzuordnung ohne Inhalts-/Importbestätigung, erhaltene NIEDAX-Maßkonflikte sowie OBO-Zusatzoriginale durch HTTP/MCP und die gesonderte GUI-Einzelfreigabe. Geänderte Zusatzbytes dürfen keine Übernahme erlauben; vorhandene Gerätewerte und historische Antworten bleiben erhalten. Alle Testdaten sind künstlich.
+
+### Umfang vor Gesamtfortschritt
+
+`scripts/documentation-progress.test.js` prüft den leeren Start ohne Gesamtwert, unvollständige/vollständige Materialerfassung, manuelle Geräte und Schotts, leere Vorlagen, historische Muster sowie die Rücknahme des Umfangs. `scripts/navigation-progress.test.js` prüft die tatsächlichen GUI-, Status- und MCP-Antworten, den Übergang zum bekannten Umfang, Projektwechsel und den Navigationscache. Ein Browser-Skripttest kontrolliert, dass ein alter Prozentwert entfernt und erst bei bekanntem Umfang wieder angezeigt wird. Tests verwenden ausschließlich getrennte künstliche Projekte; Lesen und Anzeige erteilen keine Dateifreigabe.
+
+### Feinere Materialgruppen
+
+`material-exclusions.test.js` prüft die getrennten Klemmenarten, Schraubsicherungen, Kabelschuhe/Pressverbinder, Schaltermaterial, Verlegesysteme und Kleinverbrauchsmaterial einschließlich negativer System-/Brandschutzfälle. API und echter MCP speichern neue Optionen, bewahren alte Werte/Dateien und sperren neue ausgeschlossene Positionen. Alte dreiwertige Clients und gespeicherte Regelversion 1 bleiben kompatibel; CSRF, Projektversion und Historie werden geprüft. Neue GUI-Auswahl ist auch ohne Auftrag verfügbar. Tests laufen mit künstlichen Daten und begrenzten Containerressourcen, nicht auf den aktiven Projekten.
+
+## Projektauswahl und öffentliche Startdateien
+
+`scripts/project-navigation.test.js` prüft die gemeinsame Bearbeitungsansicht, Projektwechsel und Schutz alter Formulare, eine reine GET-Neuanlage ohne Seiteneffekt sowie den ausschließlich für Systemadmins sichtbaren Reset-Link. Die Integration-Fixture generiert `data/`, `config/` und `templates/` aus den Code-Defaults; lokale ignorierte Originale sind keine Testdaten. Die vollständige Veröffentlichung wird zusätzlich aus einem bereinigten Git-Baum geprüft.

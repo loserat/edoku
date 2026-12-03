@@ -53,7 +53,8 @@ class Client {
 
 test("Benutzerverwaltung im echten Server mit isolierten Testkonten", async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "edoku-users-http-"));
-  for (const name of ["server.js", "package.json", "services", "src", "views", "public", "data", "config", "templates", "docs"]) await fs.cp(path.join(source,name), path.join(root,name), { recursive: true });
+  for (const name of ["server.js", "package.json", "services", "src", "views", "public", "docs"]) await fs.cp(path.join(source,name), path.join(root,name), { recursive: true });
+  require('../services/bootstrapService').bootstrapStorage(Object.fromEntries(['DATA', 'CONFIG', 'OUTPUT', 'TEMPLATES', 'STORAGE'].map(name => [name + '_DIR', path.join(root, name.toLowerCase())])));
   await fs.symlink(path.join(source,"node_modules"), path.join(root,"node_modules"), "dir");
   const seedDb = dbService.initDatabase(path.join(root,"storage"));
   seed("lead", "systemadmin"); seed("member", "user"); seed("reader", "viewer"); seed("legacy", "admin");

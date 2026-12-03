@@ -10,7 +10,7 @@
       <div class="page-title">
         <p class="eyebrow">Projektverwaltung</p>
         <h1>Projekte</h1>
-        <p class="page-subtitle">Projekte anlegen, öffnen und als aktiven Arbeitskontext ins Programm laden.</p>
+        <p class="page-subtitle">Links auswählen, rechts alle Projektdaten bearbeiten.</p>
       </div>
 
       <%- include("partials/flash", { flash }) %>
@@ -26,77 +26,8 @@
         <%# * INFO: Die Projektübersicht zeigt nur das aktuell geöffnete Projekt. Die Auswahl liegt links im Projektmanager. %>
         <section class="project-manager-layout" id="projekt-auswahl">
           <div class="project-dashboard">
-            <section class="current-project-panel">
-              <div class="current-project-main">
-                <span class="current-marker">Aktuell geöffnet</span>
-                <h2><%= currentProject ? (currentProject.projektname || currentProject.id) : "Kein Projekt ausgewählt" %></h2>
-                <div class="current-project-id"><%= currentProject ? currentProject.id : "Bitte links ein Projekt auswählen oder ein neues Projekt anlegen." %></div>
-              </div>
-              <dl class="current-project-meta">
-                <div>
-                  <dt>Projektnummer</dt>
-                  <dd><%= currentProject && currentProject.projektnummer ? currentProject.projektnummer : "-" %></dd>
-                </div>
-                <div>
-                  <dt>Auftraggeber</dt>
-                  <dd><%= currentProject && currentProject.auftraggeber ? currentProject.auftraggeber : "-" %></dd>
-                </div>
-                <div>
-                  <dt>Liegenschaft</dt>
-                  <dd><%= currentProject && currentProject.liegenschaft ? currentProject.liegenschaft : "-" %></dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd><%= currentProject && currentProject.status ? currentProject.status : "-" %></dd>
-                </div>
-              </dl>
-              <div class="current-project-actions">
-                <a class="button-link" href="/projekt">Stammdaten</a>
-                <a class="button-link secondary" href="/dashboard">Dashboard</a>
-              </div>
-            </section>
-
-            <section class="project-mini-status">
-              <div>
-                <span>Aktive Projekte</span>
-                <strong><%= aktiveProjekte.length %></strong>
-              </div>
-              <div>
-                <span>Archiv</span>
-                <strong><%= archivProjekte.length %></strong>
-              </div>
-              <div>
-                <span>Gesamt</span>
-                <strong><%= projects.length %></strong>
-              </div>
-              <div>
-                <span>Geändert</span>
-                <strong><%= currentUpdatedAt %></strong>
-              </div>
-            </section>
-
-            <% if (currentProject) { %>
-              <section class="current-project-mini-dashboard">
-                <div>
-                  <span>Projekt-ID</span>
-                  <strong><%= currentProject.id %></strong>
-                </div>
-                <div>
-                  <span>Baumaßnahme</span>
-                  <strong><%= currentProject.baumassnahme || "-" %></strong>
-                </div>
-                <div>
-                  <span>Auftrag / Gewerk</span>
-                  <strong><%= currentProject.auftragGewerk || "-" %></strong>
-                </div>
-                <div>
-                  <span>Arbeitsstatus</span>
-                  <strong><%= currentProject.status || "-" %></strong>
-                </div>
-              </section>
-            <% } else { %>
-              <div class="empty-state">Noch kein Projekt ausgewählt.</div>
-            <% } %>
+            <header class="project-editor-heading"><div><p class="eyebrow">Aktuelles Projekt</p><h2><%= currentProject ? (currentProject.projektname || currentProject.id) : "Projekt auswählen" %></h2></div><a class="button-link secondary" href="/dashboard">Übersicht →</a></header>
+            <% if (currentProject) { %><%- include("partials/projectMasterForm") %><%- include("partials/projectAreasForm") %><% } %>
           </div>
         </section>
 

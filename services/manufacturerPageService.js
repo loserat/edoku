@@ -1,5 +1,6 @@
 // Static published evidence only; never execute publisher scripts or follow arbitrary endpoints.
 const {hasIdentifier,labeledIds,labeledGtins,primaryArticle}=require('./productDocumentMatchingService');
+const manualLabel=value=>/anleitung|manual|instruction|instruc[țţt]iuni|montage|install(?:ation|are)|operating|assembly/i.test(String(value||''));
 function decode(s){return String(s).replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&nbsp;/gi,' ').replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(_,v)=>{const n=v[0].toLowerCase()==='x'?parseInt(v.slice(1),16):Number(v);return n>0&&n<=0x10ffff?String.fromCodePoint(n):'';});}
 function cleanHtml(html){return html.replace(/<!--[\s\S]*?(?:-->|$)|<script\b[\s\S]*?(?:<\/script\s*>|$)|<style\b[\s\S]*?(?:<\/style\s*>|$)/gi,' ');}
 function projectPageHtml(html){
@@ -124,6 +125,11 @@ function productFragment(html,pageUrl){
 }
 function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  const clean=cleanHtml(html),text=pageContent(html),wanted=documentModel||model;
+ const generic=require('./genericProductEvidenceService').htmlArticleEvidence(clean,wanted,pageContent,row=>linkedPdf(row,pageUrl,sourceUrl).linked);
+ if(generic.state==='ambiguous')return {matched:false,text,sourceGtins:[],reason:'ambiguous_article_table',via:'labeled_product_table'};
+ if(generic.state==='limited')return {matched:false,text,sourceGtins:[],reason:'product_table_layout_limit',via:'labeled_product_table'};
+ if(generic.state==='unbound')return {matched:false,text,sourceGtins:[],reason:'article_row_pdf_not_linked',via:'labeled_product_table'};
+ if(generic.state==='matched')return {matched:true,text,sourceGtins:/^\d{13,14}$/.test(generic.evidence.identity.gtin||'')?[generic.evidence.identity.gtin]:[],...(generic.evidence.identity.model?{pageModel:generic.evidence.identity.model}:{}),...(generic.evidence.identity.sku&&generic.evidence.identity.sku!==wanted?{documentModel:generic.evidence.identity.sku}:{}),via:'labeled_product_table'};
  const heading=decode(cleanHtml(html).match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i)?.[1]?.replace(/<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>/g,' ')||'');
  const primary=primaryArticle(text.slice(0,3000));
  const inHeading=hasIdentifier(heading,wanted);
@@ -222,4 +228,4 @@ function systemManualEvidence({html,pageUrl,sourceUrl,model}){
   ||!/montageanleitung|installation\s+(?:manual|instructions)/i.test(link.label)||!hasIdentifier(link.label,heading))return null;
  return {systemModel:heading,pageArticleConfirmed:true};
 }
-module.exports={productPageLinks,pdfLinks,decode,cleanHtml,projectPageHtml,pageContent,linkedPdf,productFragment,pageEvidence,systemManualEvidence,schneiderProductUrls};
+module.exports={productPageLinks,pdfLinks,decode,cleanHtml,projectPageHtml,pageContent,linkedPdf,productFragment,pageEvidence,systemManualEvidence,schneiderProductUrls,manualLabel};

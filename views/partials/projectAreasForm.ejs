@@ -1,0 +1,30 @@
+      <form action="/leistungsbereiche" method="post" data-autosave class="settings-panel project-editor-areas">
+            <%- include("formSecurity") %>
+        <p class="notice">
+          Abgewählte Leistungsbereiche bleiben im Hintergrund erhalten. Zugehörige Gerätelisten werden deaktiviert und nicht exportiert; vorhandene Positionen werden nicht gelöscht.
+        </p>
+        <section id="leistungsbereiche">
+          <div class="panel-head">
+            <div>
+              <h2>Leistungsbereiche</h2>
+              <p>Grundauswahl für Dokumentenmatrix, Gerätelisten und Export.</p>
+            </div>
+          </div>
+          <div class="checkbox-grid dense">
+            <% optionen.forEach((option) => { %>
+              <label class="checkbox-card">
+                <input
+                  type="checkbox"
+                  name="leistungsbereiche"
+                  value="<%= option %>"
+                  data-confirm-deactivate-leistungsbereich
+                  data-confirm-message="Leistungsbereich „<%= option %>“ wirklich abwählen? Zugehörige Gerätelisten und Dokumente werden deaktiviert und nicht exportiert. Vorhandene Positionen bleiben gespeichert."
+                  <%= aktiv.includes(option) ? "checked" : "" %>
+                >
+                <span><%= option %></span>
+              </label>
+            <% }) %>
+          </div>
+        </section>
+
+      </form>

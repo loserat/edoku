@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <%- include('partials/head', { pageTitle: 'Werkseinstellungen' }) %>
+    <link rel="stylesheet" href="/css/components/factory-reset.css">
+  </head>
+  <body>
+    <main id="main-content" tabindex="-1" class="factory-reset-page">
+      <section class="factory-reset-card" aria-labelledby="reset-title">
+        <% if (scheduled) { %>
+          <h1 id="reset-title">edoku wird zurückgesetzt</h1>
+          <p>Die Sicherung und Wiederherstellungsprobe laufen beim Neustart. Danach meldest du dich mit deinem bisherigen Systemadmin-Zugang an.</p>
+          <p role="status" data-reset-status data-reset-id="<%= resetId %>">Bitte diese Seite geöffnet lassen.</p>
+          <p>Falls edoku nicht automatisch zurückkehrt: Installation neu starten. Bei einem Prüffehler wird das Löschen gesperrt; bitte das Serverprotokoll prüfen.</p>
+          <a class="secondary" href="/login">Zur Anmeldung</a>
+          <script src="/js/factory-reset.js" defer></script>
+        <% } else { %>
+          <p class="eyebrow">Einstellungen · System</p>
+          <h1 id="reset-title">Werkseinstellungen</h1>
+          <% if (failed) { %><p role="alert" class="factory-reset-warning">Die letzte Prüfung ist fehlgeschlagen. Es wurden keine Daten gelöscht. Bitte die Ursache im Serverprotokoll prüfen, bevor du es erneut versuchst.</p><% } %>
+          <p>Diese Installation vollständig für einen neuen Test leeren.</p>
+          <p class="factory-reset-warning"><strong><%= counts.projects %> Projekte und <%= Math.max(0, counts.users - 1) %> weitere Konten werden gelöscht.</strong> Das betrifft auch alle Dateien, Geräte, Aufträge, Antworten, Freigaben, Historien und API-/MCP-Schlüssel. Eigene Einstellungen und Vorlagen werden zurückgesetzt.</p>
+          <p>Dein Systemadmin <strong><%= user.email %></strong> bleibt erhalten. Alle Sitzungen werden beendet. Vor dem Löschen prüft edoku eine Sicherung samt Wiederherstellung; die neueste Reset-Sicherung bleibt geschützt auf dem Server. Externe Sicherungen und die Installationskonfiguration bleiben erhalten.</p>
+          <form action="/einstellungen/werkseinstellungen" method="post" class="stack-form">
+            <%- include('partials/formSecurity') %>
+            <label><span>Dein aktuelles Passwort</span><input type="password" name="password" autocomplete="current-password" required maxlength="<%= passwordMaxLength %>"></label>
+            <label><span>Zur Bestätigung ALLES LÖSCHEN eingeben</span><input type="text" name="confirmation" autocomplete="off" required pattern="ALLES LÖSCHEN"></label>
+            <label class="factory-reset-check"><input type="checkbox" name="understood" value="yes" required><span>Ich will alle Daten dieser Installation löschen. Die bisherigen MCP-Verbindungen müssen danach neu eingerichtet werden.</span></label>
+            <div class="factory-reset-actions"><a class="secondary" href="/einstellungen#system">Abbrechen</a><button type="submit" class="danger">Installation zurücksetzen</button></div>
+          </form>
+        <% } %>
+      </section>
+    </main>
+  </body>
+</html>

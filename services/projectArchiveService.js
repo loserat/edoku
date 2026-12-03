@@ -75,16 +75,16 @@ async function ensureProjectRegistry(rootDir) {
   await fs.mkdir(paths.usersDir, { recursive: true });
 }
 
-// * INFO: Ermittelt oder erzeugt das aktuelle Projekt eines Benutzers.
+// * INFO: Ermittelt ein bereits angelegtes Projekt; Lesen erzeugt niemals ein Projekt.
 // * INFO: Fehlende projektbezogene JSON-Dateien werden aus data/ oder Defaults gefüllt.
 async function ensureCurrentProject(rootDir, dataDir, userId) {
   if (!userId) throw new Error("Kein Benutzer angemeldet.");
-  await ensureProjectRegistry(rootDir);
-
   let projectId = sanitizeId(dbGetCurrentProjectId(userId), "");
   const projects = listProjectsForUser(userId).filter((project) => project.status !== "geloescht");
+  if (!projects.length) return null;
+  await ensureProjectRegistry(rootDir);
   if (!projectId || !projects.some((project) => project.id === projectId)) {
-    projectId = projects[0] ? projects[0].id : "projekt_demo";
+    projectId = projects[0].id;
     setCurrentProjectId(userId, projectId);
   }
 
@@ -138,6 +138,7 @@ async function getCurrentProjectId(rootDir, dataDir) {
 // * INFO: Einstieg für Routen: aktuelles Projekt sicherstellen und dessen Dateipfade liefern.
 async function getCurrentDataFiles(rootDir, dataDir, userId) {
   const current = await ensureCurrentProject(rootDir, dataDir, userId);
+  if (!current) throw Object.assign(new Error('Bitte zuerst ein Projekt anlegen oder öffnen.'), { status: 409, code: 'ACTIVE_PROJECT_REQUIRED' });
   return dataFilesForProject(rootDir, userId, current.projectId);
 }
 

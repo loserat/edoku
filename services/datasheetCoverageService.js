@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
+const path = require('node:path');
 const { loadProjectWorkspace } = require('./projectWorkspaceService');
 const { createDocumentAssistantService } = require('./documentAssistantService');
 const { createIntegrationService } = require('./integrationService');
@@ -33,6 +34,7 @@ function createDatasheetCoverageService(root) {
       assistant.project(userId, projectId);
       if (jobId && assistant.get(userId, jobId).projectId !== projectId) throw fault('Auftrag wurde nicht gefunden.', 404, 'NOT_FOUND');
       data ||= await loadProjectWorkspace(root, userId, projectId);
+      const publisherRegistry=await readJson(path.join(root,'config/manufacturerSources.json'),{});
       const jobs = assistant.list(userId, projectId).map(job => assistant.get(userId, job.id));
       const groups = new Map(), exclusions = [], rows = new Map();
       const scope = new Set(data.leistungsbereiche.aktiv);
@@ -113,8 +115,9 @@ function createDatasheetCoverageService(root) {
         }
         const uncoveredReferences = remaining.filter(ref => !pendingRefs.has(referenceKey(ref)));
         const record = records.findLast(value => value.articleId === group.id);
-        const reopened = record && require('./productDocumentVerificationService').retryAfterPolicyChange(record,group);
-        const search = record ? { ...(record.candidateSearchCompleted?{candidateSearchCompleted:true}:{}), outcome: reopened ? 'retry' : record.outcome, ...(reopened&&require('./productDocumentVerificationService').retrySourceAfterPolicyChange(record,group)?{retryKind:'manufacturer_links'}:{}), reason: record.reason, sources: record.sources, recordedAt: record.recordedAt,...(record.review ? {review:{reason:record.review.reason,sources:record.review.sources.slice(0,2),recordedAt:record.review.recordedAt}} : {}),...(record.blockerCode?{blockerCode:record.blockerCode}:{}) } : null;
+        const registryReopened=record&&require('./manufacturerSourcePolicy').registryRetry(record,group,publisherRegistry);
+        const reopened = registryReopened || record && require('./productDocumentVerificationService').retryAfterPolicyChange(record,group);
+        const search = record ? { ...(record.candidateSearchCompleted?{candidateSearchCompleted:true}:{}), outcome: reopened ? 'retry' : record.outcome, ...(reopened&&require('./productDocumentVerificationService').retrySourceAfterPolicyChange(record,group)?{retryKind:'manufacturer_links'}:{}),...(reopened&&require('./productDocumentVerificationService').retryCompatibilityAfterPolicyChange(record,group)?{retryKind:'compatibility'}:{}),...(reopened&&require('./productDocumentVerificationService').retryCandidateAfterPolicyChange(record,group)?{retryKind:'article_candidates'}:{}),...(registryReopened?{retryKind:/^CANDIDATE_/i.test(record.blockerCode||'')?'article_candidates':'manufacturer_links'}:{}), reason: record.reason, sources: record.sources, recordedAt: record.recordedAt,...(record.review ? {review:{reason:record.review.reason,sources:record.review.sources.slice(0,2),recordedAt:record.review.recordedAt}} : {}),...(record.blockerCode?{blockerCode:record.blockerCode}:{}) } : null;
         const candidateService=require('./articleCandidateService');
         const candidateGroups=candidateService.relevant(data.projekt.assistantCandidateGroups,group.references).map(g=>{
           const index=group.references.findIndex(r=>r.listId===g.target.listId&&r.position===g.target.position);
@@ -161,6 +164,9 @@ function createDatasheetCoverageService(root) {
       const knownReview = last?.review || (article.recovery && records.findLast(row => row.articleId === value.articleId && row.review?.fingerprint === article.recovery.fingerprint)?.review);
       const newSource = last && value.sources.some(url => ![...(last.sources || []), ...(knownReview?.sources || [])].includes(url));
       const samePolicy = !last?.verificationPolicy || last.verificationPolicy === require('./productDocumentVerificationService').POLICY;
+      const registry=await readJson(path.join(root,'config/manufacturerSources.json'),{});
+      const publisherTrust=value.outcome==='blocked'?require('./manufacturerSourcePolicy').trustSnapshot(article.manufacturer,value.sources,registry):null;
+      const trustChanged=publisherTrust&&JSON.stringify(publisherTrust)!==JSON.stringify(last?.publisherTrust);
       if (value.outcome === 'reviewed') {
         if (!last || !article.recovery || article.recovery.fingerprint !== value.reviewOf) throw fault('Belegabgleich gehört nicht zum aktuellen Artikelbefund.', 409, 'RESEARCH_REVIEW_CHANGED');
         const changed = article.recovery.state !== 'exhausted';
@@ -172,14 +178,14 @@ function createDatasheetCoverageService(root) {
         }
         return {articleId:value.articleId,outcome:'reviewed',changed};
       }
-      if (article.recovery?.state === 'exhausted' && samePolicy && !newSource) {
+      if (article.recovery?.state === 'exhausted' && samePolicy && !newSource && !trustChanged) {
         if (value.outcome === 'retry') throw fault('Abgeschlossener Belegabgleich benötigt eine neue Quelle oder korrigierte Prüfrichtlinie.', 409, 'NEW_RESEARCH_EVIDENCE_REQUIRED');
         if (value.outcome === last.outcome && value.blockerCode === last.blockerCode) return {articleId:value.articleId,outcome:value.outcome,changed:false};
       }
-      const changed = !last || last.inputHash !== hash(value) || (value.outcome==='blocked'&&last.verificationPolicy!==require('./productDocumentVerificationService').POLICY);
+      const changed = !last || last.inputHash !== hash(value) || trustChanged || (value.outcome==='blocked'&&last.verificationPolicy!==require('./productDocumentVerificationService').POLICY);
       if (changed) {
         if (records.length >= 1000) throw fault('Recherchehistorie ist voll.', 409, 'RESEARCH_LIMIT');
-        records.push({ ...value, ...(value.outcome==='blocked'?{verificationPolicy:require('./productDocumentVerificationService').POLICY}:{}), inputHash: hash(value), recordedAt: new Date().toISOString(), recordedBy: auth.user.id });
+        records.push({ ...value, ...(value.outcome==='blocked'?{verificationPolicy:require('./productDocumentVerificationService').POLICY,publisherTrust}:{}), inputHash: hash(value), recordedAt: new Date().toISOString(), recordedBy: auth.user.id });
         project.datenblattRecherche = records;
         await writeJson(files.projekt, project);
       }

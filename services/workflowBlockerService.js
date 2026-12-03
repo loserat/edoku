@@ -1,18 +1,24 @@
 const rules = [
+  [/ambiguous_article_table/i,'ARTICLE_TABLE_AMBIGUOUS','identity','user_or_source','Mehrere eigene Artikelzeilen oder widersprüchliche Varianten gezielt anhand des Originals klären; keine Nachbarzeile auswählen.'],
+  [/product_table_layout_limit/i,'PDF_TABLE_LAYOUT_LIMIT','technical','maintainer','Gezielte kleinere Originalunterlage verwenden oder begrenzten Tabellenleser erweitern; keine ausgelassenen Nachbarzeilen als geprüft behandeln.'],
+  [/compatibility_(?:original_changed|target_unsupported)/i,'COMPATIBILITY_PROOF_CHANGED','technical','maintainer','Zusatzbeleg und gespeicherte Originalprüfsumme prüfen. Geänderte Zusatzoriginale benötigen einen neuen Vorschlag; keine Freigabe umgehen.'],
   [/BROWSER_(?:SOURCE|ORIGINAL)_/i,'BROWSER_SOURCE_INVALID','technical','maintainer','Browserbeleg, Originalbytes, Quellenbindung und Aufnahmezeit gezielt prüfen; keine Artikelangabe erfinden und keine Einzelprüfung umgehen.'],
   [/SOURCE_ACCESS_CHALLENGE/i,'SOURCE_ACCESS_CHALLENGE','technical','maintainer','Hersteller verlangt eine Browser-Zugriffsprüfung. Erreichbare offizielle Alternativquelle oder unterstützten Herstellerzugang prüfen; keine Challenge umgehen und keine Artikelangabe erneut erfragen.'],
   [/manufacturer_(?:not_in_pdf|conflict)/i,'MANUFACTURER_UNCONFIRMED','identity','agent','Hersteller im Original oder durch eine streng artikelgebundene Originalherkunft belegen; fremde Unterlagen nicht übernehmen.'],
   [/PDF_DIMENSION_LAYOUT_UNSUPPORTED|dimension_layout_unconfirmed/i,'PDF_DIMENSION_LAYOUT_UNSUPPORTED','technical','maintainer','Maßtabelle des artikelgebundenen Original-PDFs technisch prüfen; belegte Produktmaße nicht erneut erfragen.'],
   [/dimension_table_conflict|dimension_mismatch/i,'DOCUMENT_DIMENSION_CONFLICT','identity','user_or_source','Belegte Maße und widersprüchliche Originalangaben gezielt abgleichen; Gerätewerte nicht zur Umgehung ändern.'],
+  [/Nennmaß.*(?:tatsächliche|Maß)|Gespeichert ist (?:Breite|Höhe).*Original nennt/i,'DOCUMENT_DIMENSION_CONFLICT','identity','user_or_source','Nennmaß und beschriftetes Innen-/Außenmaß aus dem eigenen Herstellerartikel abgleichen. Unterschiedliche Größen nicht gleichsetzen; eine tatsächliche Korrektur gezielt bestätigen lassen.'],
   [/document_article_conflict/i,'DOCUMENT_ARTICLE_CONFLICT','identity','agent','Original mit widerspruchsfreier Artikelzuordnung suchen; keine Maße fremder Produkte verwenden.'],
   [/manufacturer_(?:source|redirect|fragment_redirect)_unconfirmed/i,'MANUFACTURER_SOURCE_UNCONFIRMED','configuration','maintainer','Verifizierte Herstellerquelle registrieren oder eine neu belegte zulässige Quelle verwenden.'],
   [/SOURCE_(?:FILE|RESPONSE|SIZE)_LIMIT/i,'SOURCE_FILE_LIMIT','technical','maintainer','Kleinere passende Herstellerunterlage oder geprüft angepasste technische Grenze.'],
   [/SOURCE_HTTP_ERROR/i,'SOURCE_HTTP_ERROR','source','agent','Erreichbaren offiziellen Download belegen; HTTP-Sperren nicht umgehen.'],
-  [/pdf_not_linked_by_manufacturer/i,'PDF_LINK_UNCONFIRMED','source','agent','Aktuelle veröffentlichte Original-PDF über edoku_find_manufacturer_documents ermitteln; keine alte Downloadadresse wiederholen.'],
+  [/pdf_not_linked_by_manufacturer|article_row_pdf_not_linked/i,'PDF_LINK_UNCONFIRMED','source','agent','Aktuelle veröffentlichte Original-PDF über edoku_find_manufacturer_documents ermitteln; keine alte Downloadadresse wiederholen.'],
   [/manufacturer_page_article_not_confirmed|no_bound_pdf_link/i,'ARTICLE_SOURCE_UNCONFIRMED','source','agent','Passende Herstellerseite mit Artikelbeleg und verlinktem Original suchen.'],
   [/PROPOSAL_(?:CONFLICT|STORAGE_UPGRADE_REQUIRED)/i,'PROPOSAL_CONFLICT','technical','maintainer','Vorhandenen Vorschlag und Zurückziehung prüfen; Bestandszuordnung nicht still überschreiben.'],
   [/SOURCE_(?:TIMEOUT|FETCH|NETWORK|DOWNLOAD_FAILED|NOT_PDF)|fetch_failed/i,'SOURCE_UNREACHABLE','source','agent','Neue Erreichbarkeit oder alternative offizielle Quelle nachweisen.'],
-  [/pdf_text_unreadable|PDF_TEXT_UNAVAILABLE|source_or_text_check_failed/i,'PDF_TEXT_UNAVAILABLE','technical','maintainer','Original-PDF und begrenzte Textextraktion technisch prüfen; keine Artikelantwort oder Freigabe daraus ableiten.'],
+  [/PDF_TEXT_(?:TIMEOUT|OUTPUT_LIMIT|PROCESS_FAILED)/i,'PDF_EXTRACTION_FAILED','technical','maintainer','Zeit-, Ausgabe- oder Prozessgrenze der begrenzten PDF-Auswertung gezielt prüfen; kein fachlicher Nichtfund und keine Benutzerangabe.'],
+  [/source_or_text_check_failed|product_verification_failed/i,'VERIFICATION_BLOCKED','technical','maintainer','Unspezifischen internen Prüffehler gezielt reproduzieren; weder einen unlesbaren PDF-Text noch einen fachlichen Nichtfund daraus ableiten.'],
+  [/pdf_text_unreadable|PDF_TEXT_UNAVAILABLE/i,'PDF_TEXT_UNAVAILABLE','technical','maintainer','Original-PDF und begrenzte Textextraktion technisch prüfen; keine Artikelantwort oder Freigabe daraus ableiten.'],
   [/VERIFICATION_BLOCKED/,'VERIFICATION_BLOCKED','technical','maintainer','Konkreten Prüfbefund technisch erneut bestimmen; fehlende Detailursache nicht als Benutzerfrage behandeln.'],
   [/variant|variante/i,'VARIANT_UNCONFIRMED','identity','user_or_source','Exakte Variante durch vorhandenen Beleg oder gezielte Antwort klären.'],
   [/article|artikel/i,'ARTICLE_UNCONFIRMED','identity','user_or_source','Exakte Artikelnummer in der Herstellerunterlage belegen.']
@@ -21,7 +27,8 @@ function classify(search) {
   if (!search || !['blocked','not_found'].includes(search.outcome)) return null;
   if (search.outcome === 'not_found' && !/SOURCE_[A-Z_]+|manufacturer_(?:source|page_article)_unconfirmed|no_bound_pdf_link|pdf_not_linked_by_manufacturer/.test([search.blockerCode,search.reason].join(' '))) return {code:'DOCUMENT_NOT_FOUND',kind:'source',owner:'agent',resumeWhen:'Neue Quelle oder neue Artikelinformation liegt vor.',repeatWithoutNewEvidence:false};
   const text = [search.reason,search.evidence?.sourceQuote,search.blockerCode].filter(Boolean).join(' ').replace(/manufacturer_pdf_article_variant_v\d+/g,'');
-  const specific = search.blockerCode && !['VERIFICATION_BLOCKED','VARIANT_UNCONFIRMED','ARTICLE_UNCONFIRMED'].includes(search.blockerCode) ? rules.find(([,code])=>code===search.blockerCode) : null;
+  const legacyMisclassification=search.blockerCode==='PDF_TEXT_UNAVAILABLE'&&/source_or_text_check_failed|product_verification_failed/i.test(search.reason||'');
+  const specific = search.blockerCode && !legacyMisclassification&&!['VERIFICATION_BLOCKED','VARIANT_UNCONFIRMED','ARTICLE_UNCONFIRMED'].includes(search.blockerCode) ? rules.find(([,code])=>code===search.blockerCode) : null;
   const rule = specific || rules.find(([pattern])=>pattern.test(text));
   const [,code,kind,owner,resumeWhen] = rule || [null,'VERIFICATION_BLOCKED','technical','maintainer','Konkreten Prüfbefund beheben oder neue belegte Quelle liefern.'];
   return {code,kind,owner,resumeWhen,repeatWithoutNewEvidence:false,...(kind==='technical'?{askUser:false,missingFields:[]}: {})};

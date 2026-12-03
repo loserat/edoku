@@ -35,6 +35,7 @@ const { initialAdminFromEnvironment, readiness } = require("./services/deploymen
 const {
   createProject,
   ensureCurrentProject,
+  getCurrentDataFiles,
   exportProject,
   dataFilesForProject,
   importProject,
@@ -137,6 +138,17 @@ const APP_NAME = packageInfo.name || "edoku";
 const GITHUB_RELEASE_API = "https://api.github.com/repos/loserat/edoku/releases/latest";
 const DEFAULT_STOCKWERKE = ["UG", "EG", "1. OG", "2. OG", "3. OG", "4. OG", "5. OG", "DG", "Dach"];
 
+const factoryReset = require('./services/factoryResetService').createFactoryResetService(ROOT_DIR);
+// Kaltstart: Es existieren noch keine offenen Datenbanken, Anfragen oder Worker.
+try { factoryReset.applyPending(); }
+catch (error) {
+  // Vor Beginn der Löschung bleibt die alte Installation benutzbar. Nach Beginn
+  // ausschließlich die geprüfte Fortsetzung zulassen, niemals einen Teilbestand.
+  if (!factoryReset.abortUnstarted()) throw error;
+  console.error('Werkseinstellungen vor der Löschung abgebrochen:', error.code || 'RESET_CHECK_FAILED');
+}
+let resetting = false;
+
 // ! WICHTIG: Bestehende Datenbanken werden beim Update weder neu befüllt noch migriert.
 // * INFO: Startkonten und das alte JSON-Projektregister gelten nur für die Erstinstallation.
 const existingDatabase = fs.existsSync(path.join(STORAGE_DIR, "app.db"));
@@ -161,6 +173,7 @@ installAsyncHandlers(app, { runHeavy: createResourceGuard({ checkStorage: create
 app.disable("x-powered-by");
 app.get("/ready", (_req, res) => {
   res.set("Cache-Control", "no-store");
+  if (resetting) return res.status(503).json({ status: 'resetting' });
   try {
     const state = readiness(ROOT_DIR, connection(), { requireSQLite: process.env.EDOKU_REQUIRE_SQLITE === "true" });
     return res.json({ ...state, version: packageInfo.version });
@@ -170,6 +183,7 @@ app.get("/ready", (_req, res) => {
   }
 });
 const authLimiter = createAuthLimiter();
+const resetLimiter = createAuthLimiter({ maxFailures: 5 });
 const apiTokens = createApiTokenService(connection());
 const integrationSettings = createIntegrationSettingsService(ROOT_DIR);
 const audit = createAuditService(ROOT_DIR, { resolveTarget: req => {
@@ -205,7 +219,16 @@ app.use((req, res, next) => {
 });
 app.use("/api/v1", prepareApiResponse);
 app.use(createRequestLimiter());
+// Die Bestätigungsseite verliert beim Reset ihre Sitzung. Der zufällige Vorgangs-
+// schlüssel erlaubt ausschließlich diese grobe Statusauskunft, keine Datenabfrage.
+app.get('/werkseinstellungen/status/:resetId', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ state: factoryReset.status(req.params.resetId) });
+});
 app.use(createBodyLimiter());
+app.use((req, res, next) => {
+  if (resetting) return res.status(503).set('Retry-After', '5').send('edoku wird zurückgesetzt. Bitte kurz warten und anschließend neu anmelden.');
+  next();
+});
 // Canonical remote MCP endpoint before cookie parsing, body parsers and form CSRF.
 // Authentication is exclusively an existing API Bearer token; no browser session fallback.
 app.all('/mcp', (req,res,next) => remoteMcp(req,res).catch(next));
@@ -273,6 +296,7 @@ app.use(async (req, res, next) => {
 
   try {
     const current = await ensureCurrentProject(ROOT_DIR, DATA_DIR, req.user.id);
+    if (!current) return next();
     res.locals.currentProjectId = current.projectId;
     res.locals.projectDataRevision = projectStore.projectDataRevision(ROOT_DIR,req.user.id,current.projectId);
     res.locals.projectSidebarProjects = await listProjects(ROOT_DIR, req.user.id);
@@ -287,9 +311,21 @@ app.use(async (req, res, next) => {
     res.locals.showBrandschutzNavigation = Array.isArray(leistungsbereiche.aktiv) && leistungsbereiche.aktiv.includes("Brandschutzabschottungen");
   } catch (error) {
     console.error("Projektkontext konnte nicht vorbereitet werden:", error.message);
+    return next(error);
   }
 
   next();
+});
+
+// Direkte Projektlinks und alte Formulare dürfen keinen Ersatzbestand erzeugen.
+app.use((req, res, next) => {
+  if (!req.user || res.locals.currentProjectId || !/^\/(dashboard|projekt|leistungsbereiche|systemauswahl|dokumente|geraetelisten|brandschutz|anhaenge|export)(?:\/|$)/.test(req.path)) return next();
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    if (req.path === '/dashboard') return res.render('projectStart', { active: 'projekte' });
+    return res.redirect('/projekte');
+  }
+  if (req.user.role === 'viewer') return blockViewerWrites(req, res, next);
+  return next(Object.assign(new Error('Bitte zuerst ein Projekt anlegen oder öffnen.'), { status: 409 }));
 });
 
 // Veraltete Formulare dürfen neuere Daten und ein inzwischen gewechseltes Projekt nicht überschreiben.
@@ -312,7 +348,7 @@ function hashSeedPassword(password) {
   return { passwordHash, salt };
 }
 
-function ensureSeedUser({ id, email, name, password, role = "user", status = "active", currentProjectId = "projekt_demo" }) {
+function ensureSeedUser({ id, email, name, password, role = "user", status = "active", currentProjectId = null }) {
   if (getUserByEmail(email)) return;
   const { passwordHash, salt } = hashSeedPassword(password);
   const now = new Date().toISOString();
@@ -546,7 +582,7 @@ function buildBrandschutzPreviewUrl(pdfPreviewFiles) {
 
 async function currentFiles(req) {
   // Der zu Beginn geprüfte Projektkontext bleibt für die gesamte Anfrage stabil.
-  if(!req.res.locals.currentProjectId)throw Object.assign(new Error("Der Projektkontext konnte nicht sicher geladen werden. Bitte die gespeicherten Dateien prüfen."),{status:500});
+  if(!req.res.locals.currentProjectId)throw Object.assign(new Error("Bitte zuerst ein Projekt anlegen oder öffnen."),{status:409});
   return dataFilesForProject(ROOT_DIR,req.user.id,req.res.locals.currentProjectId);
 }
 
@@ -684,10 +720,14 @@ app.get("/dashboard", requireAuth, async (req, res, next) => {
 // * INFO: Projektverwaltung: Projekte anzeigen, öffnen, archivieren, löschen und exportieren.
 app.get("/projekte", requireAuth, async (req, res, next) => {
   try {
+    if (!res.locals.currentProjectId || req.query.neu === '1') return res.render('projectStart', { active: 'projekte', additionalProject: Boolean(res.locals.currentProjectId) });
+    const data = await loadCurrent(req);
     res.render("projekte", {
       active: "projekte",
       projects: await listProjects(ROOT_DIR, req.user.id),
-      currentProjectId: res.locals.currentProjectId
+      currentProjectId: res.locals.currentProjectId,
+      projekt: data.projekt, stockwerkeText: stockwerkeText(data.projekt), defaultStockwerke: DEFAULT_STOCKWERKE,
+      optionen: data.leistungsbereiche.optionen, aktiv: data.leistungsbereiche.aktiv
     });
   } catch (error) {
     next(error);
@@ -696,9 +736,10 @@ app.get("/projekte", requireAuth, async (req, res, next) => {
 
 app.post("/projekte", requireAuth, async (req, res) => {
   try {
+    if (typeof req.body.projektname !== 'string' || !req.body.projektname.trim()) throw Object.assign(new Error('Bitte einen Projektnamen eingeben.'), { status: 400 });
     const created = await createProject(ROOT_DIR, DATA_DIR, req.user.id, req.body);
     res.locals.auditIdentity = { targetId: created.projectId };
-    redirectWithFlash(res, "/projekt", "success", "Projekt wurde angelegt. Bitte Basisdaten erfassen.");
+    redirectWithFlash(res, "/projekte", "success", "Projekt wurde angelegt. Bitte Basisdaten erfassen.");
   } catch (error) {
     fail(req, res, "/projekte", error);
   }
@@ -1243,7 +1284,7 @@ app.post("/export/final", requireAuth, async (req, res) => {
 // * INFO: Einstellungen: Systemvorgaben, Erstellerstammdaten, Ordnerstruktur und Formulare.
 async function renderSettings(req, res, { createdToken = null, integrationError = "", initialSettingsTab = "" } = {}) {
     res.set("Cache-Control", "no-store");
-    const data = await loadCurrent(req);
+    const data = res.locals.currentProjectId ? await loadCurrent(req) : await workspace.loadSettingsWorkspace(ROOT_DIR);
     const isSystemAdmin = req.user && req.user.role === "systemadmin";
     res.render("einstellungen", {
       active: "einstellungen",
@@ -1271,6 +1312,34 @@ async function renderSettings(req, res, { createdToken = null, integrationError 
     });
 }
 app.get("/einstellungen", requireAuth, async (req, res) => renderSettings(req, res));
+app.get('/einstellungen/werkseinstellungen', requireSystemAdmin, (req, res) => {
+  res.render('factoryReset', { active: 'einstellungen', scheduled: false, failed: factoryReset.lastFailure(),
+    counts: { projects: connection().prepare('SELECT count(*) n FROM projects').get().n,
+      users: connection().prepare('SELECT count(*) n FROM users').get().n } });
+});
+app.post('/einstellungen/werkseinstellungen', requireSystemAdmin, resetLimiter.check, (req, res, next) => {
+  try {
+    if (typeof req.body.password !== 'string' || req.body.password.length > PASSWORD_MAX_LENGTH) throw Object.assign(new Error('Bitte dein aktuelles Passwort eingeben.'), { status: 400 });
+    let user;
+    try { user = loginUser(req.user.email, req.body.password); }
+    catch { throw Object.assign(new Error('Das aktuelle Passwort ist falsch.'), { status: 403 }); }
+    if (user.id !== req.user.id) throw Object.assign(new Error('Passwortprüfung fehlgeschlagen.'), { status: 403 });
+    const reset = factoryReset.request(user, req.body);
+    resetting = true;
+    // Nach der Antwort Anfragen und Hintergrundarbeiten beenden. Erst der neue
+    // Prozess darf die geprüfte Sicherung und den eigentlichen Reset ausführen.
+    res.once('finish', () => {
+      server.close(async () => {
+        try { await exportJobs.stop(); await audit.flush(); process.exit(75); }
+        catch { process.exit(1); } // Marker bleibt für den nächsten Kaltstart erhalten.
+      });
+      server.closeIdleConnections();
+      // Langlebige MCP-/Vorschauverbindungen dürfen den Kaltstart nicht verhindern.
+      setTimeout(() => server.closeAllConnections(), 5000).unref();
+    });
+    res.render('factoryReset', { active: 'einstellungen', scheduled: true, counts: null, resetId: reset.id });
+  } catch (error) { resetLimiter.failed(req); next(error); }
+});
 app.get("/einstellungen/api", requireAuth, (_req, res) => res.redirect("/einstellungen#api"));
 
 app.get("/einstellungen/protokoll", requireSystemAdmin, async (req,res) => {
@@ -1649,7 +1718,7 @@ app.get("/projektarchiv", requireAuth, async (req, res, next) => {
     res.render("projektarchiv", {
       active: "projektarchiv",
       currentProjectId: res.locals.currentProjectId,
-      exports: await listExports(ROOT_DIR, req.user.id, res.locals.currentProjectId),
+      exports: res.locals.currentProjectId ? await listExports(ROOT_DIR, req.user.id, res.locals.currentProjectId) : [],
       importOrdner: req.query.importOrdner || "projekt_export",
       validation: null
     });
@@ -1675,7 +1744,7 @@ app.post("/projektarchiv/validieren", requireAuth, async (req, res) => {
     res.render("projektarchiv", {
       active: "projektarchiv",
       currentProjectId: res.locals.currentProjectId,
-      exports: await listExports(ROOT_DIR, req.user.id, res.locals.currentProjectId),
+      exports: res.locals.currentProjectId ? await listExports(ROOT_DIR, req.user.id, res.locals.currentProjectId) : [],
       importOrdner,
       validation
     });

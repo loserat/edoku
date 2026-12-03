@@ -1,4 +1,4 @@
-name: Lokale Beta prüfen
+name: edoku prüfen
 
 on:
   push:

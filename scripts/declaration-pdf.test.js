@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
-const {mergeFormTemplates,statementsForKonformitaet,formEnabledForLeistungsbereiche}=require('../services/formTemplateService');
+const {DEFAULT_FORM_TEMPLATES,mergeFormTemplates,statementsForKonformitaet,formEnabledForLeistungsbereiche}=require('../services/formTemplateService');
 const {generateFormularPdfs}=require('../services/pdfService');
 const {PDFDocument}=require('pdf-lib');
 const area='Elektroinstallation / DIN VDE 0100',other='Datentechnik / Kommunikationsverkabelung';
@@ -7,7 +7,7 @@ const matrix=[{id:'root',kapitel:'2',titel:'Erklärungen',dokumenttyp:'Kapitel',
 async function content(file){const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');const task=getDocument({data:new Uint8Array(await fs.readFile(file)),useSystemFonts:true});const pdf=await task.promise;try {const pages=[];for(let i=1;i<=pdf.numPages;i++)pages.push((await(await pdf.getPage(i)).getTextContent()).items.filter(x=>x.str).map(x=>x.str).join(' '));return pages;}finally{await task.destroy();}}
 
 test('Erklärungstexte: alte Standards nur berechnet erneuern, eigene Texte und Abschaltungen erhalten',async()=>{
- const raw=JSON.parse(await fs.readFile(path.join(__dirname,'../config/formularTemplates.json'))),before=JSON.stringify(raw),merged=mergeFormTemplates(raw);
+ const raw=structuredClone(DEFAULT_FORM_TEMPLATES),before=JSON.stringify(raw),merged=mergeFormTemplates(raw);
  assert.equal(JSON.stringify(raw),before);assert.match(merged.konformitaet.textVarianten.elektroinstallation.text,/ausführendes Unternehmen/);
  const custom='Eigener, unverändert zu erhaltender Erklärungstext mit konkreter Abgrenzung.';
  const input={konformitaet:{leistungsbereichFormulare:{[area]:{erzeugen:true,text:custom},[other]:{erzeugen:false,text:'Eigener Datentext'}}}};

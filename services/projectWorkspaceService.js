@@ -15,6 +15,19 @@ const { generateInhaltsverzeichnis, generateFormularPdfs, generateDeckblaetter, 
 const store = require("./projectDataStoreService");
 const { assertSafePath } = require("./pathService");
 
+// Globale Einrichtung und MCP-Zugänge benötigen noch kein Projekt.
+async function loadSettingsWorkspace(rootDir) {
+  const [settings, folders, forms, catalog] = await Promise.all([
+    readJson(path.join(rootDir, 'config/systemEinstellungen.json'), DEFAULT_SYSTEM_SETTINGS),
+    readJson(path.join(rootDir, 'config/ordnerstruktur.json'), {}),
+    readJson(path.join(rootDir, 'config/formularTemplates.json'), {}),
+    readJson(path.join(rootDir, 'data/systeme.json'), { leistungsbereiche: [] })
+  ]);
+  return { systemSettings: mergeSystemSettings(settings), ordnerstruktur: folders,
+    templates: mergeFormTemplates(forms), systemConfig: projectSystemCatalog(catalog, {}),
+    leistungsbereiche: { optionen: DEFAULT_LEISTUNGSBEREICHE, aktiv: [], systemAuswahl: {} } };
+}
+
 async function loadProjectWorkspace(rootDir, userId, projectId) {
   const row = getProject(userId, projectId);
   if (!row || row.status === "geloescht") throw Object.assign(new Error("Projekt wurde nicht gefunden."), { status: 404 });
@@ -155,4 +168,4 @@ async function generateCompleteDocumentation(rootDir, data) {
 }
 
 
-module.exports = { loadProjectWorkspace, syncProjectDerivedData, syncDeviceListsPreservingFields, updateMatrixFromLeistungsbereiche, generateCompleteDocumentation };
+module.exports = { loadProjectWorkspace, loadSettingsWorkspace, syncProjectDerivedData, syncDeviceListsPreservingFields, updateMatrixFromLeistungsbereiche, generateCompleteDocumentation };

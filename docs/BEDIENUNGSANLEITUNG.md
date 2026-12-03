@@ -54,7 +54,8 @@ Der Assistent zeigt offene Punkte des aktuell geöffneten Projekts. Material und
 | Einstellungen, Zahnrad | Darstellung und – abhängig von deiner Rolle – globale Vorgaben und Konten |
 | Benutzermenü | Angemeldetes Konto ansehen und abmelden |
 
-![Projektübersicht mit Fortschritt und nächsten Arbeitsschritten](screenshots/2026-11-17/02-uebersicht.jpg)
+
+**Bei neuen Projekten:** Zunächst erscheint „Dokumentationsumfang noch offen“. Wähle die Leistungsbereiche und erfasse eine Materialliste vollständig oder konkrete Geräte bzw. Schotts. Das funktioniert auch manuell ohne MCP. Erst dann erscheinen Gesamtprozent und Farbbalken im Menü „Übersicht“. Leere Vorlagen und Stammdaten allein reichen nicht; der Stammdatenstand bleibt separat sichtbar.
 
 **So liest du den Fortschritt:** Der Prozentwert beschreibt den Erfassungsstand hinterlegter Angaben. Er bestätigt weder die fachliche Richtigkeit noch die Eignung eines Nachweises. „Bearbeitet“ bei einem Arbeitsschritt ist ebenfalls keine fachliche Freigabe. „Nicht ausgewählt“ beim Brandschutz bedeutet, dass dieser Leistungsbereich aktuell nicht zum gewählten Umfang gehört.
 
@@ -64,17 +65,16 @@ Der Assistent zeigt offene Punkte des aktuell geöffneten Projekts. Material und
 
 1. **Projekte** öffnen. Die Projektliste zeigt deine verfügbaren Projekte; der aktive Eintrag ist gekennzeichnet.
 2. Zum Wechsel den gewünschten Projektnamen auswählen.
-3. Für ein neues Projekt das **Plus** mit der Bezeichnung **Neues Projekt anlegen** wählen. Dadurch wird bereits ein Projekt angelegt und die Stammdatenansicht geöffnet.
+3. Für ein neues Projekt das **Plus** mit der Bezeichnung **Neues Projekt anlegen** wählen. Zunächst öffnet sich die Namenseingabe. Erst „Projekt anlegen“ erstellt das Projekt.
 4. Den vorgegebenen Namen durch einen eindeutigen Projektnamen ersetzen und eine Projektnummer eintragen.
 5. Nach dem Speichern den Projektkopf kontrollieren.
 
-![Projektmanager mit aktuellem Projekt, Projektliste und Archivzugriff](screenshots/2026-11-17/01-projekte.jpg)
 
 Das Umbenennen eines Projekts wählt kein anderes Projekt aus. Für parallele Arbeiten nach Möglichkeit jeweils klar prüfen, welches Projekt im Browser geöffnet ist.
 
 ## 3. Stammdaten erfassen
 
-Unter **Projekte → Stammdaten** die Angaben für Projektkopf und Ausgaben pflegen:
+Unter **Projekte** nach Auswahl des Projekts die Angaben für Projektkopf und Ausgaben pflegen:
 
 1. Projektname, Projektnummer, Auftraggeber, Liegenschaft und Baumaßnahme ausfüllen.
 2. Auftragsangaben und Gewerk ergänzen.
@@ -82,18 +82,16 @@ Unter **Projekte → Stammdaten** die Angaben für Projektkopf und Ausgaben pfle
 4. Ausführende Firma, Anschrift, Bearbeiter sowie Ort und Datum ergänzen.
 5. Auf die Speicherbestätigung warten und anschließend in der Übersicht prüfen, ob Pflichtangaben fehlen.
 
-![Stammdaten mit Basisdaten, Auftrag und Stockwerken](screenshots/2026-11-17/03-stammdaten.jpg)
 
 Sinnvolle, eindeutige Projektangaben erleichtern später die Zuordnung der PDFs. Vorlagenwerte und Musterfirmen durch die tatsächlichen Angaben ersetzen.
 
 ## 4. Leistungsbereiche festlegen
 
-1. **Projekte → Leistungsbereiche** öffnen.
+1. Unter **Projekte** das Projekt auswählen und rechts zu **Leistungsbereiche** gehen.
 2. Alle zum Auftrag gehörenden Bereiche auswählen, beispielsweise Elektroinstallation, Sicherheitsbeleuchtung oder Brandschutzabschottungen.
 3. Die **Aktive Auswahl** kontrollieren und die Speicherbestätigung abwarten.
 4. Anschließend Gerätelisten und Dokumentenmatrix prüfen: Der gewählte Umfang beeinflusst die angebotenen Listen und Dokumente.
 
-![Auswahl der Leistungsbereiche und aktive Zusammenstellung](screenshots/2026-11-17/04-leistungsbereiche.jpg)
 
 Bereiche nach dem tatsächlichen Auftrag auswählen. Einen benötigten Bereich nicht abwählen, nur um fehlende Unterlagen aus dem Fortschritt zu entfernen. Beim Abwählen etwaige Hinweise und Bestätigungen sorgfältig lesen.
 
@@ -106,7 +104,6 @@ Unter **Export → Matrix** legst du fest, welche Einträge zur Dokumentation ge
 3. **Pflicht**, Dokumenttyp und **Quelle** beachten. Ein manuell zu liefernder Nachweis entsteht nicht automatisch durch Anklicken.
 4. Die angezeigten Ausgabekapitel kontrollieren. Übergeordnete Kapitel für ausgewählte Gerätelisten und Anhänge werden automatisch ergänzt.
 
-![Dokumentenmatrix mit Kapitel, Titel, Ausgabe und Pflichtkennzeichnung](screenshots/2026-11-17/08-matrix.jpg)
 
 **Kapitel** ist die aktuelle Ausgabenummer; **Original** bezeichnet die ursprüngliche Vorlagenzuordnung. Kapitelüberschriften ohne eigene Datei sind Struktur, keine zusätzlichen Einzel-PDFs. Nach Änderungen des Umfangs die PDFs neu erzeugen und die Exportliste erneut prüfen.
 
@@ -120,7 +117,6 @@ Die **Summenansicht** zeigt die Listenübersicht. Ihr Zähler in der Seitenauswa
 4. Falls erforderlich weitere Positionen hinzufügen. Eine einzelne Position über den zugehörigen Papierkorb entfernen; zuvor die richtige Zeile prüfen.
 5. Nach der Speicherbestätigung in der PDF-Vorschau die ausgegebene Liste kontrollieren.
 
-![Geräteliste mit künstlichen Hersteller-, System- und Typangaben](screenshots/2026-11-17/05-geraetelisten.jpg)
 
 **Bedienungsanleitung zuordnen:** Die passende PDF unter **Anhänge → Bedienungsanleitungen** importieren. Danach in der Gerätezeile die Anleitung auswählen. Das **Plus** neben der Auswahl führt zum passenden Anhangsbereich. Zuordnung und späteren Kapitelverweis in der PDF prüfen; eine verfügbare Auswahl allein bestätigt noch keine passende Anleitung.
 
@@ -138,7 +134,6 @@ Die **Summenansicht** zeigt die Listenübersicht. Ihr Zähler in der Seitenauswa
 4. Die Datei in der Liste beziehungsweise Kachelansicht wiederfinden. Über **Bearbeiten** Metadaten und Zuordnungen ergänzen; über **Vorschau** den tatsächlichen Inhalt ansehen.
 5. Bei PDF-Anhängen anschließend in Matrix und Export prüfen, ob sie an der richtigen Stelle aufgenommen werden.
 
-![Anhangsbereich mit Kategorien, Dateiauswahl und Importaktion](screenshots/2026-11-17/06-anhaenge.jpg)
 
 Die Aufnahme zeigt eine leere Kategorie des Testprojekts. Im eigenen Projekt erscheinen importierte Dateien als Einträge. Dateiname und Titel allein beweisen nicht, dass die richtige Revision oder der richtige Plan ausgewählt wurde.
 
@@ -153,11 +148,10 @@ Die Aufnahme zeigt eine leere Kategorie des Testprojekts. Im eigenen Projekt ers
 5. Unter **Anhänge → Brandschutz** die passenden Fotos importieren und der richtigen Schottung als Foto 1 beziehungsweise Foto 2 zuordnen.
 6. Warnungen prüfen und die Brandschutz-PDF neu erzeugen.
 
-![Brandschutzliste mit einem noch unvollständigen Beispielseintrag](screenshots/2026-11-17/07-brandschutz.jpg)
 
 Ein eingetragener Verweis auf ein fehlendes oder nicht zugreifbares Foto erzeugt eine Warnung. Die Meldung nennt das betroffene Fotofeld; sie zählt Fotoverweise, nicht PDF-Seiten. Ein leeres optionales Fotofeld erzeugt keine solche Dateiwarnung. Ob ein Foto fachlich erforderlich ist und die richtige Ausführung zeigt, muss weiterhin verantwortlich geprüft werden. Im Screenshot ist der Beispielseintrag noch nicht ausgefüllt.
 
-Fehlende Bilder nachliefern und zuordnen; einen berechtigten Hinweis nicht durch Entfernen des Verweises verdecken. Mehr dazu: [Brandschutzfotos prüfen](BRANDSCHUTZFOTOS.md).
+Fehlende Bilder nachliefern und zuordnen; einen berechtigten Hinweis nicht durch Entfernen des Verweises verdecken. Mehr dazu: [Brandschutzfotos prüfen](BEDIENUNGSANLEITUNG.md#fotos-und-brandschottungsfotos).
 
 Der Agent sucht zuerst passende Herstellerformulare oder Muster im Systemnachweis. Ein als Vorlage oder unvollständiger Entwurf gekennzeichnetes Formular erfüllt keine fertige Pflichtbestätigung, auch wenn du es zur Ablage manuell übernimmst. Fehlende Angaben und DUMMY-Daten bleiben sichtbar. [Recherche- und Formularablauf](DOKU_ASSISTENT.md).
 
@@ -171,7 +165,6 @@ Der Agent kann aus einer offiziellen Produktseite kompakt passende PDF-Links erm
 4. Projektkopf, Kapitel, Geräteangaben, Fotos, Textumbrüche und Anlagen kontrollieren.
 5. Nach Änderungen an Quelldaten erneut erzeugen. Bereits vorhandene PDFs ändern sich durch einen reinen Seitenaufruf nicht.
 
-![PDF-Erzeugungsaktionen und hierarchischer Inhaltsbaum](screenshots/2026-11-17/08b-pdf-dokumentation.jpg)
 
 **Alles generieren** erzeugt interne Dokumente. Externe Messprotokolle, Pläne oder andere manuelle Nachweise müssen trotzdem bereitgestellt werden. Die erzeugten Formulartexte benötigen eine fachliche Prüfung.
 
@@ -191,7 +184,6 @@ Unter **Export → Exporteinstellungen** die vorhandenen und fehlenden Dateien p
 | Vorhandene PDF-Seiten | Tatsächliche Seiten der vorhandenen PDFs; eine mehrseitige Datei zählt entsprechend |
 | Strukturüberschriften | Gliederungseinträge ohne eigene PDF-Datei |
 
-![Exportprüfung mit 48 geplanten, 33 vorhandenen, 15 fehlenden PDFs und 35 Seiten](screenshots/2026-11-17/09b-exportpruefung.jpg)
 
 Gesamt-PDF und separate Druckhilfen erhöhen den Zähler für Einzel-PDFs nicht zusätzlich. Im Beispiel bestehen **33 Einzel-PDFs aus 35 Seiten**; die Zahlen sind deshalb unterschiedlich.
 
@@ -203,7 +195,6 @@ Gesamt-PDF und separate Druckhilfen erhöhen den Zähler für Einzel-PDFs nicht 
 4. Gesamt-PDF über **Vorschau** kontrollieren. Die benötigten Dateien über **Download** herunterladen.
 5. In **EXPORT_REIHENFOLGE.txt** die Reihenfolge und Hinweise auf ausgelassene oder fehlende Quellen prüfen.
 
-![Bereitstehende Gesamt-PDF, Dokumentations-ZIP und Reihenfolgeprotokoll](screenshots/2026-11-17/09-zip-export.jpg)
 
 **„Bereit“ beschreibt die Verfügbarkeit der Datei. Es bedeutet nicht, dass die Dokumentation vollständig ist.** Im gezeigten Testprojekt wurden Gesamt-PDF und ZIP erstellt, obwohl 15 geplante PDF-Dateien fehlen. Das Ergebnis ist ein Teilstand und darf nicht als vollständig freigegeben werden. Verbindlich sind auch die Exportmeldung, die Dateiprüfung und das Reihenfolgeprotokoll.
 
@@ -248,7 +239,6 @@ Die vorhandenen Profile sind selbstklebende A4-Ordneretiketten, keine Einstecksc
 
 **Änderungen verwerfen** stellt die zuletzt gespeicherten Werte wieder her und gibt alle Druckfelder frei. Die Feldauswahl gilt nur für den aktuellen Druckauftrag; nach dem Erzeugen und beim Formatwechsel sind alle Felder wieder nutzbar. Andere Bögen lassen sich über die Pfeile einstellen. Vollständig abgewählte Bögen bleiben im PDF als leere Seiten enthalten. Änderungen an den Feldern erzeugen und verändern noch kein PDF; Einstellungen werden weiterhin beim Erzeugen gespeichert. Die Layoutvorschau zeigt Bogenpositionen und Beschriftung vereinfacht, keine verbindliche Typografie des Druck-PDFs. Auf kleinen Bildschirmen stehen Vorschau und Einstellungen untereinander. Vergrößerte Etiketten lassen sich innerhalb der Vorschau scrollen; die übrige Seite wird dadurch nicht breiter.
 
-![Ordnerrücken mit Formatwahl, manueller oder seitenbasierter Anzahl und Textoptionen](screenshots/2026-11-17/11-ordnerruecken.jpg)
 
 Die automatische Anzahl berücksichtigt vorhandene PDF-Seiten. Fehlende Dateien werden nicht geschätzt. Papier, ein-/beidseitiger Druck und tatsächliche Ordnerkapazität können die benötigte Anzahl verändern. Trennstreifen und Ordnerrücken sind eigenständige Druckhilfen.
 
@@ -270,7 +260,6 @@ Die automatische Anzahl berücksichtigt vorhandene PDF-Seiten. Fehlende Dateien 
 4. Den Eintrag unter **Letzte Exporte** prüfen und Manifest beziehungsweise ZIP herunterladen.
 5. Hinweise auf fehlende Quellen oder separat aufbewahrte historische Ausgaben beachten. Ein Paket kann trotz vorhandener ZIP unvollständige Quellen enthalten.
 
-![Projektpaket mit Inhaltsauswahl, Importprüfung und Exporthistorie](screenshots/2026-11-17/12-projektpakete.jpg)
 
 ### Projektpaket importieren
 
@@ -281,7 +270,7 @@ Der zuständige Administrator muss das entpackte Paket zuerst im vorgesehenen Im
 3. Nur bei passendem Prüfergebnis **Projekt importieren** wählen.
 4. Das importierte Projekt öffnen und Stammdaten, Anhänge, Fotos und Exporte kontrollieren.
 
-Bei bereits vorhandener Projektkennung entsteht eine neue Kennung; vorhandene Projekte werden nicht überschrieben. Das Paket enthält keine Konten oder Passwörter und ersetzt keine vollständige Sicherung. Details zum Verfahren stehen unter [Projektarchive](PROJEKTARCHIVE.md).
+Bei bereits vorhandener Projektkennung entsteht eine neue Kennung; vorhandene Projekte werden nicht überschrieben. Das Paket enthält keine Konten oder Passwörter und ersetzt keine vollständige Sicherung. Details zum Verfahren stehen unter [Projektarchive](BEDIENUNGSANLEITUNG.md#projektpakete-und-archive).
 
 ### Archivstatus
 
@@ -293,15 +282,12 @@ Für den schnellen Wechsel zwischen heller und dunkler Darstellung das **Mond-/S
 
 Unter **Einstellungen → Theme** stehen Presets und eigene Farb-, Größen- und Formwerte zur Verfügung. Eigene Änderungen mit **Theme speichern** bestätigen. **Zurücksetzen** und Preset-Wechsel bewusst verwenden, da sie eigene Darstellungswerte ersetzen können.
 
-![Theme-Editor mit Presets und Farbwerten](screenshots/2026-11-17/14-theme.jpg)
 
 Globale Einstellungen, Vorlagen und Erstellerangaben gelten nicht zwingend nur für das aktuell geöffnete Projekt. Diese Änderungen mit dem zuständigen Systemadmin abstimmen.
 
-![Globale Grundeinstellungen und Einstellungsbereiche](screenshots/2026-11-17/13-einstellungen.jpg)
 
 **In der Vorschau vom 18.11.2026** gibt es den eigenen Tab **Projektordner** für die gespeicherten Ordner-Vorgaben. Systemadmins erreichen **Benutzer** auch über das Benutzermenü und **Sicherheitsprotokoll** über die Einstellungsleiste. Im Protokoll führt dieselbe Leiste zurück zu den anderen Bereichen.
 
-![Einstellungsleiste der Vorschau mit Projektordner und Sicherheitsprotokoll](screenshots/2026-11-18/einstellungen-direktlinks.jpg)
 
 ## 14. Konten und Rollen verstehen
 
@@ -315,7 +301,7 @@ Welche Schaltflächen verfügbar sind, hängt von der Rolle ab. Systemadmin-Rech
 
 Neue Konten und Passwortprobleme bearbeitet der Systemadmin unter **Einstellungen → Benutzer**. Neue Passwörter benötigen mindestens 12 Zeichen. Ein erfolgreicher Passwortreset beendet vorhandene Anmeldungen des betroffenen Kontos. Ein eigener Passwortwechsel für normale Benutzer ist derzeit noch nicht vorgesehen.
 
-Die Selbstregistrierung ist standardmäßig geschlossen. Sie wird nicht für die normale Nutzung eines zugewiesenen Kontos benötigt. Nach der Arbeit auf gemeinsam genutzten Geräten über das Benutzermenü abmelden. Details für Kontoverantwortliche: [Benutzerverwaltung](BENUTZERVERWALTUNG.md).
+Die Selbstregistrierung ist standardmäßig geschlossen. Sie wird nicht für die normale Nutzung eines zugewiesenen Kontos benötigt. Nach der Arbeit auf gemeinsam genutzten Geräten über das Benutzermenü abmelden. Details für Kontoverantwortliche: [Benutzerverwaltung](BEDIENUNGSANLEITUNG.md#konten-und-berechtigungen).
 
 ## 15. Häufige Fragen und Fehlermeldungen
 
@@ -370,8 +356,44 @@ Vom Agenten vorgeschlagene Dateien bleiben bis zur tatsächlichen Sichtung und m
 
 ### Vereinfachtes Projektmenü
 
-Unter **Projekte** zeigt die seitliche Navigation den aktuellen Projektnamen, **Stammdaten** und **Leistungsbereiche**. Der frühere Menüpunkt „Hersteller & Systeme“ entfällt. Gespeicherte Hersteller-/Systemzuordnungen werden für Dokumentation, Export und MCP weiterverwendet; sie werden durch die Menüvereinfachung nicht gelöscht.
+Unter **Projekte** zeigt die seitliche Navigation nur die Projektauswahl; Stammdaten und Leistungsbereiche sind direkt rechts bearbeitbar. Der frühere Menüpunkt „Hersteller & Systeme“ entfällt. Gespeicherte Hersteller-/Systemzuordnungen werden für Dokumentation, Export und MCP weiterverwendet; sie werden durch die Menüvereinfachung nicht gelöscht.
 
 ### Kompakte PDF-Dokumentation
 
 Unter Export → PDF-Dokumentation steht links die Inhaltsliste mit Kapiteln und Dokumenten. Die Suche findet Dokumenttitel oder zeigt ein vollständiges passendes Kapitel; beim Leeren wird der vorherige Kapitelzustand wiederhergestellt. Das Minuszeichen klappt alle Kapitel ein. Eine Auswahl aktualisiert die Vorschau direkt; Öffnen zeigt dieselbe PDF in einem neuen Tab. Vorhandene Dokumente und fehlende PDFs bleiben unterscheidbar. Auf schmalen Bildschirmen steht die begrenzte scrollbare Liste über der Vorschau. Die Erzeugen-Schaltflächen behalten ihre bisherigen Funktionen; die Suche ändert keine Exportauswahl oder Projektdaten.
+
+
+## Installation für einen neuen Test zurücksetzen
+
+Als Systemadmin **Einstellungen → System → Werkseinstellungen** öffnen. Die Seite zeigt, wie viele Projekte und weitere Konten betroffen sind. Passwort erneut eingeben, **ALLES LÖSCHEN** schreiben und die Folgen bestätigen. Danach **Installation zurücksetzen** wählen.
+
+Alle Projektdaten, Dateien, Geräte, Aufträge, Antworten, Freigaben und bisherigen API-/MCP-Schlüssel werden entfernt. Eigene Einstellungen und Vorlagen starten mit Standardwerten. Nur dein eigener Systemadmin-Zugang bleibt erhalten. edoku prüft vorher eine Sicherung samt Wiederherstellung und startet neu. Die Seite meldet den tatsächlichen Erfolg oder einen Prüf-Abbruch. Danach mit dem bisherigen Zugang anmelden und für MCP neue Schlüssel anlegen. Neue Dateien weiterhin einzeln manuell prüfen und freigeben.
+
+Eine geschützte letzte Reset-Sicherung bleibt auf dem Server; externe Sicherungen und die Installationskonfiguration werden nicht gelöscht. Ein Projektarchiv genügt hierfür nicht. [Betriebs- und Wiederherstellungshinweise](UPDATE.md#werkseinstellungen-und-starthelfer-ab-040).
+
+
+### Erster Einstieg ohne Projekt ab 0.4.2
+
+Nach Werkseinstellungen oder einer neuen Installation ist die Projektauswahl leer. Auch Anmeldung, Neustart und der Besuch der Einstellungen legen nichts an. Unter „Lege dein erstes Projekt an“ einen Namen und bei Bedarf eine Nummer eingeben und bewusst „Projekt anlegen“ wählen. Danach folgen Stammdaten und Materialliste. Alternativ ein Projektpaket importieren oder den Agenten ausdrücklich über MCP ein Projekt anlegen lassen. API-/MCP-Zugänge lassen sich bereits vorher in den globalen Einstellungen einrichten.
+
+<a id="konten-und-berechtigungen"></a>
+## Konten und Berechtigungen
+
+Systemadmins verwalten Konten, Rollen und Integrationsschlüssel unter Einstellungen. Jedes Konto hat eigene Projekte; ein API-/MCP-Schlüssel erhält nur die ausgewählten Rechte und Projekte. Viewer dürfen lesen. Dateien eines Agenten werden weiterhin ausschließlich in der GUI einzeln geprüft und freigegeben. [Zugriffsschutz](SICHERHEIT.md).
+
+<a id="oberflaeche-und-darstellung"></a>
+## Oberfläche und Darstellung
+
+Unter Einstellungen lassen sich helle/dunkle Darstellung, Farben und Abstände anpassen. Die Systemseite zeigt App-, MCP- und API-Version getrennt. „Werkseinstellungen“ ist als roter Verwaltungsbutton gekennzeichnet und führt zuerst zur geschützten Resetansicht; der Button allein löscht keine Daten.
+
+Unter Projekte steht links ausschließlich die Projektauswahl. Nach dem Öffnen sind rechts die Stammdaten, Stockwerke und Leistungsbereiche direkt bearbeitbar. „+“ öffnet eine bewusste Neuanlage mit Namen. Das Anklicken des Links oder erneutes Laden erzeugt kein Projekt.
+
+<a id="fotos-und-brandschottungsfotos"></a>
+## Fotos und Brandschottungsfotos
+
+Unter Anhänge normale Fotos und Brandschottungsfotos getrennt zuordnen. Eine Kategorie allein ordnet kein Bild einem Schott zu. Verknüpfte Schottbilder und deren Kennungen erhalten; fehlende oder unlesbare Fotos bleiben im Export sichtbar offen. Ein Produktdatenblatt ersetzt weder Montageanleitung noch Systemnachweis oder ausgefüllte Übereinstimmungsbestätigung.
+
+<a id="projektpakete-und-archive"></a>
+## Projektpakete und Archive
+
+Unter Import / Pakete ein vorhandenes Paket zunächst prüfen und anschließend bewusst importieren. Projektpaket und vollständige Installationssicherung erfüllen unterschiedliche Zwecke. Archivierte Projekte bleiben erhalten. Vor Aktualisierung oder Reset eine vollständige Sicherung mit getrennter Wiederherstellungsprobe durchführen. [Update und Sicherung](UPDATE.md).

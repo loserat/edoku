@@ -13,9 +13,10 @@ const runtimeAreas = ["data", "config", "storage", "output", "templates"];
 
 async function copyProgram() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "edoku-update-preservation-"));
-  for (const name of ["server.js", "package.json", "services", "src", "views", "public", "data", "config", "templates", "docs"]) {
+  for (const name of ["server.js", "package.json", "services", "src", "views", "public", "docs"]) {
     await fs.cp(path.join(sourceRoot, name), path.join(root, name), { recursive: true });
   }
+  require('../services/bootstrapService').bootstrapStorage(Object.fromEntries(['DATA', 'CONFIG', 'OUTPUT', 'TEMPLATES', 'STORAGE'].map(name => [name + '_DIR', path.join(root, name.toLowerCase())])));
   await fs.symlink(path.join(sourceRoot, "node_modules"), path.join(root, "node_modules"), "dir");
   await fs.mkdir(path.join(root, "storage"), { recursive: true });
   return root;

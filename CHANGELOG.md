@@ -1,5 +1,102 @@
 # Changelog
 
+## 0.4.5 – Präzisere Quellenprüfung und gemeinsame Dateiliste
+
+Die Produktprüfung V19 trennt große sachfremde Tabellen von relevanten Produkttabellen. Beschriftete Katalogzeilen können Modell und Bestellnummer gemeinsam mit ihrem eigenen Original-Link belegen. Getrennt gesetzte Artikelnummern in Befestigungstabellen sowie englische Gira-Bestellzeilen werden gezielt ausgewertet. Fremde Artikel, Nachbar-PDFs, mehrdeutige Zeilen und tatsächliche Variantenkonflikte bleiben gesperrt.
+
+Veröffentlichte rumänische Montagebezeichnungen werden als Anleitungen erkannt; der PDF-Inhalt wird weiterhin getrennt geprüft. Bei ausdrücklich artikelgebundenem Zubehör ist eine mit Bindestrich geschriebene Herstellerdomain als Herkunft erkennbar. Ein fehlender Herstellertext wird dabei nicht behauptet, und widersprüchliche Hersteller bleiben gesperrt.
+
+Versions-/Berechtigungs-/Speicherkonflikte bleiben echte Fehler ihrer Kategorie. Ein unspezifischer interner Fehler wird nicht mehr als nachgewiesener PDF-Lesefehler bezeichnet. Durch die Korrektur betroffene V18-Sperren werden einmal wieder bearbeitbar; aktuelle Fehlversuche, HTTP-Sperren und echte Konflikte nicht pauschal wiederholt.
+
+„Dateien prüfen“ bündelt Dateien mehrerer Aufträge desselben aktuellen Projekts in einer gemeinsamen Liste mit unveränderten Einzelprüflinks. Eine leere Auswahl erscheint einmal; die Datenblattübersicht wird ebenfalls nicht je Folgeauftrag wiederholt. Keine Zusammenlegung gespeicherter Aufträge oder Dateientscheidungen.
+
+HTTP-API 3.30.0 und MCP 3.31.0 bleiben unverändert: keine neuen Eingabefelder oder Rechte, weiterhin 72 REST-Operationen und 61 Werkzeuge. Datenbankschema, Originale, Historie und manuelle Einzeldateifreigaben bleiben erhalten. Quellstand und isolierte Tests sind von lokaler Aktivierung und Veröffentlichung getrennt.
+
+Weitere Oberfläche: Links ausschließlich Projekte auswählen; rechts Stammdaten und Leistungsbereiche gemeinsam bearbeiten. Die Neuanlage fordert zuerst einen Namen, bevor ein Projekt entsteht. Der Verwaltungszugang zu Werkseinstellungen ist als dezenter roter Button mit Symbol dargestellt; Schutz und tatsächliche Resetbestätigung bleiben unverändert.
+
+Öffentlicher Quellstand: installationsbezogene data-/config-JSON und historische Bildserien werden nicht mehr versioniert oder ins Image übernommen; bestehende lokale Originale bleiben erhalten. Sieben Zusatzdokumente in die verbleibenden Produktanleitungen gebündelt. Testumgebungen erzeugen eigene Daten und Einstellungen aus den Code-Defaults und kopieren keine ignorierten Originale. Interne Berichte und Zugangsdaten bleiben lokal.
+
+## 0.4.4 – Feinere projektbezogene Materialauswahl
+
+Eigene Auswahlgruppen für Verteiler-/Reihenklemmen, lose Verbindungsklemmen (z. B. WAGO), Schraubsicherungen, Kabelschuhe/Pressverbinder, Schaltermaterial, Verlegesysteme und Kleinverbrauchsmaterial. Kabel/Leitungen und Befestigungsmaterial bleiben separat. Die gewählten Gruppen gelten für Materialübernahme, Recherche und erzeugte Gerätelisten; Bestand, Quellen und Dateifreigaben bleiben erhalten.
+
+Bisherige Klemmenregeln gelten bei alten Einstellungen weiterhin für Verteilerklemmen; weitere neue Gruppen bleiben zunächst aus. Ältere API-/MCP-Clients mit drei Werten bleiben gültig und überschreiben keine neueren Auswahlgruppen. API 3.30.0, MCP 3.31.0, Materialregel V2; weiterhin 72 REST-Operationen und 61 Werkzeuge. Erkennung von Brandmeldekabeln, NHXMH-J und primären Herstellerpräfixen ergänzt. Brandschutz, vollständige Steuergeräte und technische Systemkomponenten werden nicht pauschal als Kleinmaterial behandelt.
+
+Der Doku-Assistent trägt im Hauptmenü und auf seiner Seite ein hochgestelltes „BETA“. Die App-Version bleibt davon getrennt.
+
+Quellstand vorbereitet; laufende Dokumentationstests verwenden bis zur gesonderten Aktivierung weiterhin ihre bisherige Version.
+
+## 0.4.3 – Gesamtfortschritt erst bei bekanntem Umfang
+
+Neue Projekte zeigen zunächst „Dokumentationsumfang noch offen“. Gesamtprozent und Navigationsbalken erscheinen erst nach Auswahl der Leistungsbereiche und vollständiger Materialerfassung oder vorhandenem relevantem Geräte-/Schottbestand. Manuelle Eingabe funktioniert ohne MCP; leere Vorlagen, ausgeschlossene Materialien und historische Muster legen keinen Umfang fest. Stammdaten bleiben separat sichtbar. Die Gewichtung von Angaben und freigegebenen Originalen bleibt unverändert.
+
+API 3.29.0 / MCP 3.30.0 liefern mit `documentation_inputs_v3` zusätzlich `progress.scope`. Bei unbekanntem Umfang ist `progress.percent=null` und `complete=false`; Clients dürfen daraus weder 0 noch 100 Prozent ableiten. Es bleiben 72 REST-Operationen und 61 Werkzeuge. Keine Datenmigration, keine Änderung bestehender Dateien oder Freigaben. Quellstand und Tests bedeuten keine lokale Aktivierung oder Veröffentlichung.
+
+## 0.4.2 – Leerer Einstieg bis zur bewussten Projektanlage
+
+Anmeldung, Neustart, globale Einstellungen und MCP-Einrichtung erzeugen kein Projekt mehr. Ohne Projekt zeigt die GUI einen geführten Einstieg mit Projektname und optionaler Nummer. Projektbezogene Links führen zur Projektanlage; veraltete Schreibformulare erzeugen keinen Ersatzbestand. Nach Reset bleiben null Projekte, bis ausdrücklich in der GUI, durch Import oder über MCP eines angelegt wird. Bestehende Projekte und manuelle Dateifreigaben bleiben erhalten.
+
+## 0.4.1 – Sichere interne Verknüpfungen beim Reset
+
+Werkseinstellungen sichern relative, innerhalb der Installation liegende Verknüpfungen als Linktext und stellen sie in der Prüfkopie ebenso wieder her. Die Linkziele werden weder gelesen noch kopiert oder gelöscht. Dadurch sperren alte GUI-Vorschauverknüpfungen den Reset nicht mehr. Absolute/externe Links, verknüpfte Laufzeitwurzeln und Kontrollpfade sowie besondere Dateien bleiben gesperrt. Ein Reset wird weiterhin ausschließlich vom Benutzer in der GUI bestätigt; alle neuen Dateien brauchen manuelle Einzelprüfung. API-/MCP-Version und Werkzeugzahl unverändert.
+
+## 0.4.0 – Werkseinstellungen
+
+- Unter Einstellungen → System können aktive Systemadmins die gesamte Installation ausdrücklich zurücksetzen. Aktuelles Passwort, Bestätigungstext und gesonderte Zustimmung sind erforderlich. Der eigene Systemadmin bleibt erhalten; weitere Konten, Sitzungen und API-/MCP-Schlüssel entfallen.
+- Projekte, Dateien, Geräte, Materialimporte, Aufträge, Antworten, Freigaben, Historien und eigene Einstellungen/Vorlagen werden geleert. Keine alten Beispielpositionen oder Schotts im neuen Startbestand.
+- Vor jeder Löschung: vollständige Sicherung der fünf Laufzeitbereiche, Prüfsummenvergleich, getrennte Dateiwiederherstellung und SQLite-Prüfung. Genau die neueste eigene Reset-Sicherung bleibt erhalten. Externe Betriebsbackups, Quellcode, Umgebungsvariablen und Deployment-Konfiguration bleiben unberührt.
+- Neuer Starthelfer für `npm start` und Docker: Schreibzugriffe sperren, laufende Arbeiten beenden, Reset beim Kaltstart ausführen und wieder anmelden. Prüf-Abbruch vor dem Löschen gibt die bisherige Installation wieder frei; begonnene Löschungen werden nur mit gültiger Sicherung fortgesetzt.
+- Ausschließlich GUI-Verwaltung, keine neue Agenten-Löschberechtigung. HTTP-API 3.28.0 / MCP 3.29.0, weiterhin 72 REST-Operationen und 61 Werkzeuge. Dateivorschläge bleiben auch im neuen Testlauf manuell einzeln freizugeben.
+
+Quellstand und isolierte Tests sind von lokaler Aktivierung und Veröffentlichung getrennt. Das Hinzufügen der Funktion setzt bestehende Installationen nicht zurück.
+
+## 0.3.5 – 02.12.2026
+
+Regulärer Versionsabschluss der Reihe 0.3.5-beta.1 bis beta.5. Die Anwendung trägt keinen Beta-Zusatz mehr. HTTP-API **3.28.0**, MCP **3.29.0**, Aufgabenvertrag **2.12**, Produktprüfung **V18**; **72 REST-Operationen und 61 MCP-Werkzeuge**. Der Übergang von beta.5 ändert weder Fachlogik noch Abhängigkeiten oder Datenbankschema.
+
+- Allgemeinere Hersteller-/PDF-Prüfung mit eindeutig gebundenen Produktzeilen, -spalten und Eigenschaftsblöcken, administrativ geprüften Herstellerquellen sowie getrennten Artikel- und Variantenbelegen.
+- Gezielt ausführbare Fortsetzung bei Datenblatt-Quellenfehlern, Nichtfunden und abgewiesenen PDF-Varianten. Tatsächlichen Befund speichern und unabhängig weiterarbeiten; keine unveränderten Fehlversuche wiederholen.
+- Präzisere Statusdetails und historische Strukturzuordnungen; neue Kandidaten und bestätigte Entscheidungen bleiben trotz älterer generischer Zurückstellungen bearbeitbar. Gespeicherte Nichtfunde verhindern Linkschleifen.
+- Geschützte Einzelgeräteentfernung kann ausschließlich ausdrücklich ausgewählte beantwortete Einzelgerätefragen mit Originalbeleg mitarchivieren und wiederherstellen. Echte offene Fragen, Pflichtunterlagen und Freigaben bleiben geschützt.
+- Korrigierter Prüfstatus in der manuellen Dateiprüfung. Jede neue Datei benötigt weiterhin die tatsächliche manuelle GUI-Einzelprüfung; keine automatische Übernahme.
+
+Releaseprüfung: 487 Anwendungstests (486 bestanden, ein optionaler Skip, null Fehler), zusätzliche 8+8 Sicherungs-/Startertests, zwei Vertrags- und fünf native macOS-Wartungstests erfolgreich. Quell- und Vertragsprüfung bestanden.
+
+Geprüfter Softwarestand, gebautes Abbild, lokale Aktivierung und GitHub-/Online-Veröffentlichung werden getrennt ausgewiesen. Bekannte Hersteller-/Zugriffsgrenzen und notwendige fachliche Entscheidungen bleiben sichtbar; eine reguläre Versionsnummer macht offene Projektunterlagen nicht automatisch vollständig.
+
+## 0.3.5-beta.5 – 02.12.2026
+
+- Quellenfehler, nicht veröffentlichte Datenblätter und abgewiesene PDF-Varianten liefern einen begrenzten, artikelgebundenen Folgeaufruf. Der Agent speichert den tatsächlichen Befund mit aktuellem ETag über das vorhandene Werkzeug und verwendet dessen Folgeplan für unabhängige Artikel. Fehlversuche schreiben keine Rechercheentscheidung automatisch.
+- Durchgehender MCP-Test mit neuer künstlicher Materialliste: leere Neuanlage, Ausschlüsse, doppelte Artikel, echte PDF-Prüfung, gezielte Rückfrage, Antwort und Fortsetzung mit/ohne neue Verbindung. Passende Dateien bleiben ausschließlich pending; keine Agentenfreigabe.
+- API 3.28.0 / MCP 3.29.0, unverändert 72 REST-Operationen / 61 Werkzeuge. Keine Datenmigration oder neue Abhängigkeit; bestehende Daten, Quellen und Dateientscheidungen bleiben erhalten.
+
+## 0.3.5-beta.4 – 02.12.2026
+
+- Aufgabenvertrag 2.12: Neue Kandidatenauswahl und bestätigte Folgearbeit trotz älterer generischer Zurückstellungen sichtbar halten; Kandidatenentscheidung vor allgemeinem Quellenbericht anbieten. Dokumentierte Nichtfunde verhindern unveränderte Linkschleifen.
+- Geräteentfernung um explizite, quellbelegte Mitarchivierung beantworteter Einzelgerätefragen ergänzen. Antworten und Herkunft im Papierkorb erhalten, gezielt wiederherstellen; echte Pflichtbezüge und offene Fragen weiterhin sperren.
+- API 3.27.0 / MCP 3.28.0, unverändert 72 REST-Operationen / 61 Werkzeuge. Keine Datenmigration oder neue Abhängigkeit; Dateien weiterhin nur manuell einzeln freigeben.
+
+## 0.3.5-beta.3 – 02.12.2026
+
+- Allgemeine Hersteller-/PDF-Prüfung V18: beschriftete Produktzeilen, Produktspalten und Eigenschaftsblöcke; eigene Artikelwerte, Einheiten und ausdrückliche Kompatibilitätsbelege herstellerunabhängig prüfen. Bewährte Spezialleser bleiben erhalten.
+- Administrativ geprüfte Publisherprofile mit Domains und juristischen Herstellernamen; neue Hersteller benötigen hierfür keinen Codezweig. Keine automatische Quellenfreischaltung.
+- Kompakte Prüfnachweise, begrenzte interne Tabellengeometrie und gezielter einmaliger Wiederanlauf nach belegter Quellenregistrierung. Widersprüche, Mehrdeutigkeiten und technische Grenzen bleiben offen.
+- API 3.26.0 / MCP 3.27.0, weiterhin 72 REST-Operationen und 61 Werkzeuge. Keine Datenmigration oder neue Abhängigkeit; Dateien weiterhin ausschließlich manuell einzeln freigeben.
+
+## 0.3.5-beta.2
+
+- Quellenprüfung V17: verifizierter ISOLED-Shop und streng artikelgebundener OBO-Kompatibilitätszusatzbeleg einschließlich Prüfsumme, Quellenanzeige und Schutz bei später veränderten Originalen.
+- NIEDAX-Nenn-/Innenmaßkonflikte fachlich einordnen; keine automatischen Maßkorrekturen oder Umgehung von Prüfungen.
+- Aufgabenvertrag 2.11 ordnet alte Strukturfragen vorhandenen Listen/Schottfeldern zu, ohne Antworten, Importstatus oder fachliche Erfüllung umzuschreiben. Unbekannte Strukturen und echte Lücken bleiben offen.
+- API 3.25.0 / MCP 3.26.0, weiterhin 72 REST-Operationen und 61 Werkzeuge. Dateien ausschließlich manuell einzeln freigeben.
+
+
+## 0.3.5-beta.1 – 02.12.2026
+
+- Beantwortete Strukturwünsche ohne unterstützten Bearbeitungsvorgang erzeugen einen konkreten technischen Blocker statt endloser scheinbarer Agentenarbeit. Antwort und Historie bleiben erhalten; unabhängige unterstützte Aufgaben laufen weiter. Kein automatischer Erfüllungsstatus und keine erneute Materialanforderung.
+- Statusprobleme gezielt über `section=issues` und den unveränderten `issueKey` abrufen, einschließlich zusammengesetzter Schlüssel. Kompakte Probleme liefern einen ausführbaren Detailabruf; Anforderungsabrufe mit `entryId` bleiben unverändert. HTTP-API 3.24.0 / MCP 3.25.0, weiterhin 72 REST-Operationen / 61 Werkzeuge.
+- Vorhandene Originale, Antworten, Daten und Freigaben erhalten. Keine Änderung der Fortschritts- oder PDF-Prüfregeln; neue Dateien weiterhin ausschließlich zur manuellen Einzelprüfung.
+
 ## 0.3.4 – 01.12.2026
 
 Diese Version bündelt die 0.3.3-Beta-Entwicklung bis beta.22 und die anschließenden Korrekturen an Dateiprüfung, Herstellerabrufen und Produktbelegen. Software **0.3.4**, HTTP-API **3.23.0**, MCP **3.24.0**, Aufgabenvertrag **2.10**, Produktprüfung **V16**; **72 REST-Operationen und 61 MCP-Werkzeuge** (23 Lesen / 38 Schreiben).
@@ -267,7 +364,7 @@ API/MCP **3.10.0**, **66 HTTP-Operationen / 56 Werkzeuge** (22 Lesen / 34 Schrei
 
 Einstellungen → System zeigt Software-, MCP- und API-Version kompakt an. Die Softwareversion stammt aus dem installierten Paket; gemeinsame Schnittstellenkonstanten werden von Anzeige, OpenAPI und tatsächlichem MCP-Handshake verwendet. Keine editierbaren Versionsfelder oder zusätzliche Updateabfrage. API/MCP bleiben 3.9.0 mit 64 Operationen/55 Werkzeugen. Bestehende Daten und Freigaben erhalten, Dateien weiterhin ausschließlich manuell einzeln freigeben.
 
-Die Anzeige wurde mit 39 gezielten Integrations-/Vertrags-/Theme-/Startprüfungen und auf Desktop sowie Mobil bis 320 Pixel geprüft. Lokale Aktivierung, GitHub-Prüfung und Online-Deployment bleiben getrennte Nachweise. [Versionsanzeige](docs/SYSTEMVERSIONEN.md).
+Die Anzeige wurde mit 39 gezielten Integrations-/Vertrags-/Theme-/Startprüfungen und auf Desktop sowie Mobil bis 320 Pixel geprüft. Lokale Aktivierung, GitHub-Prüfung und Online-Deployment bleiben getrennte Nachweise. [Versionsanzeige](docs/VERSIONIERUNG.md#versionsanzeige).
 
 ## 0.3.0-beta.1 – 25.11.2026
 
@@ -530,11 +627,11 @@ Dokumentierter Arbeitsstand: 06.11.2026, Paketversion `0.1.0-beta.1`. Datierte E
 
 Nach Kopientests und ausdrücklicher Freigabe in der normalen lokalen Anwendung aktiviert; vollständige Sicherungen vor und nach Übernahme geprüft. Bestehende Konten, Passwortdaten, Projektinhalte und historische Dateien erhalten. 103 automatische Prüfungen, acht technische Projektkopienvergleiche mit 249 PDF-Seiten sowie lesende Prüfungen nach Aktivierung erfolgreich.
 
-Gerätelisten und Positionen als projektgebundene Tabellen ergänzt. SQLite-Trigger halten die relationale Projektion und den vollständigen Datensatz atomar synchron; individuelle Felder und Reihenfolgen bleiben erhalten. Bestehende Installationen aktivieren die Stufe ausdrücklich nach Kopientests. Neue Installationen nutzen beide Stufen. Details: [SQLite-Projektdaten](docs/SQLITE_PROJEKTDATEN.md).
+Gerätelisten und Positionen als projektgebundene Tabellen ergänzt. SQLite-Trigger halten die relationale Projektion und den vollständigen Datensatz atomar synchron; individuelle Felder und Reihenfolgen bleiben erhalten. Bestehende Installationen aktivieren die Stufe ausdrücklich nach Kopientests. Neue Installationen nutzen beide Stufen. Details: [SQLite-Projektdaten](docs/TECHNIK.md#lokale-projektspeicherung).
 
 ## SQLite-Projektdaten – 06.11.2026
 
-Projektbezogene strukturierte Daten schrittweise auf eine versionierte SQLite-Ablage umgestellt; vollständiger Erhalt der bisherigen Strukturen und JSON-Ausgangskopien. Transaktionales Speichern, Konflikterkennung, aktuelle Projektpakete und geprüfter Rückweg ergänzt. Details: [SQLite-Projektdaten](docs/SQLITE_PROJEKTDATEN.md).
+Projektbezogene strukturierte Daten schrittweise auf eine versionierte SQLite-Ablage umgestellt; vollständiger Erhalt der bisherigen Strukturen und JSON-Ausgangskopien. Transaktionales Speichern, Konflikterkennung, aktuelle Projektpakete und geprüfter Rückweg ergänzt. Details: [SQLite-Projektdaten](docs/TECHNIK.md#lokale-projektspeicherung).
 
 ## Benutzerverwaltung – 06.11.2026
 
@@ -542,21 +639,21 @@ Projektbezogene strukturierte Daten schrittweise auf eine versionierte SQLite-Ab
 - Selbstregistrierung standardmäßig geschlossen und für Systemadmins steuerbar.
 - Fehlende Konten und ungültige Rollen/Statuswerte melden Fehler; letzter aktiver Systemadmin geschützt.
 - Verständliche Rollen ohne Berechtigungsänderung bestehender Konten; klare Dialogfelder, Escape und Tastaturfokus.
-- 13 neue Prüfungen, insgesamt 75 erfolgreich. Details: [Benutzerverwaltung](docs/BENUTZERVERWALTUNG.md).
+- 13 neue Prüfungen, insgesamt 75 erfolgreich. Details: [Benutzerverwaltung](docs/BEDIENUNGSANLEITUNG.md#konten-und-berechtigungen).
 
 ## Einheitliche Gestaltung – 03.11.2026
 
 - Ruhige Standardfarben in Hell und Dunkel, einheitliche Navigation, Flächen, Formulare und Tabellen.
 - Mobile Auswahlkarten und Archivformulare umbrechend; breite Tabellen scrollen im eigenen Bereich.
 - Bestehende Standardthemes ohne Dateimigration lesend verfeinert; individuelle Werte bleiben erhalten. Dynamisch lesbare Schaltflächenbeschriftung auch bei eigenen Farben.
-- Vier Theme-Prüfungen ergänzt. Beschreibung: [Gestaltung](docs/THEME.md).
+- Vier Theme-Prüfungen ergänzt. Beschreibung: [Gestaltung](docs/BEDIENUNGSANLEITUNG.md#oberflaeche-und-darstellung).
 
 ## Fehlende Brandschutzfotos – 03.11.2026
 
 - Sichtbare Warnung mit Schottung und Fotofeld in Brandschutz, Dashboard und Export.
 - Fehlende Dateiverweise stehen im PDF und im ZIP-Protokoll; sie verhindern einen vollständigen Exportstatus, ohne PDF-Datei-/Seitenzähler zu verändern.
 - Optionale leere Felder und inaktive Schottungen erzeugen keine Fehlwarnung; vorhandene Daten werden nicht migriert.
-- Sechs Regressionstests ergänzt, insgesamt 58 Prüfungen. Anleitung: [Brandschutzfotos](docs/BRANDSCHUTZFOTOS.md).
+- Sechs Regressionstests ergänzt, insgesamt 58 Prüfungen. Anleitung: [Brandschutzfotos](docs/BEDIENUNGSANLEITUNG.md#fotos-und-brandschottungsfotos).
 
 ## Lokaler Beta-Betrieb – 30.10.2026
 
@@ -564,7 +661,7 @@ Projektbezogene strukturierte Daten schrittweise auf eine versionierte SQLite-Ab
 - Vollsicherung aller fünf Laufzeitordner einschließlich SQLite, Einstellungen, Medien, Ausgaben und historischem Bestand; Docker-Abbild inklusive. Wiederherstellung ausschließlich in einen neuen Ordner und mit Prüfsummenprüfung.
 - Formular-Sicherheitstoken werden nach der Prüfung entfernt, bevor allgemeine Projektformulare gespeichert werden. Bestehende Dateien werden nicht migriert.
 - Reproduzierbares Node-22-Abbild mit `npm ci`; GitHub-Prüfung und 52 automatische Tests einschließlich vollständigem PDF-/ZIP-/Archiv-Ablauf.
-- Betriebsanleitung: [BETA_BETRIEB.md](docs/BETA_BETRIEB.md).
+- Betriebsanleitung: [BETA_BETRIEB.md](docs/UPDATE.md).
 
 Alle relevanten Änderungen an `edoku` werden hier dokumentiert.
 

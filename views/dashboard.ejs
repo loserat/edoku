@@ -23,16 +23,20 @@
             <div>
               <p class="eyebrow">Dokumentationsstand</p>
               <h2><%= stats.projekt.projektname %></h2>
-              <p><%= stats.completion.data.missing ? stats.completion.data.missing + " Angaben offen" : "Angaben vollständig" %> · <%= stats.completion.documents.missing ? stats.completion.documents.missing + " Unterlagen offen" : "Unterlagen vollständig" %></p>
+              <% if (stats.completion.scope.known) { %><p><%= stats.completion.data.missing ? stats.completion.data.missing + " Angaben offen" : "Angaben vollständig" %> · <%= stats.completion.documents.missing ? stats.completion.documents.missing + " Unterlagen offen" : "Unterlagen vollständig" %></p><% } else { %><p class="completion-scope" role="status">Dokumentationsumfang noch offen</p><% } %>
             </div>
-            <strong><%= stats.completion.percent %><span>%</span></strong>
+            <% if (stats.completion.scope.known) { %><strong><%= stats.completion.percent %><span>%</span></strong><% } %>
           </div>
+          <% if (stats.completion.scope.known) { %>
           <div class="completion-bar" role="progressbar" aria-label="Erfassungsstand" aria-valuenow="<%= stats.completion.percent %>" aria-valuemin="0" aria-valuemax="100">
             <span style="width: <%= stats.completion.percent %>%"></span>
           </div>
           <p class="completion-note">Angaben und freigegebene Unterlagen zählen. PDF-Erzeugung und fachliche Abnahme bleiben separat.</p>
+          <% } else { %>
+          <p class="completion-note">Leistungsbereiche wählen und Materialliste oder Gerätebestand erfassen. Danach erscheint der Gesamtfortschritt.</p>
+          <% } %>
           <div class="documentation-progress-parts">
-            <% [['Angaben', stats.completion.data], ['Unterlagen', stats.completion.documents]].forEach(([label, part]) => { %>
+            <% (stats.completion.scope.known ? [['Angaben', stats.completion.data], ['Unterlagen', stats.completion.documents]] : [['Stammdaten', stats.completion.checks.find(check => check.id === 'project')]]).forEach(([label, part]) => { %>
               <div><span><%= label %></span><strong><%= part.done %> / <%= part.total %></strong><progress max="100" value="<%= part.percent %>" aria-label="<%= label %>"></progress></div>
             <% }) %>
           </div>

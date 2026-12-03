@@ -1,5 +1,27 @@
 # Update und Datenerhalt
 
+## Werkseinstellungen und Starthelfer ab 0.4.0
+
+Das Update selbst löscht keine Daten. Erst die bestätigte Aktion unter Einstellungen → System → Werkseinstellungen setzt die gesamte Installation zurück. Eigener Systemadmin bleibt, alle alten Sitzungen und API-/MCP-Schlüssel verfallen. Anschließend Schlüssel neu erstellen und gewünschte MCP-Verbindungen neu konfigurieren. Jede neue Datei bleibt ein manueller Einzelvorschlag.
+
+Docker verwendet jetzt `node scripts/start.js`, lokal `npm start`. Bei einem bewusst überschriebenen Startbefehl ebenfalls den Starthelfer verwenden. Beim direkten Aufruf `node server.js` beendet ein bestätigter Reset die App mit Code 75; dann den Prozess manuell neu starten. Der Starthelfer startet nur nach diesem speziellen Code erneut; normale Fehler bleiben beim bisherigen Prozess-/Containerverwalter.
+
+Vor dem Löschen werden `data`, `config`, `storage`, `output` und `templates` vollständig gesichert und in einem getrennten Ordner wiederhergestellt und geprüft. Ausreichend Platz für Sicherung plus temporäre Wiederherstellung ist erforderlich. `storage/.factory-reset/<Vorgang>/backup` enthält danach die jüngste Reset-Sicherung mit Manifest; ältere eigene Reset-Sicherungen werden erst nach erfolgreichem Abschluss ersetzt. Externe Installationssicherungen und `.env`/Compose bleiben erhalten. Die Sicherung enthält private Daten und Zugangshashes: nicht veröffentlichen.
+
+Bei Prüf-Abbruch vor Beginn der Löschung startet der unveränderte Bestand wieder; die Bestätigungsseite meldet den Fehler. Nach Beginn einer unterbrochenen Löschung sperrt edoku den Teilbestand und setzt beim nächsten Start aus der überprüften Sicherung fort. Beschädigte Sicherungen und unsichere Verknüpfungen werden nicht übergangen. Ab 0.4.1 sind relative interne Verknüpfungen als unverfolgte Linkmetadaten in Sicherung und Wiederherstellungsprobe enthalten. Für eine vollständige Rückkehr zum alten Stand die Anwendung stoppen, die fünf Bereiche aus derselben Reset-Sicherung gemeinsam in eine getrennte Installation kopieren, SQLite/Manifest prüfen und erst dann diese Wiederherstellung aktivieren. Kein einzelnes altes DB-File über einen neuen Bestand kopieren.
+
+Der Reset setzt einen einzelnen App-Prozess je Laufzeitbestand voraus. Mehrere gleichzeitig schreibende Instanzen mit denselben Ordnern sind kein unterstützter Resetbetrieb. Manuell außerhalb der fünf Bereiche abgelegte Dateien oder Host-Downloadordner werden nicht gelöscht.
+
+## Regulärer Versionsstand 0.3.5
+
+0.3.5 schließt die Reihe 0.3.5-beta.1 bis beta.5 ab und führt die Anwendung ohne Beta-Zusatz. API 3.28.0 / MCP 3.29.0, weiterhin 72 REST-Operationen und 61 Werkzeuge. Gegenüber beta.5 ausschließlich Versions-/Releasepflege, keine neue Migration oder Abhängigkeit. Gegenüber älteren Ständen gelten zusätzlich die nachfolgenden historischen Upgradehinweise.
+
+Bestehende Datenpfade, Konten, Quellen, Historie und manuelle Dateieinzelfreigaben erhalten. Vor Aktivierung vollständige aktuelle Sicherung einschließlich passendem Abbild erstellen und getrennt wiederherstellen/starten. Danach tatsächliche Softwareversion, Anmeldung und MCP-Verbindung prüfen. Eine reguläre Versionsnummer allein aktualisiert keine laufende Installation und veröffentlicht keinen GitHub-Release. Für die automatische Updateanzeige ist ein veröffentlichter stabiler Versions-Tag maßgeblich; ein Commit auf main allein reicht nicht.
+
+## Lokaler Teststand 0.3.5-beta.1
+
+API 3.24.0 / MCP 3.25.0 ergänzt einen gezielten Problemschlüsselabruf und eine korrekte Zuständigkeit für nicht ausführbare alte Strukturziele. Keine Datenmigration, keine Änderung bestehender Antworten/Freigaben und keine neue Abhängigkeit. Neue MCP-Eingabefelder benötigen gegebenenfalls eine frische Clientverbindung. Sicherung und getrennte Wiederherstellungsprobe bleiben vor einer Aktivierung erforderlich.
+
 ## Versionsstand 0.3.4
 
 0.3.4 fasst die 0.3.3-Beta-Entwicklung bis beta.22 und die anschließenden Korrekturen an Dateiprüfung, Browseroriginalen und Produkttabellen zusammen. HTTP-API 3.23.0 / MCP 3.24.0, Produktprüfung V16, weiterhin 61 Werkzeuge. Gegenüber beta.22 keine neue Migration oder Abhängigkeit; frühere Prüfcaches werden durch die Regelversion getrennt. Nur gezielt korrigierte ältere Prüfblocker werden erneut angeboten. Gespeicherte Quellen, Dateientscheidungen und Originale bleiben erhalten. Von älteren Ständen kommende Installationen müssen zusätzlich die nachfolgend beschriebenen vorhandenen Upgrade-Schritte beachten.
@@ -41,7 +63,7 @@ Compose bindet fünf bestehende Verzeichnisse nach `/app/` ein:
 | `output/` | Frühere Ausgaben und gemeinsamer historischer Bestand |
 | `templates/` | Dokumentvorlagen |
 
-Alle fünf Ordner gehören gemeinsam zur Vollsicherung. Ein [Projektpaket](PROJEKTARCHIVE.md) enthält keine vollständige Installation. Lokale Änderungen an bereits versionierten Einstellungsdateien unter `config/` nicht durch einen Checkout überschreiben. Keine neuen Startdaten oder Testkopien über vorhandene Laufzeitordner kopieren.
+Alle fünf Ordner gehören gemeinsam zur Vollsicherung. Ein [Projektpaket](BEDIENUNGSANLEITUNG.md#projektpakete-und-archive) enthält keine vollständige Installation. Lokale Änderungen an bereits versionierten Einstellungsdateien unter `config/` nicht durch einen Checkout überschreiben. Keine neuen Startdaten oder Testkopien über vorhandene Laufzeitordner kopieren.
 
 ## Geprüfter Ablauf
 
@@ -54,7 +76,7 @@ Alle fünf Ordner gehören gemeinsam zur Vollsicherung. Ein [Projektpaket](PROJE
    python3 scripts/installation_backup.py verify --backup /absoluter/sicherungsordner
    ```
 
-   Das Werkzeug hält die Anwendung sauber an, sichert alle fünf Ordner samt SQLite-Betriebsdateien und startet einen zuvor laufenden Dienst wieder. Den ausgegebenen neuen Sicherungspfad festhalten. Eine noch schreibende Datenbank nicht durch einzelnes Kopieren von `app.db` sichern. Weitere Einzelheiten: [Beta-Betrieb](BETA_BETRIEB.md).
+   Das Werkzeug hält die Anwendung sauber an, sichert alle fünf Ordner samt SQLite-Betriebsdateien und startet einen zuvor laufenden Dienst wieder. Den ausgegebenen neuen Sicherungspfad festhalten. Eine noch schreibende Datenbank nicht durch einzelnes Kopieren von `app.db` sichern. Weitere Einzelheiten: [Sicherung und Wiederherstellung](UPDATE.md).
 4. Vor der Übernahme prüfen, ob sich Originalbestand oder Abbild seit dem Kopientest verändert haben. Bei Abweichungen erneut mit dem aktuellen Stand prüfen. Änderungen am laufenden Dienst nur im freigegebenen Umfang ausführen.
 5. Die Anwendung für die Übernahme sauber anhalten. Nur ausdrücklich vorgesehene Datenbankmigrationen mit dem geprüften neuen Abbild ausführen; siehe nächsten Abschnitt. Datenpfade, Ports und Einstellungen erhalten. Danach dieses Abbild starten.
 6. HTTP-Erreichbarkeit, Datenbankintegrität, Fremdschlüssel, Lesbarkeit der Projekte und Dateiprüfsummen prüfen. Bisherige Tabellen und Zeilen vergleichen; nur die vorgesehenen Schemaergänzungen dürfen hinzukommen. Operative SQLite-Dateien können sich ändern, obwohl fachliche Daten gleich bleiben. Schreibende Bedien- und Exporttests auf Kopien durchführen.
@@ -81,7 +103,7 @@ docker compose up -d --no-build
 
 `storage:migrate` übernimmt noch nicht erfasste Projektdatensätze in Stufe 1. Bei bereits aktivem SQLite werden vorhandene neuere Datensätze nicht aus alten JSON-Dateien überschrieben. `storage:devices` ergänzt die Geräteprojektion aus dem **aktuellen SQLite-Stand**. Beide Migrationen sind jeweils transaktional; zusammen sind es zwei bewusst getrennte Stufen. Eine JSON-Rückwegkopie mit deaktiviertem SQLite kann nicht ohne ausdrücklichen Datenabgleich wieder aktiviert werden.
 
-Nach einer fehlgeschlagenen Migration zuerst den Fehler und den tatsächlichen Speicherzustand prüfen. Kein beliebiges früheres JSON-Programm gegen die alten Ausgangsdateien starten: Diese enthalten spätere SQLite-Änderungen nicht. Datenmodell, Konflikte, Rückweg und kompatible Stufe-1-Versionen: [SQLite-Projektdaten](SQLITE_PROJEKTDATEN.md).
+Nach einer fehlgeschlagenen Migration zuerst den Fehler und den tatsächlichen Speicherzustand prüfen. Kein beliebiges früheres JSON-Programm gegen die alten Ausgangsdateien starten: Diese enthalten spätere SQLite-Änderungen nicht. Datenmodell, Konflikte, Rückweg und kompatible Stufe-1-Versionen: [SQLite-Projektdaten](TECHNIK.md#lokale-projektspeicherung).
 
 Nach einem Neustart offene Formulare neu laden. CSRF-Geheimnisse sind pro Prozess gültig; Projektversionen verhindern zusätzlich das Speichern veralteter Seiten. Bestehende Login-Sitzungen und Passwörter werden durch das Update nicht zurückgesetzt.
 
@@ -93,9 +115,9 @@ Eine Vollsicherung zunächst ausschließlich in einen **neuen Ordner** wiederher
 python3 scripts/installation_backup.py restore --backup /absoluter/sicherungsordner --target /absoluter/neuer/testordner
 ```
 
-Originalinstallation und Sicherung bleiben unangetastet. Im neuen Testordner das zur Sicherung gehörende Programmabbild verwenden. Start, Anmeldung, Projekte, Dateien und Archive getrennt von der Integritätsprüfung kontrollieren. Genaue Docker-Schritte: [Getrennte Wiederherstellung](BETA_BETRIEB.md#getrennte-wiederherstellung).
+Originalinstallation und Sicherung bleiben unangetastet. Im neuen Testordner das zur Sicherung gehörende Programmabbild verwenden. Start, Anmeldung, Projekte, Dateien und Archive getrennt von der Integritätsprüfung kontrollieren. Genaue Docker-Schritte: [Getrennte Wiederherstellung](UPDATE.md).
 
-Für eine Rückkehr von SQLite zu einem älteren JSON-Programm müssen aktuelle SQLite-Inhalte zuerst in einer neuen Wiederherstellungskopie materialisiert werden. Dafür gibt es `storage:rollback`; die [SQLite-Anleitung](SQLITE_PROJEKTDATEN.md#geprüfter-rückweg-nur-in-einen-neuen-ordner) beschreibt Voraussetzungen und Grenzen. Eine alte Datenbank nicht mit neueren Projektdateien mischen. Vor einer tatsächlichen Rückkehr der Hauptanwendung neu entstandene Daten zusätzlich sichern und abgleichen.
+Für eine Rückkehr von SQLite zu einem älteren JSON-Programm müssen aktuelle SQLite-Inhalte zuerst in einer neuen Wiederherstellungskopie materialisiert werden. Dafür gibt es `storage:rollback`; die [SQLite-Anleitung](TECHNIK.md#lokale-projektspeicherung) beschreibt Voraussetzungen und Grenzen. Eine alte Datenbank nicht mit neueren Projektdateien mischen. Vor einer tatsächlichen Rückkehr der Hauptanwendung neu entstandene Daten zusätzlich sichern und abgleichen.
 
 ## Vorschlagsspeicher für zurückgezogene Originale
 
@@ -134,3 +156,25 @@ Diese Stände erweitern Aufgaben-/Quellenprüfung und Oberfläche ohne zusätzli
 Bestehende Einstellungen, Quellen, Konten, Projektpfade und Dateientscheidungen übernehmen. Neue Druckoptionen werden mit Standardwerten gelesen; bestehende Projekt-PDFs werden nicht beim Update neu erzeugt. Unter Ordneretiketten beziehen sich Änderungen an Text, Logo und Feldauswahl erst auf ein neu erzeugtes Druck-PDF. HTTP-API 3.20.0 / MCP 3.21.0 stellen 58 Werkzeuge bereit; die tatsächlich installierten Werte unter Einstellungen → System kontrollieren und den MCP-Client nach dem Serverwechsel neu verbinden.
 
 Vor Aktivierung Vollsicherung samt bisherigem Abbild erstellen und getrennte Wiederherstellung mit altem sowie neuem Stand prüfen. Danach Daten-/Dateivergleich, gesunden Start und bestehende Anmeldung nachweisen. Öffentliche Produktanleitung, lokaler Sicherungsnachweis und tatsächlich aktivierter Stand sind getrennt zu führen. Neue Dateien weiterhin ausschließlich manuell einzeln freigeben.
+
+
+### Lokaler Teststand 0.3.5-beta.2
+
+API 3.25.0 / MCP 3.26.0 und Produktprüfung V17 ergänzen einen optionalen Kompatibilitätsbeleg; keine Datenbankmigration oder neue Abhängigkeit. Historische Strukturziele werden aus dem aktuellen Bestand neu zugeordnet, ohne Fragen/Antworten zu löschen oder fachlich zu schließen. Nur konkret behobene ältere Recherchefälle werden einmal wieder angeboten. Bestehende Dateien/Freigaben/Zugänge bleiben erhalten. Quellprüfung, getestetes Docker-Abbild und Aktivierung getrennt ausweisen; vor einem lokalen Wechsel vollständige Sicherung und getrennte Wiederherstellungsprobe. MCP-Verbindung für das ergänzte Eingabeschema neu laden.
+
+### Quellstand 0.3.5-beta.3
+
+API 3.26.0 / MCP 3.27.0 und Produktprüfung V18 ergänzen allgemeine Produktbelege und administrative Publisherprofile. Keine Datenmigration, keine neue Abhängigkeit; bestehende Domainlisten, Daten, Historie und Einzelentscheidungen bleiben gültig. Neue Caches werden durch Regelversion und relevante Profile getrennt. Nur belegte frühere Quellenregistrierungsfehler mit gespeichertem Vertrauensstand können einmal neu bearbeitet werden; keine pauschale Wiederholung alter Sperren. Quellstand ist keine Aktivierung: vor einem lokalen Wechsel bleiben Sicherung und getrennte Wiederherstellungsprobe erforderlich.
+
+### Quellstand 0.3.5-beta.4
+
+API 3.27.0 / MCP 3.28.0, Aufgabenvertrag 2.12. Gezielte optional belegte Fragenarchivierung bei Geräteentfernung; bestehende Löschungen/Wiederherstellungen ohne Fragepatches bleiben unverändert gültig. Keine Migration und keine Abhängigkeitsänderung. Keine vorhandene Frage wird beim Update archiviert oder gelöscht. Aktivierung nur nach Sicherung und getrennter Wiederherstellungsprobe; Clients für neue Eingabefelder frisch verbinden.
+
+### Quellstand 0.3.5-beta.5
+
+API 3.28.0 / MCP 3.29.0 ergänzt optionale gezielte Folgeaufrufe für Datenblatt-Quellenfehler und abgewiesene Produktprüfungen. Bestehende Fehlerrückgaben und Werkzeuge bleiben gültig; kein automatisches Speichern eines Fehlversuchs, keine neue Dateifreigabe. Keine Migration, keine neue Abhängigkeit und keine Änderung bestehender Recherchehistorien beim Update. Client zuerst den gelieferten `recovery.call`, danach die reguläre `continuation` verwenden lassen. Quellstand und isolierte Tests sind von lokaler Aktivierung und Online-Veröffentlichung getrennt; vor einer Aktivierung bleiben Sicherung und getrennte Wiederherstellungsprobe erforderlich.
+
+
+## Leerer Projektstart ab 0.4.2
+
+Ohne Projekt wird kein automatischer Platzhalter mehr erzeugt. Bestehende Daten und frühere Projekte werden durch das Update nicht pauschal gelöscht. Nach Reset bleibt die Installation auch nach Anmeldung/Neustart ohne Projekt; die GUI führt zur bewussten Erstanlage. Globale Einstellungen und Schlüsselverwaltung funktionieren ohne Projekt.

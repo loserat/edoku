@@ -33,11 +33,11 @@ Servicenamen liegen unter `services/`, GUI-Routen unter `src/routes/`. Fachlogik
 
 SQLite ist für aktivierte Projekte führend. Frühere JSON-Dateien sind Herkunftskopien, kein aktueller Spiegel. Gerätelisten werden zusätzlich relational projiziert. Konten, Aufträge, Anforderungen, Vorschläge und Sichtungen bleiben versioniert; Originaldateien bleiben dateibasiert. Projektversionen und atomare Commits schützen zwischenzeitliche Änderungen. Keine SQLite-Transaktion über beliebige asynchrone Arbeit offenhalten.
 
-Die fünf Laufzeitordner `data/`, `config/`, `storage/`, `output/` und `templates/` gemeinsam sichern. Ein Projektpaket ersetzt keine Vollsicherung. [Datenmodell und Rückweg](SQLITE_PROJEKTDATEN.md), [Updateablauf](UPDATE.md).
+Die fünf Laufzeitordner `data/`, `config/`, `storage/`, `output/` und `templates/` gemeinsam sichern. Ein Projektpaket ersetzt keine Vollsicherung. [Datenmodell und Rückweg](TECHNIK.md#lokale-projektspeicherung), [Updateablauf](UPDATE.md).
 
 ## Ausgabe und Oberfläche
 
-Ein gemeinsamer Dokumentationsplan bestimmt Kapitel, Pflichtquellen und Ausgabeumfang. PDF-/ZIP-Aufträge arbeiten dauerhaft im Hintergrund und prüfen veränderte Voraussetzungen vor Veröffentlichung. Bestehende Ausgaben und Quellen nicht überschreiben, nur um einen Status zu erfüllen. GUI und PDF verwenden gemeinsame Gestaltungs-/Brandingregeln; [Theme](THEME.md).
+Ein gemeinsamer Dokumentationsplan bestimmt Kapitel, Pflichtquellen und Ausgabeumfang. PDF-/ZIP-Aufträge arbeiten dauerhaft im Hintergrund und prüfen veränderte Voraussetzungen vor Veröffentlichung. Bestehende Ausgaben und Quellen nicht überschreiben, nur um einen Status zu erfüllen. GUI und PDF verwenden gemeinsame Gestaltungs-/Brandingregeln; [Theme](BEDIENUNGSANLEITUNG.md#oberflaeche-und-darstellung).
 
 ## Änderungen prüfen
 
@@ -129,3 +129,8 @@ Die Hersteller-Wordvorlagen [38 × 297](https://www.avery-zweckform.com/sites/de
 `projectProtocolService` bestimmt aktive Protokollziele anhand von Dokumentart und bestehender Matrix. Ohne aktive Fachprotokolle ist der aktive Kapitelknoten 8 bzw. 9 das allgemeine Ziel. Abnahmebescheinigung und Abnahmeprotokoll bleiben unterschiedliche Dokumentarten. Originale am Hauptkapitel bilden selbst den Elternknoten für vorhandene Unterkapitel; mehrere Originale nutzen einen reinen Strukturknoten ohne generiertes Ersatzdeckblatt. Keine virtuelle Matrixmigration oder Änderung gespeicherter IDs. `projectProtocolPdfService` druckt vorbereitete Entwürfe ohne Ereignisdatum, Ergebnis oder Signaturen aus allgemeinen Projektmetadaten abzuleiten. Feste Abschnitte mit Seitenwechsel, Firmenlogo und Entwurfsfußzeile; bekannte Stammdaten bleiben nachvollziehbar vorausgefüllt.
 
 `documentAttachmentService` bindet passende PDF-Kategorien explizit oder bei eindeutiger Zuordnung an `matrixDocumentId`. `buildDocumentationPlan` ersetzt damit den Zielknoten durch die Originale. Formular-/Deckblattgeneratoren ignorieren Anhangsknoten; Herkunftsdateien werden weder umgeschrieben noch durch generierte PDFs ersetzt. Mehrdeutige Zuordnungen bei Upload/Freigabe melden einen konkreten Auswahlbedarf. Ein Ziel einer anderen Protokollart oder ein Bild wird abgewiesen. API-Proposal und manuelle GUI-Übernahme prüfen den aktiven Projektbezug; innerhalb der Übernahmetransaktion erneut validieren. Offene Vorschläge gelangen nicht in den Anhangsbestand und verdrängen keine Vorlage.
+
+<a id="lokale-projektspeicherung"></a>
+## Lokale Projektspeicherung
+
+Die Installation verwaltet Projektmetadaten und versionierte Projektdokumente in SQLite; Dateien und Originale liegen im lokalen Speicher. data/ und config/ sind Laufzeitbereiche und werden nicht versioniert. Fehlende Grundeinstellungen entstehen aus den Konstanten im Quellcode, vorhandene Dateien werden nicht überschrieben. Die neutrale vollständige Kapitelvorlage liegt in `services/documentMatrixDefaults.js`; eine Neuinstallation benötigt dafür keine vorhandenen Projektdateien. Bei einer Aktualisierung dieselben fünf dauerhaften Laufzeitbereiche weiterverwenden. Vor einer ausdrücklich notwendigen Speicherumstellung müssen vollständige Sicherung, getrennte Wiederherstellung und Inhaltsvergleich erfolgreich sein. [Updateverfahren](UPDATE.md).

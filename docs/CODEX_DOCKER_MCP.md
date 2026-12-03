@@ -75,4 +75,4 @@ Werkzeugkatalog laden und zunächst einen erlaubten Leseaufruf ausführen. Der A
 
 Materialliste und Zielprojekt im Agentenchat bereitstellen. Der Agent darf belegte Informationen ergänzen und Dateien vorschlagen. Jede neue Datei bleibt bis zur manuellen GUI-Einzelprüfung unübernommen. Kein Freigabewerkzeug und kein eingebauter KI-Agent. [Ablauf](API_MCP.md), [Dateiprüfung](DOKU_ASSISTENT.md).
 
-Private Verbindungseinstellungen und Schlüssel nicht ins Repository übernehmen. Vor Softwareupdates eine [Vollsicherung mit Wiederherstellungsprobe](BETA_BETRIEB.md) durchführen; bestehende Konten und Dateien behalten. Remote-MCP/OAuth ist nicht Bestandteil des lokalen STDIO-Adapters.
+Private Verbindungseinstellungen und Schlüssel nicht ins Repository übernehmen. Vor Softwareupdates eine [Vollsicherung mit Wiederherstellungsprobe](UPDATE.md) durchführen; bestehende Konten und Dateien behalten. Remote-MCP/OAuth ist nicht Bestandteil des lokalen STDIO-Adapters.

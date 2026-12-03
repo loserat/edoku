@@ -15,5 +15,7 @@
 
 ## Bekannte Grenzen
 
-- Beta-Status beachten
+- Anwendungsversion und API-/MCP-Versionen angeben
+- Geprüften Commit und tatsächlichen Build-/Aktivierungsstand nennen
+- Ergebnisse und offene Grenzen der Releaseprüfung verlinken
 - Fachliche Normtexte vor produktiver Nutzung prüfen

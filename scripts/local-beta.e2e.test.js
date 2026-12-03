@@ -33,6 +33,7 @@ test("Lokale Beta Ende-zu-Ende: Anmeldung, Projekt, Gerät, Anhänge, Gesamt-PDF
   try{
     let ready=false;for(let i=0;i<120;i++){try{if((await request("/api/health")).status===200){ready=true;break;}}catch{}if(child.exitCode!==null)throw Error(logs);await new Promise(r=>setTimeout(r,50));}assert.equal(ready,true,logs);
     await page("/login");await post("/login",{email:"admin",password:"admin"});await page("/dashboard");
+    const initialDb=new Database(path.join(root,'storage/app.db'),{readonly:true});assert.equal(initialDb.prepare("SELECT count(*) n FROM projects WHERE user_id='user_demo'").get().n,0);initialDb.close();
     await post("/projekte",{projektname:"Prüfprojekt lokale Beta",projektnummer:"DEMO-E2E"});await page("/projekt");
     await post("/projekt",{projektname:"Prüfprojekt lokale Beta",projektnummer:"DEMO-E2E",auftraggeber:"Beispiel GmbH",liegenschaft:"Mustergebäude",baumassnahme:"Neutrale Prüfung",ausfuehrendeFirma:"Elektro Beispiel",bearbeiter:"Testteam",auftragGewerk:"Elektrotechnik"});
     await post("/leistungsbereiche",{leistungsbereiche:"Elektroinstallation / DIN VDE 0100"});
@@ -57,7 +58,7 @@ test("Lokale Beta Ende-zu-Ende: Anmeldung, Projekt, Gerät, Anhänge, Gesamt-PDF
     const incoming=path.join(root,"storage/imports/user_demo/e2e");await fs.mkdir(incoming,{recursive:true});
     for(const entry of packageEntries){assert.ok(entry.name.startsWith("projekt_export/")&&!entry.name.split("/").includes(".."));const file=path.join(incoming,entry.name.slice("projekt_export/".length));await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,entry.bytes);}
     const before=await fingerprint(owner);await post("/projektarchiv/importieren",{importOrdner:"e2e"});assert.deepEqual(await fingerprint(owner),before);
-    assert.ok(db.prepare("SELECT count(*) count FROM projects WHERE user_id='user_demo'").get().count>=3);
+    assert.equal(db.prepare("SELECT count(*) count FROM projects WHERE user_id='user_demo'").get().count,2); // Bewusste Anlage plus ausdrücklicher Archivimport.
     const auditPage=await page("/einstellungen/protokoll");assert.match(auditPage,/Sicherheitsprotokoll/);const auditEvents=await createAuditService(root).read();
     for(const event of ["login","project.create","documentation.export","archive.export","archive.import"])assert.ok(auditEvents.some(e=>e.event===event&&e.outcome==="success"),event);
     const auditText=JSON.stringify(auditEvents);assert.ok(!auditText.includes(cookies.get("dm_session")));assert.ok(!auditText.includes(token));

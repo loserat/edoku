@@ -97,4 +97,4 @@ Die im ersten Build gemeldeten Lücken wurden innerhalb der kompatiblen Versions
 - [Coolify: Healthchecks](https://coolify.io/docs/applications/configuration/health-checks)
 - [Docker: Mehrstufige Builds](https://docs.docker.com/build/building/multi-stage/)
 
-Weitere Anleitungen: [Installation](../INSTALL.md), [SQLite](SQLITE_PROJEKTDATEN.md), [Sicherung](BETA_BETRIEB.md), [Tests](TESTS.md).
+Weitere Anleitungen: [Installation](../INSTALL.md), [SQLite](TECHNIK.md#lokale-projektspeicherung), [Sicherung](UPDATE.md), [Tests](TESTS.md).
