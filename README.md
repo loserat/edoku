@@ -4,7 +4,7 @@
 
 edoku verbindet Projektstammdaten, Gerätelisten, Brandschutz und technische Unterlagen zu einer geordneten PDF-/ZIP-Dokumentation. Du arbeitest in der Weboberfläche oder verbindest einen Agenten wie Codex über den integrierten **MCP-Server**. edoku gibt den Projektaufbau und die nächsten Aufgaben vor; der Agent ergänzt belegte Informationen und schlägt passende Herstellerunterlagen vor.
 
-**Version `0.4.5`** · HTTP-API `3.30.0` / MCP `3.31.0` · **61 MCP-Werkzeuge** · Docker und SQLite.
+**Version `0.4.7`** · HTTP-API `3.30.0` / MCP `3.31.0` · **61 MCP-Werkzeuge** · Docker und SQLite.
 
 [![Prüfung für main](https://github.com/loserat/edoku/actions/workflows/local-beta.yml/badge.svg?branch=main)](https://github.com/loserat/edoku/actions/workflows/local-beta.yml)
 
@@ -37,11 +37,11 @@ Der MCP-Adapter verwendet dieselbe geschützte HTTP-API wie andere Integrationen
 ## Aktueller Funktionsumfang
 
 - **Aufgabensteuerung:** Materialquelle, eindeutige Artikel, gespeicherte Antworten und Ausschlüsse berücksichtigen. Konkrete nächste Aktionen und technische Blocker getrennt liefern; Angaben, freigegebene Originale und PDF-Ausgabe getrennt zählen.
-- **Artikel- und Dokumentauswahl:** Bis zu drei belegte Alternativen mit Quellen und Unterschieden vergleichen. „Keiner passt“ und „Weiß ich nicht“ bleiben gespeichert. Auswahl, technische PDF-Prüfung und manuelle Dateifreigabe sind getrennte Schritte.
+- **Artikel- und Dokumentauswahl:** Aktuelle Projektangabe und bis zu drei belegte Alternativen direkt vergleichen; Quellen und Originalbelege sind erreichbar. Nach einer gespeicherten Entscheidung folgt die nächste offene Auswahl. „Keiner passt“ und „Weiß ich nicht“ bleiben gespeichert. Artikelzuordnung, tatsächlicher Einbau, technische PDF-Prüfung und manuelle Dateifreigabe bleiben getrennt.
 - **Herstellerunterlagen:** Produktseite, Original-PDF, Artikelnummer und Variante prüfen. Bereits gespeicherte geprüfte Originale bei der manuellen Freigabe berücksichtigen; eine Quellenregistrierung allein bestätigt keinen Artikel.
 - **Anhänge und Prüfung:** Kompakte scrollbare Dateilisten, getrennte Fotos und Brandschottungsfotos, zentrierte Dialoge und klare Prüfreihenfolge. Jede Datei weiterhin einzeln sichten und manuell freigeben.
 - **Abnahme und Einweisung:** automatisch vorbereitete Protokollvorlagen; passende hochgeladene Original-PDFs haben im Export Vorrang. Termine, Ergebnisse und Unterschriften werden nicht erfunden.
-- **Ordneretiketten:** A4-Layoutvorschau, manuelle oder seitenbasierte Anzahl, frei wählbare Druckfelder sowie Firmenlogo und mittige Beschriftung längs oder quer zum Rücken. Unterstützte Klebeetikettenmaße: 61 × 192, 38 × 192, 61 × 297 und 38 × 297 mm; Griffloch bei Langformaten freihalten.
+- **Ordneretiketten:** Format und Textausrichtung direkt über Symbole auswählen. A4-Layoutvorschau, manuelle oder seitenbasierte Anzahl, frei wählbare Druckfelder sowie Firmenlogo und mittige Beschriftung längs oder quer zum Rücken. Unterstützte Klebeetikettenmaße: 61 × 192, 38 × 192, 61 × 297 und 38 × 297 mm; Griffloch bei Langformaten freihalten.
 
 Die Entwicklungsnachweise verwenden künstliche Daten oder getrennte Kopien. Sie ersetzen keine fachliche Anlagenabnahme oder tatsächliche Druckprüfung. Quellstand, Tests, Docker-Abbild, lokale Aktivierung und Online-Deployment sind getrennte Zustände. Für bestehende Installationen gilt die [Update-Anleitung](docs/UPDATE.md); aktuelle Prüfungen und Grenzen stehen unter [Tests](docs/TESTS.md).
 

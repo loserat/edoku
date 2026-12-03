@@ -1,34 +1,72 @@
-<!doctype html><html lang="de"><head><%- include('partials/head',{pageTitle:'Auswahl prüfen'}) %>
+<!doctype html><html lang="de"><head><%- include('partials/head',{pageTitle:'Zuordnung klären'}) %>
 <link rel="stylesheet" href="/css/components/assistant-candidates.css"></head><body class="candidate-page">
 <% if(!panel){ %><%- include('partials/header',{active}) %><% } %>
-<main class="page candidate-workspace" data-candidate-project="<%= projectId %>">
-  <div class="candidate-heading"><div><h1><%= group.kind==='article'?'Verbauten Artikel bestätigen':'Unterlage auswählen' %></h1><p><%= group.reason %></p></div></div>
-  <p class="candidate-notice">Diese Auswahl gibt keine Datei frei. Hersteller-PDF und Artikelpassung werden anschließend regulär geprüft; jede Datei benötigt deine manuelle Einzelprüfung.</p>
-  <p class="candidate-error" role="alert" data-candidate-error hidden></p>
-  <p class="candidate-saved" role="status" data-candidate-saved<%= group.state==='pending'?' hidden':'' %>><%= group.state==='selected'?'Auswahl gespeichert. Datei noch nicht freigegeben.':group.state==='none'?'Gespeichert: Keiner passt. Neue belegte Alternativen bleiben offen.':group.state==='unknown'?'Gespeichert: Zuordnung unbekannt. Es wird nichts geraten.':group.state==='stale'?'Geräteangaben haben sich geändert. Neue Auswahl erforderlich.':group.state==='superseded'?'Diese Auswahl wurde durch eine neue ersetzt.':'' %></p>
-  <% if(group.application?.state==='blocked'){ %><p class="candidate-error"><%= group.application.reason %></p><% } %>
-  <div class="candidate-grid">
-  <% group.candidates.forEach((candidate,index)=>{ %>
-    <article class="candidate-card<%= group.decision?.candidateId===candidate.id?' selected':'' %>">
-      <div class="candidate-card-head"><span>Option <%= index+1 %></span><% if(group.recommendedCandidateId===candidate.id){ %><span class="candidate-recommendation">Empfehlung</span><% } %></div>
-      <h2><%= candidate.manufacturer %> · <%= candidate.model %></h2><p><%= candidate.title %></p>
-      <% if(candidate.variant){ %><p><%= candidate.variant %></p><% } %>
-      <p class="candidate-differences"><%= candidate.differences %></p>
-      <% if(group.recommendedCandidateId===candidate.id&&group.recommendationReason){ %><p class="field-hint"><%= group.recommendationReason %></p><% } %>
-      <div class="candidate-sources"><a href="<%= candidate.manufacturerPageUrl %>" target="_blank" rel="noopener noreferrer">Hersteller ↗</a><% if(candidate.sourceUrl){ %><a href="<%= candidate.sourceUrl %>" target="_blank" rel="noopener noreferrer">Unterlage ↗</a><% } %></div>
-      <p class="candidate-evidence"><%= candidate.evidence.sourceQuote %></p>
-      <% if(!['stale','superseded'].includes(group.state)&&user.role!=='viewer'){ %>
-      <form method="post" action="/assistent/kandidaten/<%= group.id %>/entscheidung" data-candidate-form><%- include('partials/formSecurity') %>
-        <input type="hidden" name="projectId" value="<%= projectId %>"><input type="hidden" name="version" value="<%= group.version %>"><input type="hidden" name="outcome" value="select"><input type="hidden" name="candidateId" value="<%= candidate.id %>">
-        <button type="submit"><%= group.kind==='article'?'Dieser Artikel wurde verbaut':'Diese Unterlage auswählen' %></button>
-      </form><% } %>
-    </article>
-  <% }); %>
-  </div>
-  <% if(!['stale','superseded'].includes(group.state)&&user.role!=='viewer'){ %><div class="candidate-other">
-    <% [['none','Keiner passt'],['unknown','Weiß ich nicht']].forEach(([outcome,label])=>{ %>
-    <form method="post" action="/assistent/kandidaten/<%= group.id %>/entscheidung" data-candidate-form><%- include('partials/formSecurity') %><input type="hidden" name="projectId" value="<%= projectId %>"><input type="hidden" name="version" value="<%= group.version %>"><input type="hidden" name="outcome" value="<%= outcome %>"><button type="submit" class="secondary"><%= label %></button></form><% }); %>
-  </div><% } %>
-  <% if(group.attempt?.state==='blocked'){ %><p class="candidate-error">Technische Prüfung weiterhin offen: <%= group.attempt.reason %>. Die Auswahl ersetzt diese Prüfung nicht.</p><% } %>
-  <% if(!panel){ %><a href="/assistent?ansicht=datenblaetter">Zurück zum Doku-Assistenten</a><% } %>
+<%
+ const article = group.kind === 'article';
+ const view = typeof decisionView !== 'undefined' && decisionView ? decisionView : {};
+ const current = view.current || {};
+ const single = group.candidates.length === 1;
+ const title = view.title || (article ? (single ? 'Artikelbezeichnung klären' : 'Passenden Artikel auswählen') : 'Unterlage auswählen');
+ const summary = view.summary || (article ? 'Bitte prüfe, welche Herstellerangabe zur aktuellen Zuordnung passt.' : 'Bitte wähle die passende Herstellerunterlage.');
+ const actionLabel = view.actionLabel || (article ? 'Zuordnung bestätigen' : 'Unterlage auswählen');
+ const canChoose = !['stale','superseded'].includes(group.state) && user.role !== 'viewer';
+ const stateTitles = { selected:'Zuordnung bestätigt.', none:'Gespeichert: Keiner passt.', unknown:'Gespeichert: Zuordnung unklar.', stale:'Die Angaben haben sich geändert.', superseded:'Es gibt eine neuere Auswahl.' };
+ const stateDetails = { selected:'Die Prüfung der Herstellerunterlage bleibt ein eigener Schritt.', none:'Weitere belegte Alternativen bleiben offen.', unknown:'Die Unsicherheit bleibt erhalten. Es wird nichts zugeordnet.', stale:'Diese Auswahl kann nicht mehr bestätigt werden.', superseded:'Diese frühere Auswahl kann nicht mehr bestätigt werden.' };
+%>
+<main class="page candidate-workspace" data-candidate-project="<%= projectId %>" data-candidate-group="<%= group.id %>" data-candidate-kind="<%= group.kind %>">
+  <header class="candidate-heading"><p class="candidate-eyebrow"><%= view.statusLabel || (group.state === 'pending' ? 'Deine Mitwirkung' : 'Gespeicherte Zuordnung') %></p><h1><%= title %></h1><p><%= summary %></p></header>
+  <p class="candidate-error" role="alert" tabindex="-1" data-candidate-error hidden></p>
+  <div class="candidate-saved" role="status" tabindex="-1" data-candidate-saved<%= group.state === 'pending' ? ' hidden' : '' %>><strong data-candidate-saved-title><%= stateTitles[group.state] || 'Entscheidung gespeichert.' %></strong><p data-candidate-saved-detail><%= stateDetails[group.state] || '' %></p></div>
+  <% if(group.application?.state === 'blocked'){ %><p class="candidate-status-note">Deine Auswahl ist gespeichert. Bestehende Dateibezüge müssen noch geklärt werden.</p><% } %>
+  <% if(group.attempt?.state === 'blocked'){ %><p class="candidate-status-note">Die technische Prüfung ist noch offen. Deine Auswahl ersetzt diese Prüfung nicht.</p><% } %>
+  <nav class="candidate-tabs" role="tablist" aria-label="Auswahl und Belege">
+    <button type="button" id="candidate-choice-tab" role="tab" aria-selected="true" aria-controls="candidate-choice-panel" data-candidate-tab="choice">Zuordnung</button>
+    <button type="button" id="candidate-evidence-tab" role="tab" aria-selected="false" aria-controls="candidate-evidence-panel" tabindex="-1" data-candidate-tab="evidence">Belege</button>
+  </nav>
+  <section id="candidate-choice-panel" role="tabpanel" aria-labelledby="candidate-choice-tab" data-candidate-panel="choice">
+    <div class="candidate-comparison<%= single ? ' is-single' : '' %>">
+      <section class="candidate-current" aria-label="Aktuelle Angabe"><p class="candidate-section-label">Aktuelle Angabe</p>
+        <% if(current.manufacturer || current.model){ %><h2><%= [current.manufacturer,current.model].filter(Boolean).join(' · ') %></h2><% } else { %><h2>Aktuelle Angabe nicht verfügbar</h2><% } %>
+        <% if(current.variant){ %><p class="candidate-variant"><%= current.variant %></p><% } %>
+      </section>
+      <div class="candidate-grid">
+      <% group.candidates.forEach((candidate,index)=>{ %>
+        <article class="candidate-card<%= group.decision?.candidateId === candidate.id ? ' selected' : '' %>">
+          <div class="candidate-card-head"><span><%= single ? 'Hersteller-Vorschlag' : 'Hersteller-Vorschlag '+(index+1) %></span><% if(group.decision?.candidateId === candidate.id){ %><span class="candidate-selection-label">Gespeichert</span><% } %></div>
+          <h2><%= candidate.manufacturer %> · <%= candidate.model %></h2>
+          <% if(candidate.title && candidate.title !== candidate.model && candidate.title !== candidate.manufacturer+' · '+candidate.model){ %><p class="candidate-variant"><%= candidate.title %></p><% } %>
+          <% if(candidate.variant){ %><p class="candidate-variant"><%= candidate.variant %></p><% } %>
+          <div class="candidate-sources"><a href="<%= candidate.manufacturerPageUrl %>" target="_blank" rel="noopener noreferrer">Herstellerseite ↗</a><% if(candidate.sourceUrl){ %><a href="<%= candidate.sourceUrl %>" target="_blank" rel="noopener noreferrer">Original-PDF ↗</a><% } %></div>
+          <% if(canChoose){ %><form method="post" action="/assistent/kandidaten/<%= group.id %>/entscheidung" data-candidate-form><%- include('partials/formSecurity') %>
+            <input type="hidden" name="projectId" value="<%= projectId %>"><input type="hidden" name="version" value="<%= group.version %>"><input type="hidden" name="outcome" value="select"><input type="hidden" name="candidateId" value="<%= candidate.id %>">
+            <button type="submit"><%= actionLabel %><%= panel ? ' & weiter' : '' %></button>
+          </form><% } %>
+        </article>
+      <% }); %>
+      </div>
+    </div>
+    <% if(canChoose){ %><div class="candidate-other">
+      <% [['none','Keiner passt'],['unknown','Weiß ich nicht']].forEach(([outcome,label])=>{ %>
+        <form method="post" action="/assistent/kandidaten/<%= group.id %>/entscheidung" data-candidate-form><%- include('partials/formSecurity') %><input type="hidden" name="projectId" value="<%= projectId %>"><input type="hidden" name="version" value="<%= group.version %>"><input type="hidden" name="outcome" value="<%= outcome %>"><button type="submit" class="secondary"><%= label %></button></form>
+      <% }); %>
+    </div><% } %>
+    <p class="candidate-notice">Du bestätigst die Zuordnung. Herstellerunterlagen werden danach geprüft und einzeln freigegeben.</p>
+  </section>
+  <section id="candidate-evidence-panel" role="tabpanel" aria-labelledby="candidate-evidence-tab" data-candidate-panel="evidence" hidden>
+    <p class="candidate-evidence-intro">Die ursprünglichen Belege und Recherchevermerke bleiben hier unverändert lesbar. Recherchevermerke sind keine Anweisung an dich.</p>
+    <% if(group.reason){ %><section class="candidate-evidence-card"><h2>Recherchevermerk zur Auswahl</h2><p class="candidate-original"><%= group.reason %></p></section><% } %>
+    <% group.candidates.forEach((candidate,index)=>{ %>
+      <section class="candidate-evidence-card"><h2><%= candidate.manufacturer %> · <%= candidate.model %></h2>
+        <% if(candidate.title){ %><p class="candidate-original"><%= candidate.title %></p><% } %>
+        <dl><dt>Recherchevermerk zu den Unterschieden</dt><dd class="candidate-original"><%= candidate.differences %></dd>
+          <% if(group.recommendedCandidateId === candidate.id && group.recommendationReason){ %><dt>Recherchevermerk zur Empfehlung</dt><dd class="candidate-original"><%= group.recommendationReason %></dd><% } %>
+          <dt>Quelle</dt><dd class="candidate-original"><%= candidate.evidence.sourceLabel %></dd><dt>Originalzitat</dt><dd><blockquote class="candidate-original"><%= candidate.evidence.sourceQuote %></blockquote></dd>
+        </dl>
+        <div class="candidate-sources"><a href="<%= candidate.manufacturerPageUrl %>" target="_blank" rel="noopener noreferrer">Herstellerseite ↗</a><% if(candidate.sourceUrl){ %><a href="<%= candidate.sourceUrl %>" target="_blank" rel="noopener noreferrer">Original-PDF ↗</a><% } %></div>
+      </section>
+    <% }); %>
+    <% if(group.application?.state === 'blocked'){ %><section class="candidate-evidence-card"><h2>Offener Dateibezug</h2><p class="candidate-original"><%= group.application.reason %></p></section><% } %>
+    <% if(group.attempt?.state === 'blocked'){ %><section class="candidate-evidence-card"><h2>Technischer Prüfbefund</h2><p class="candidate-original"><%= group.attempt.reason %></p></section><% } %>
+  </section>
+  <% if(!panel){ %><a class="candidate-back" href="/assistent?ansicht=datenblaetter">Zurück zum Doku-Assistenten</a><% } %>
 </main><script src="/js/app.js"></script><script src="/js/assistant-candidates.js"></script></body></html>

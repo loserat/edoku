@@ -1,5 +1,25 @@
 # Release Notes
 
+## 0.4.7 – Direkte Symbolauswahl für Ordnerrücken
+
+Dieser reguläre Release enthält auch die nachfolgend dokumentierten Verbesserungen aus dem lokalen Zwischenstand 0.4.6: klare Aufgaben im Doku-Assistenten, direkt folgende Artikelentscheidungen, getrennte Quellen-/Dateiprüfung und ein stabil bedienbares Gerätelisten-Werkzeugmenü. Die vollständige Entwicklung seit früheren GitHub-Releases ist im [Changelog](../CHANGELOG.md) dokumentiert.
+
+Rückenformat und Textausrichtung lassen sich ohne Dropdown direkt wählen. Vier Formatkacheln zeigen den tatsächlichen Avery-Blattbogen mit Artikelnummer, Maßen und Griffloch bei langen Etiketten. Längs-/Quer-Symbole, dezente Auswahlmarkierung und sichtbarer Tastaturfokus ergänzen die bestehende Vorschau. Die Auswahl funktioniert auch ohne JavaScript als reguläres Formular; bestehende Werte, PDF-Positionen, ausgelassene Felder und Dateifreigaben bleiben erhalten.
+
+HTTP-API 3.30.0 und MCP 3.31.0 unverändert. Kein Datenbankschemawechsel; keine Änderung von Druckmaßen oder gespeicherten Projektdaten allein durch das Update.
+
+## 0.4.6 – Verständliche Mitwirkung im Doku-Assistenten
+
+Offene Aufgaben unterscheiden Artikelklärung, Quellenprüfung, Dateisichtung, fehlende Angaben und technische Sperren. Tatsächlich unbeantwortete Artikelentscheidungen sind direkt erreichbar; bereits gespeicherte Antworten werden nicht erneut gefragt. Technische Probleme gelten als wartende Prüfungen und werden nicht als neue Sachentscheidung angeboten.
+
+Die Kandidatenauswahl zeigt aktuelle Projektangabe und Hersteller-Vorschlag nebeneinander. Eine Zuordnungsentscheidung bestätigt keinen tatsächlichen Einbau und gibt keine Datei frei. Recherchevermerke bleiben unverändert unter „Belege“ erhalten. Nach erfolgreicher Entscheidung wird die nächste sichtbare unbeantwortete Auswahl geöffnet; Fehler lassen die Entscheidung offen. Antworten lassen sich im selben Ablauf speichern und mit dem nächsten offenen Punkt fortsetzen.
+
+Bei Browseroriginalen sind die zusätzlich erforderliche Quellenprüfung und die PDF-/Artikelprüfung klar getrennt. Herstellerseite und Original-Link sind direkt erreichbar. Die bestehende manuelle Quellenbestätigung und jede Dateieinzelfreigabe bleiben erforderlich.
+
+Das Gerätelisten-Werkzeugmenü schließt bei pointerbedingtem Fokusverlust nicht vor dem eigentlichen Klick. Innenklicks bleiben bedienbar; Außenklick, Escape und das tatsächliche Verlassen per Tab schließen weiterhin gezielt. „LV-Position anzeigen“ bleibt eine lokale Bildschirmpräferenz und verändert keine Projektdaten oder PDF-Ausgabe.
+
+HTTP-API 3.30.0, MCP 3.31.0, 61 Werkzeuge und bestehende Schutzregeln bleiben unverändert. Kein Datenbankschemawechsel. Lokale Aktivierung und Veröffentlichung sind getrennte Schritte.
+
 ## 0.4.5 – Präzisere Quellenprüfung und gemeinsame Dateiliste
 
 Die Produktprüfung V19 trennt große sachfremde Tabellen von relevanten Produkttabellen. Beschriftete Katalogzeilen können Modell und Bestellnummer gemeinsam mit ihrem eigenen Original-Link belegen. Getrennt gesetzte Artikelnummern in Befestigungstabellen sowie englische Gira-Bestellzeilen werden gezielt ausgewertet. Fremde Artikel, Nachbar-PDFs, mehrdeutige Zeilen und tatsächliche Variantenkonflikte bleiben gesperrt.

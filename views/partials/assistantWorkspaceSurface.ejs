@@ -1,4 +1,5 @@
   <header class="assistant-heading assistant-clean-heading"><div><p class="eyebrow"><span class="sr-only">Aktuelles Projekt: </span><%= [activeProject.projektname || activeProject.id, activeProject.projektnummer].filter(Boolean).join(' · ') %></p><h1>Doku-Assistent <sup class="feature-beta" aria-label="Betaversion">BETA</sup></h1></div><div class="assistant-actions"><button type="button" class="secondary" data-work-detail="material-input">Material hinzufügen</button><button type="button" class="secondary" data-work-detail="agent-request">Auftrag formulieren</button></div></header>
+  <p class="assistant-decision-feedback" role="status" aria-live="polite" data-decision-feedback hidden></p>
   <% if (section === 'uebersicht') { const progress = workflowPlan?.progress || entries[0]?.projectReadiness?.progress; if (progress) { %>
     <section class="assistant-progress-line" aria-label="Angaben und Unterlagen">
       <% if (!progress.scope.known) { %><p role="status">Dokumentationsumfang noch offen</p><% } else { %>

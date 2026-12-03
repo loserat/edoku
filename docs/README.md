@@ -1,6 +1,6 @@
 # Dokumentation
 
-Quellstand **0.4.5** · HTTP-API **3.30.0** / MCP **3.31.0**. [Änderungen](RELEASE_NOTES.md) · [Update und Datenerhalt](UPDATE.md).
+Quellstand **0.4.7** · HTTP-API **3.30.0** / MCP **3.31.0**. [Änderungen](RELEASE_NOTES.md) · [Update und Datenerhalt](UPDATE.md).
 
 ## Nutzung
 

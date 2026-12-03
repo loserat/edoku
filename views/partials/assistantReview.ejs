@@ -1,11 +1,14 @@
-<% const editableReview = review.state === 'pending'; const reviewKey = 'review-' + review.id; const browserReview=review.productVerification?.sourceAssurance==='client_browser_observation'; %>
+<% const editableReview = review.state === 'pending'; const reviewKey = 'review-' + review.id; const browserReview=review.productVerification?.sourceAssurance==='client_browser_observation'; const decisionContext=documentDecisionView(review); %>
 <section id="datei-pruefen" class="assistant-review settings-panel" data-review-project="<%= activeProject.id %>" data-review-job="<%= selected.id %>" data-review-id="<%= review.id %>">
   <div class="panel-head"><div><h2><%= review.title %></h2><p><%= review.category %><% if (review.productVerification) { %> · <%= review.productVerification.state === 'matched' ? 'Artikel bei Einreichung geprüft' : 'Produktprüfung noch unklar' %><% } %></p></div><span class="badge <%= review.state === 'approved' ? 'on' : editableReview ? 'off' : '' %>"><%= review.projectDocument && review.projectDocument.scope !== 'documentation' && review.state === 'approved' ? 'Intern freigegeben' : { pending:'Zu prüfen',approved:'Übernommen',rejected:'Abgelehnt',superseded:'Ersetzt',withdrawn:'Zurückgezogen' }[review.state] %></span></div>
   <% if (review.projectDocument) { %><p class="field-hint"><%= review.projectDocument.scope === 'documentation' ? 'Nach Freigabe im zugeordneten Kapitel der Kundendokumentation.' : 'Nur intern · kein Kundenexport.' %></p><% } %>
   <% if (review.fireProtectionDocument) { %><p class="field-hint" role="note"><%= review.fireProtectionDocument.stage === 'prepared' ? 'Vorbereitete Brandschutzbestätigung · fachlich prüfen.' : 'Brandschutz-Vorlage / unvollständiger Entwurf · erfüllt keine Pflichtbestätigung.' %> Manuelle Einzelfreigabe erforderlich.</p><% } %>
   <% if (review.supersededBy) { %><p>Historische Fassung. <a href="/assistent/auftraege/<%= selected.id %>/dateien/<%= review.supersededBy %>">Aktuellen Vorschlag öffnen</a></p><% } %>
   <p data-review-feedback role="status" aria-live="polite" hidden></p>
-  <% if(browserReview){ %><p role="note">Browserbeleg · Herkunft nicht unabhängig vom Server bestätigt. Bitte Herstellerseite und Original-Link selbst prüfen. <a href="<%= review.manufacturerPageUrl %>" target="_blank" rel="noopener noreferrer">Herstellerseite öffnen</a></p><% } %>
+  <% if(editableReview){ %><section class="assistant-decision-context<%= browserReview ? ' needs-source-review' : '' %>" aria-label="Deine Prüfung">
+    <div><span class="assistant-decision-label"><%= decisionContext.statusLabel %></span><p><%= decisionContext.summary %></p></div>
+    <% if(browserReview){ %><ol><% decisionContext.checks.forEach(check=>{ %><li><%= check %></li><% }) %></ol><nav aria-label="Quellen vergleichen"><% if(review.manufacturerPageUrl){ %><a href="<%= review.manufacturerPageUrl %>" target="_blank" rel="noopener noreferrer">Herstellerseite öffnen ↗</a><% } %><% if(review.sourceUrl){ %><a href="<%= review.sourceUrl %>" target="_blank" rel="noopener noreferrer">Original-PDF öffnen ↗</a><% } %></nav><% } %>
+  </section><% } %>
   <div class="assistant-review-grid">
     <div class="assistant-preview">
       <% if (review.mimeType === 'application/pdf') { %>

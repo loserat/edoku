@@ -41,6 +41,7 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
     res.set("Cache-Control", "no-store");
     res.locals.flash = { success: req.query.success || "", error: req.query.error || "", warning: "" };
     res.locals.compareReviewDocuments = compareReviewDocuments;
+    res.locals.documentDecisionView = require('../../services/assistantDecisionViewService').documentDecisionView;
     readJson(path.join(root, "config/systemEinstellungen.json"), DEFAULT_SYSTEM_SETTINGS).then(value => { res.locals.systemSettings = mergeSystemSettings(value); next(); }, next);
   });
   const pdfAssets = path.dirname(require.resolve("pdfjs-dist/package.json"));
@@ -202,7 +203,11 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
     const auth={user:req.user,token:{projectIds:[req.assistantProjectId]}};
     const result=await articleCandidates.list(auth,req.assistantProjectId,{groupId:req.params.groupId,limit:1});
     if(!result.items.length)throw fault('Auswahl im aktuellen Projekt nicht gefunden.',404,'NOT_FOUND');
-    return res.render('assistantCandidates',{group:result.items[0],projectId:req.assistantProjectId,projectDataRevision:store.projectDataRevision(root,req.user.id,req.assistantProjectId),panel:req.query.panel==='1',active:'assistent'});
+    const group=result.items[0],files=dataFilesForProject(root,req.user.id,req.assistantProjectId),lists=await readJson(files.geraetelisten,[]);
+    const targetList=lists.find(list=>list.id===group.target.listId);
+    const matches=(Array.isArray(targetList?.positionen)?targetList.positionen:[]).filter((row,index)=>Number(row.pos||index+1)===group.target.position);
+    const decisionView=require('../../services/assistantDecisionViewService').candidateDecisionView(group,matches.length===1?matches[0]:null);
+    return res.render('assistantCandidates',{group,decisionView,projectId:req.assistantProjectId,projectDataRevision:store.projectDataRevision(root,req.user.id,req.assistantProjectId),panel:req.query.panel==='1',active:'assistent'});
   }));
   router.post('/kandidaten/:groupId/entscheidung',auditAction('assistant.candidate.decision'),wrap(async(req,res)=>{
     const auth={user:req.user,token:{projectIds:[req.assistantProjectId]}};
@@ -218,6 +223,7 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   }));
   router.post("/auftraege/:jobId/antworten", auditAction("assistant.answers"), wrap((req, res) => {
     service.answer(req.user.id, req.params.jobId, req.body.answers || {});
+    if(wantsJson(req)&&req.body.inlineAnswer==='1')return res.json({ok:true,projectId:req.assistantProjectId});
     return res.redirect((req.body.returnToOverview === '1' ? '/assistent' : jobLink(req.params.jobId)) + "?success=" + encodeURIComponent("Antworten gespeichert. Der verbundene Agent kann sie jetzt abrufen."));
   }));
   router.post('/auftraege/:jobId/ergaenzen', auditAction('assistant.instruction.append'), wrap((req, res) => {

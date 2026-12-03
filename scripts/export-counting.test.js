@@ -22,6 +22,9 @@ test('Exportansicht stellt gespeicherte Ordnerrückenoptionen mit gemeinsamen La
     const response=await request('/export');assert.equal(response.status,200);const html=await response.text();
     assert.match(html,/data-binder-printing/);assert.match(html,/data-binder-zoom-in/);assert.doesNotMatch(html,/data-binder-view|data-binder-current-field|data-binder-reading-field/);assert.match(html,/data-layouts=/);assert.match(html,/38x192-r/);assert.match(html,/61x192-r/);assert.match(html,/L4758 · 38 × 297 mm/);assert.match(html,/L4759 · 61 × 297 mm/);
     for(const name of ['anzahlModus','ordnerAnzahl','seitenProOrdner','showProjektname','showOrdnernummer','showFormatHint','textausrichtung','showLogo'])assert.ok(html.includes('name="'+name+'"'));
+    assert.equal((html.match(/type="radio" name="format"/g)||[]).length,4);
+    assert.equal((html.match(/type="radio" name="textausrichtung"/g)||[]).length,2);
+    assert.doesNotMatch(html,/<select name="textausrichtung"/);
     assert.match(html,/Layoutschema/);assert.match(html,/PDF erzeugen/);
     assert.match(html,/name="ausgelasseneFelder" value="\[\]"/);assert.match(html,/Alle Felder nutzen/);
     const settingsPath=path.join(f.root,'config/systemEinstellungen.json'),originalSettings=await fs.readFile(settingsPath);
@@ -41,7 +44,7 @@ test('Exportansicht stellt gespeicherte Ordnerrückenoptionen mit gemeinsamen La
       const posted=await request('/export/ordnerruecken',{method:'POST',body:new URLSearchParams({...fields,format,ordnerAnzahl:'6',_projectRevision:pageHtml.match(/name="_projectRevision" value="([^"]+)"/)[1],ausgelasseneFelder:'[0]'})});
       assert.equal(posted.status,302);
       assert.equal(JSON.parse(await fs.readFile(settingsPath)).export.ordnerruecken.format,format);
-      const freshHtml=await(await request('/export')).text();assert.ok(freshHtml.includes('value="'+format+'" selected'));
+      const freshHtml=await(await request('/export')).text();assert.match(freshHtml,new RegExp('type="radio" name="format" value="'+format+'"[^>]* checked'));assert.match(freshHtml,/type="radio" name="textausrichtung" value="quer"[^>]* checked/);
       const outputs=(await filesIn(path.join(f.root,'storage'))).filter(p=>p.includes('Ordnerruecken_Avery_Zweckform_'+format.toUpperCase())&&!p.includes('.previous')&&p.endsWith('.pdf'));
       assert.equal(outputs.length,1);const actual=await PDFDocument.load(await fs.readFile(outputs[0]));assert.equal(actual.getPageCount(),format==='61x297-r'?3:2);
     }

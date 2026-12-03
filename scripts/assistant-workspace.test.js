@@ -11,7 +11,7 @@ test('GUI priorisiert prüfbare Dateien vor Fragen und Recherche, ohne den Besta
   const files = [{ id: 'z', title: 'Zeta', category: 'Datenblätter', state: 'pending' }, { id: 'a', title: 'Alpha', category: 'Datenblätter', state: 'pending' }];
   const entries = [entry('questions', { openQuestions: [question] }), entry('files', { pending: files,
     projectReadiness: { requirements: [{ id: 'manual', title: 'Anleitung', category: 'Bedienungsanleitungen' }] },
-    agentIssues: [{ message: 'Zuordnung fehlt' }] })];
+    agentIssues: [{ code:'DEVICE_REFERENCE_CHANGED',message: 'Zuordnung fehlt' }] })];
   const original = JSON.stringify(entries), view = buildWorkspace(entries);
   assert.equal(view.next.title, 'Alpha');
   assert.equal(view.next.href, '/assistent/auftraege/files/dateien/a');

@@ -953,6 +953,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (shift) popup.style.transform = `translateX(${shift}px)`;
   }
   deviceToolMenus.forEach(menu => {
+    // Anzahl und Vorlagenauswahl sind lokale Werkzeugwerte. Erst die
+    // ausgeführte Aktion verändert die Liste und darf Auto-Save auslösen.
+    menu.querySelectorAll('input:not([name]), select:not([name])').forEach(control => {
+      ['input', 'change'].forEach(type => control.addEventListener(type, event => event.stopPropagation()));
+    });
     menu.addEventListener('toggle', () => {
       if (menu.open) {
         deviceToolMenus.forEach(other => { if (other !== menu) other.open = false; });
@@ -964,10 +969,14 @@ document.addEventListener("DOMContentLoaded", () => {
         event.preventDefault();
         menu.open = false;
         menu.querySelector('summary').focus();
+      } else if (event.key === 'Tab' && menu.open) {
+        // Erst nach dem tatsächlichen Tastatur-Fokuswechsel schließen.
+        // Safari fokussiert angeklickte Buttons nicht zuverlässig; focusout
+        // darf deshalb einen Innenklick nicht vor dessen click abbrechen.
+        window.setTimeout(() => {
+          if (menu.open && !menu.contains(document.activeElement)) menu.open = false;
+        }, 0);
       }
-    });
-    menu.addEventListener('focusout', event => {
-      if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
     });
   });
   if (deviceToolMenus.length) document.addEventListener('click', event => {

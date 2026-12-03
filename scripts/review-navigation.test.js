@@ -83,16 +83,18 @@ test('Prüfclient beendet erst nach bestätigter letzter Einzelentscheidung; Sta
 });
 
 async function workspaceClient(options={}){
- const {origin='https://edoku.invalid',sourceMatches=true,projectId='synthetic',refreshFails=false}=options,queueComplete=Object.hasOwn(options,'queueComplete')?options.queueComplete:true;
+ const {origin='https://edoku.invalid',sourceMatches=true,projectId='synthetic',refreshFails=false,type='edoku-review-saved',requestNext=false,outcome='select',applicationBlocked=false}=options,queueComplete=Object.hasOwn(options,'queueComplete')?options.queueComplete:true;
  const fs=require('node:fs/promises'),vm=require('node:vm'),listeners=new Map(),messages=new Map();let frame={},closed=0,fetches=0;
+ let nextOpened=0;const feedback={textContent:'',hidden:true};
  const text={textContent:''},updates={dataset:{projectId:'synthetic'},hidden:true,querySelector:()=>text},target={innerHTML:'before',querySelector:()=>null};
- const drawer={querySelector:s=>s==='iframe'?(frame?{contentWindow:frame}:null):s==='[data-drawer-content]'?{replaceChildren(){frame=null;}}:null,addEventListener:(type,fn)=>listeners.set('drawer:'+type,fn),close(){closed++;listeners.get('drawer:close')?.();}};
- const document={querySelector:s=>s==='[data-work-drawer]'?drawer:s==='[data-assistant-updates]'?updates:s==='[data-workspace-content]'?target:null,querySelectorAll:()=>[],addEventListener:(type,fn)=>{if(type==='DOMContentLoaded')listeners.set(type,fn);},getElementById:()=>null};
+ const drawer={querySelector:s=>s==='iframe'?(frame?{contentWindow:frame,src:'https://edoku.invalid/assistent/kandidaten/current?panel=1'}:null):s==='[data-drawer-content]'?{replaceChildren(){frame=null;}}:null,addEventListener:(type,fn)=>listeners.set('drawer:'+type,fn),close(){closed++;listeners.get('drawer:close')?.();}};
+ const links=[{href:'/assistent/kandidaten/current',closest:()=>null,click(){throw Error('Erledigte Auswahl erneut geöffnet');}},{href:'/assistent/kandidaten/hidden',closest:()=>({hidden:true}),click(){throw Error('Ausgefilterte Auswahl geöffnet');}},{href:'/assistent/kandidaten/next',closest:()=>null,click(){nextOpened++;}}];
+ const document={querySelector:s=>s==='[data-work-drawer]'?drawer:s==='[data-assistant-updates]'?updates:s==='[data-workspace-content]'?target:s==='[data-decision-feedback]'?feedback:null,querySelectorAll:s=>s==='a[data-candidate-choice][data-choice-state="pending"]'?links:[],addEventListener:(type,fn)=>{if(type==='DOMContentLoaded')listeners.set(type,fn);},getElementById:()=>null};
  const window={addEventListener:(type,fn)=>messages.set(type,fn)},location={origin:'https://edoku.invalid',href:'https://edoku.invalid/assistent/auftraege/job_test?ansicht=dateien',search:'?ansicht=dateien'};
  const context={document,window,location,URL,URLSearchParams,Event,HTMLIFrameElement:class{},confirm:()=>true,fetch:async()=>{fetches++;if(refreshFails)throw Error('offline');return{ok:true,json:async()=>({ok:true,projectId:'synthetic',html:'empty current file list',viewVersion:'v2'})};}};
  vm.runInNewContext(await fs.readFile(require('node:path').join(__dirname,'../public/js/assistant-workspace.js'),'utf8'),context);listeners.get('DOMContentLoaded')();
- messages.get('message')({origin,source:sourceMatches?frame:{},data:{type:'edoku-review-saved',projectId,jobId:'job_test',queueComplete}});
- await new Promise(resolve=>setImmediate(resolve));return{closed,fetches,html:target.innerHTML,notice:text.textContent,updatesHidden:updates.hidden};
+ await messages.get('message')({origin,source:sourceMatches?frame:{},data:{type,projectId,jobId:'job_test',queueComplete,requestNext,outcome,applicationBlocked}});
+ await new Promise(resolve=>setImmediate(resolve));return{closed,fetches,html:target.innerHTML,notice:text.textContent,updatesHidden:updates.hidden,nextOpened,feedback:feedback.textContent};
 }
 
 test('Prüfdialog schließt und aktualisiert einmal; fremde oder nicht abgeschlossene Meldungen schließen ihn nicht',async()=>{
@@ -100,4 +102,13 @@ test('Prüfdialog schließt und aktualisiert einmal; fremde oder nicht abgeschlo
  for(const queueComplete of [false,undefined,'true'])assert.equal((await workspaceClient({queueComplete})).closed,0);
  for(const options of [{origin:'https://foreign.invalid'},{sourceMatches:false},{projectId:'other'}]){const result=await workspaceClient(options);assert.equal(result.closed,0);assert.equal(result.fetches,0);}
  const offline=await workspaceClient({refreshFails:true});assert.equal(offline.closed,1);assert.equal(offline.fetches,1);assert.equal(offline.updatesHidden,false);assert.match(offline.notice,/Entscheidung gespeichert/);
+});
+
+test('Artikelentscheidung öffnet nur nach erfolgreichem Neuladen die nächste sichtbare unbeantwortete Auswahl',async()=>{
+ const done=await workspaceClient({type:'edoku-candidate-saved',requestNext:true});assert.equal(done.closed,1);assert.equal(done.fetches,1);assert.equal(done.nextOpened,1);assert.match(done.feedback,/Zuordnung gespeichert/);
+ for(const requestNext of [false,undefined,'true'])assert.equal((await workspaceClient({type:'edoku-candidate-saved',requestNext})).nextOpened,0);
+ const failed=await workspaceClient({type:'edoku-candidate-saved',requestNext:true,refreshFails:true});assert.equal(failed.nextOpened,0);assert.equal(failed.updatesHidden,false);
+ for(const options of [{origin:'https://foreign.invalid'},{sourceMatches:false},{projectId:'other'}])assert.equal((await workspaceClient({type:'edoku-candidate-saved',requestNext:true,...options})).nextOpened,0);
+ for(const outcome of ['none','unknown'])assert.match((await workspaceClient({type:'edoku-candidate-saved',outcome})).feedback,/gespeichert/i);
+ assert.match((await workspaceClient({type:'edoku-candidate-saved',applicationBlocked:true})).feedback,/Verknüpfungen müssen noch technisch geklärt/);
 });

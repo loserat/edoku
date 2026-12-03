@@ -1,5 +1,13 @@
 # Update und Datenerhalt
 
+## Version 0.4.7
+
+0.4.7 bündelt die verständlichere Mitwirkung im Doku-Assistenten, das bedienbare Gerätelisten-Werkzeugmenü und die direkte Symbolauswahl für Ordneretiketten. Gegenüber 0.4.5 keine neue Datenmigration oder Abhängigkeit. HTTP-API 3.30.0 und MCP 3.31.0 mit 61 Werkzeugen bleiben unverändert; eine neue Schlüsselanlage ist für dieses Update nicht erforderlich. Bei älteren Installationen zusätzlich die nachstehenden versionsbezogenen Hinweise beachten.
+
+Vor Aktivierung die vollständige bestehende Installation einschließlich passendem Abbild und tatsächlicher Umgebung sichern und getrennt wiederherstellen. Keine neuen Startdaten über die vorhandenen fünf Datenverzeichnisse kopieren. Danach Anmeldung, Projekte, Freigaben und Version unter Einstellungen → System prüfen. Neue Dateien bleiben manuell einzeln freizugeben; ein gewöhnliches Update führt keinen Reset aus.
+
+Der reguläre GitHub-Release trägt den Tag `v0.4.7`. Der Tag ist für die Updateanzeige maßgeblich; die Prüfung installiert keine neue Version automatisch. Für einen reproduzierbaren Neubau die Quellen dieses Tags verwenden. Die Veröffentlichung aktualisiert keine bereits laufende Installation; ein konfiguriertes Hosting kann Änderungen an main unabhängig davon automatisch bereitstellen.
+
 ## Werkseinstellungen und Starthelfer ab 0.4.0
 
 Das Update selbst löscht keine Daten. Erst die bestätigte Aktion unter Einstellungen → System → Werkseinstellungen setzt die gesamte Installation zurück. Eigener Systemadmin bleibt, alle alten Sitzungen und API-/MCP-Schlüssel verfallen. Anschließend Schlüssel neu erstellen und gewünschte MCP-Verbindungen neu konfigurieren. Jede neue Datei bleibt ein manueller Einzelvorschlag.

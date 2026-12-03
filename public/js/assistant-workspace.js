@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (detail && drawer) { const template = document.getElementById(detail.dataset.workDetail); if (template) show(template.content.cloneNode(true), detail); }
     const candidateLink=event.target.closest('a[data-candidate-choice]');
     if(candidateLink&&drawer&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&event.button===0){
-      event.preventDefault();const frame=document.createElement('iframe');frame.title='Kandidaten vergleichen';frame.dataset.candidateReview='1';frame.src=candidateLink.href+'?panel=1';show(frame,candidateLink);
+      event.preventDefault();const frame=document.createElement('iframe');frame.title='Artikel oder Quelle klären';frame.dataset.candidateReview='1';const url=new URL(candidateLink.href,location.href);url.searchParams.set('panel','1');frame.src=url.href;show(frame,candidateLink);
     }
     const link = event.target.closest('a[href*="/dateien/"]');
     if (link && drawer && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0 && /\/assistent\/auftraege\/[^/]+\/dateien\/[^/?]+$/.test(new URL(link.href).pathname)) {
@@ -56,17 +56,57 @@ document.addEventListener('DOMContentLoaded', () => {
       if(updates){updates.dataset.updatedAt=value.viewVersion;updates.hidden=true;}
       apply();
       const list=target.querySelector('.assistant-task-list');if(list)list.scrollTop=listScroll;
+      return true;
     } catch {
       const updates=document.querySelector('[data-assistant-updates]');
       if(updates){updates.hidden=false;updates.querySelector('[data-assistant-update-text]').textContent='Entscheidung gespeichert. Die Übersicht bitte über „Neuen Stand laden“ aktualisieren.';}
+      return false;
     }
   }
-  window.addEventListener('message', event => {
+  function decisionFeedback(text) {
+    const feedback=document.querySelector('[data-decision-feedback]');
+    if(feedback){feedback.textContent=text;feedback.hidden=false;}
+  }
+  function nextCandidate(finishedPath) {
+    return [...document.querySelectorAll('a[data-candidate-choice][data-choice-state="pending"]')]
+      .find(link=>!link.closest('[hidden]')&&new URL(link.href,location.href).pathname!==finishedPath);
+  }
+  document.addEventListener('submit',async event=>{
+    const form=event.target.closest('form[data-assistant-answer]');
+    if(!form)return;
+    event.preventDefault();
+    if(form.dataset.saving==='1')return;
+    form.dataset.saving='1';
+    const buttons=[...form.querySelectorAll('button')];buttons.forEach(button=>button.disabled=true);
+    const feedback=form.querySelector('[data-answer-feedback]');if(feedback)feedback.hidden=true;
+    try{
+      const response=await fetch(form.action,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'},body:new URLSearchParams(new FormData(form))}),result=await response.json();
+      if(!response.ok||!result.ok||result.projectId!==document.querySelector('[data-assistant-updates]')?.dataset.projectId)throw Error(result.message||'Die Antwort konnte nicht gespeichert werden. Bitte lade den aktuellen Stand.');
+      dirty=false;drawer?.close();
+      const refreshed=await refreshWorkspace();
+      decisionFeedback('Antwort gespeichert. Der nächste offene Punkt kann bearbeitet werden.');
+      if(refreshed){
+        const next=[...document.querySelectorAll('[data-work-row][data-kind="question"] [data-work-detail]')].find(button=>!button.closest('[hidden]'))||nextCandidate('');
+        next?.click();
+      }
+    }catch(error){
+      dirty=true;
+      if(feedback){feedback.textContent=error.message;feedback.hidden=false;feedback.focus();}
+      buttons.forEach(button=>button.disabled=false);
+    }finally{form.dataset.saving='0';}
+  });
+  window.addEventListener('message', async event => {
     if(event.origin!==location.origin||event.source!==drawer?.querySelector('iframe')?.contentWindow)return;
     if(event.data?.type==='edoku-review-dirty'){dirty=Boolean(event.data.dirty);return;}
     if(event.data?.type==='edoku-candidate-saved'){
       const updates=document.querySelector('[data-assistant-updates]');if(event.data.projectId!==updates?.dataset.projectId)return;
-      dirty=false;drawer.close();refreshWorkspace();return;
+      const current=drawer.querySelector('iframe')?.src;
+      const finishedPath=current?new URL(current,location.href).pathname:'';
+      dirty=false;drawer.close();
+      const refreshed=await refreshWorkspace();
+      decisionFeedback(event.data.applicationBlocked===true?'Auswahl gespeichert. Bestehende Verknüpfungen müssen noch technisch geklärt werden.':event.data.outcome==='unknown'?'Antwort „Weiß ich nicht“ gespeichert.':event.data.outcome==='none'?'Gespeichert: Keiner der Vorschläge passt.':'Zuordnung gespeichert. Dateien werden separat geprüft.');
+      if(refreshed&&event.data.requestNext===true)nextCandidate(finishedPath)?.click();
+      return;
     }
     if(event.data?.type==='edoku-review-saved'){
       const updates=document.querySelector('[data-assistant-updates]');

@@ -221,7 +221,7 @@ Bei **Quer zum Rücken** ist jedes Etikett als gerahmte Tabelle aufgebaut: Logo,
 Die vorhandenen Profile sind selbstklebende A4-Ordneretiketten, keine Einsteckschilder. Etikettenmaße, Bogenränder, Feldabstände und Ausrichtung müssen zum tatsächlich verwendeten Bogen passen. Weitere Maße oder Herstellerprofile erst nach Prüfung der jeweiligen Druckvorlage verwenden.
 
 1. **Export → Ordnerrücken** öffnen.
-2. Das zum vorhandenen Klebeetikettenbogen passende Avery-Zweckform-Format wählen:
+2. Das zum vorhandenen Klebeetikettenbogen passende Avery-Zweckform-Format direkt über die Blattbogen-Symbole wählen. Avery-Nummer und Maß stehen neben dem Symbol; das gewählte Feld ist blau markiert. Mit Tab und Pfeiltasten lässt sich die Auswahl ebenfalls bedienen:
 
    | Vorlage | Etikettenmaß | Rücken je A4-Bogen |
    | --- | --- | --- |
@@ -231,7 +231,7 @@ Die vorhandenen Profile sind selbstklebende A4-Ordneretiketten, keine Einstecksc
    | L4759 / 61x297-R | 61 × 297 mm · breit, lang | 3 |
 
    Die langen Rücken liegen nebeneinander und reichen über die gesamte A4-Höhe. Das Griffloch erscheint in der Vorschau als gestrichelter Kreis; es wird nicht mitgedruckt. Beschriftung und Tabellenrahmen enden 3 mm vor dem Loch. Logo und Texte werden auf der nutzbaren Fläche darüber mittig gesetzt. Quelle: [Avery-Zweckform-Vorlagenübersicht](https://www.avery-zweckform.com/tipp/vorlagen-ordnerruecken).
-3. Unter **Textausrichtung** zwischen **Längs zum Rücken** und **Quer zum Rücken** wählen. Quer ist am aufgestellten Ordner waagerecht lesbar. Logo und sämtliche Texte sind in beiden Richtungen immer mittig ausgerichtet. **Firmenlogo drucken** verwendet das unter Einstellungen → Ersteller hinterlegte PNG-/JPG-Logo; ohne druckbares Logo steht mehr Textbreite zur Verfügung.
+3. Unter **Textausrichtung** das Symbol **Längs** oder **Quer** wählen. Quer ist am aufgestellten Ordner waagerecht lesbar. Die Vorschau folgt der Auswahl unmittelbar; die eigentliche Druckdatei ändert sich erst mit „PDF erzeugen“. Logo und sämtliche Texte sind in beiden Richtungen immer mittig ausgerichtet. **Firmenlogo drucken** verwendet das unter Einstellungen → Ersteller hinterlegte PNG-/JPG-Logo; ohne druckbares Logo steht mehr Textbreite zur Verfügung.
 4. **Manuell** oder **Automatisch** wählen. Bei automatischer Berechnung den Wert **Seiten je Ordner** passend zur tatsächlichen Ablage setzen; Standard ist 80.
 5. Unter **Beschriftung** die gewünschten Angaben auswählen. Links aktualisieren sich Layoutschema, Ordnerzahl und benötigte A4-Bögen direkt. Die Vorschau zeigt sofort den **gesamten Blattbogen mit allen Etiketten**; ein Ansichtswechsel ist nicht erforderlich. Je nach physischer Etikettenlage und Beschriftungsrichtung wird ausschließlich die Bogenansicht automatisch zur Leserichtung gedreht. **+ / −** vergrößern oder verkleinern die Ansicht, **Einpassen** zeigt den Bogen vollständig im verfügbaren Platz. Beim Ändern der Druckrichtung oder des Formats passt sich die Vorschau neu an; die tatsächliche PDF-Ausrichtung bleibt erhalten.
 6. Im Blattbogen bereits verbrauchte Etiketten **anklicken und abwählen**. Graue Felder mit „Leer lassen“ bleiben im PDF vollständig leer. Die Ordnernummern verteilen sich fortlaufend auf die übrigen Felder und bei Bedarf auf den nächsten Bogen. Mit **Alle Felder nutzen** die Auswahl zurücksetzen. Felder lassen sich auch mit Tab und Leertaste/Enter bedienen.

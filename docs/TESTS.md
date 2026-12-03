@@ -1,5 +1,15 @@
 # Tests
 
+## Release-Prüfstand 0.4.7 – 03.12.2026
+
+Im fertigen, bereinigten Docker-Abbild mit künstlichen Daten: **542 Anwendungstests, 541 bestanden, ein optionaler Herstellerabruf übersprungen, null Fehler**. Zusätzlich je acht Sicherungs-/MCP-Startertests, zwei Vertrags-/Dokumentationsprüfungen und fünf native macOS-Wartungstests erfolgreich. Unter Linux werden ausschließlich die macOS-spezifischen Wartungsprüfungen erwartungsgemäß übersprungen. Quellprüfung und erzeugter API-/MCP-Vertrag aktuell.
+
+Neue Regressionen prüfen klare Aufgabenarten, direkte Kandidatenauswahl, erhaltene „Keiner passt“-/„Weiß ich nicht“-Entscheidungen, Frageantworten im richtigen Auftrag, Fehlerspeicherung ohne Weiterschalten und geschützte Gerätebezüge. Browserquellenbestätigung und Dateieinzelfreigabe bleiben getrennt. Das Werkzeugmenü wird gegen vorzeitigen Fokusverlust, unbeabsichtigtes Autosave sowie Tab-/Escape-/Außenklickverhalten geprüft.
+
+29 gezielte Exportprüfungen umfassen weiterhin echte PDF-Positionen, alle vier Avery-Profile, Textausrichtung, Logo, Griffloch und ausgelassene Felder. Die native Symbolauswahl überträgt genau einen Wert je Gruppe und erhält gespeicherte Einstellungen. Ein getrennter Chromium-Test mit künstlichen Daten prüft Klicks, Pfeiltasten, Rücksetzen, Dunkeldarstellung und die Ansichten bei 320/1440 Pixeln ohne überlaufende Einstellungsfelder.
+
+Die lokale Aktivierung wurde mit vollständiger Vor-/Nachsicherung und getrennten Starts beider Versionen auf Wiederherstellungen geprüft. Alle 17 Tabellen, Projektdateien und Freigaben beim Wechsel unverändert. Kein Test erteilt für echte Projektdateien eine Freigabe. Lokaler Nachweis, GitHub-CI und Online-Deployment sind getrennte Zustände. Safari-Alltagsprüfung, tatsächlicher Etikettendruck und fachliche Anlagenabnahme bleiben offene Praxisprüfungen.
+
 ## Quellenprüfung V19 und auftragsübergreifende Dateiansicht
 
 `scripts/source-verification-v19.test.js` prüft große fremde gegenüber relevanten Produkttabellen, vollständige Artikelzeilen mit Original-Link, getrennte Artikelnummern, fremdsprachige Anleitungsbeschriftung, englische Gira-Bestellzeilen, grafische Herstellerkennzeichnung mit strengem Zubehör-Herkunftsbeleg und begrenzte Wiederaufnahme alter Fehler. Gegenproben umfassen fremde Artikel, Nachbar-PDFs, doppelte Zeilen, Varianten und Herstellerkonflikte.

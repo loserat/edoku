@@ -1,5 +1,14 @@
 # Doku-Assistent
 
+## Klar mitarbeiten
+
+Jede Aufgabe benennt kurz die benötigte Mitwirkung: **Artikel klären**, **Quelle prüfen**, **Datei prüfen**, **Angabe ergänzen** oder **Technisches Problem**. Offene Artikelentscheidungen lassen sich direkt aus der Aufgabenliste öffnen. Gespeicherte „Weiß ich nicht“-/„Keiner passt“-Antworten bleiben erhalten und werden ohne neue Belege nicht wieder als offene Auswahl angeboten.
+
+Im Artikeldialog stehen **Aktuelle Angabe** und **Hersteller-Vorschlag** nebeneinander. „Zuordnung bestätigen“ klärt die Artikelbezeichnung; dies ist weder eine Einbaubestätigung noch eine Dateifreigabe. Unter „Belege“ bleiben Originalzitate und Recherchevermerke zugänglich. Im eingebetteten Dialog führt die bestätigte Entscheidung nach erfolgreichem Neuladen zur nächsten noch unbeantworteten sichtbaren Auswahl. Bei Speicherfehlern bleibt die Eingabe bestehen. Angaben können entsprechend mit „Antwort speichern & weiter“ bearbeitet werden.
+
+Bei einer Browserquelle sagt die Dateiprüfung ausdrücklich **Quelle selbst prüfen** und zeigt Herstellerseite und Original-PDF direkt an. Prüfe beides, bestätige die Quellenprüfung und sichte die PDF sowie ihre Artikelzuordnung. Die anschließende Freigabe gilt weiterhin nur für diese eine Datei. Technische Sperren werden dadurch nicht aufgehoben.
+
+
 **Aufgaben, Dateien prüfen, Datenblätter, Ausgabe, Verlauf und Einstellungen** stehen direkt unter der Hauptnavigation in einer kompakten, zentrierten Untermenüleiste. Sie bleibt beim Scrollen sichtbar und lässt sich auf schmalen Fenstern horizontal scrollen. Die Zähler aktualisieren sich nach einer Dateientscheidung zusammen mit der Arbeitsliste, ohne die Seite neu zu laden. „Einstellungen“ öffnet weiterhin den projektspezifischen Assistentendialog.
 
 Die Aufgabenübersicht zeigt eine flache Liste. Über „Jetzt bearbeiten“, „Wartet“ oder „Alle Aufgaben“ im Auswahlfeld die passende Ansicht wählen; die Suche grenzt Artikel oder Aufgaben gezielt ein. Die nächste verfügbare Aktion ist direkt in ihrer Zeile hervorgehoben. Lange Listen scrollen innerhalb des Listenbereichs. Einstellungen und Punktbearbeitung öffnen in einem eigenen Dialog ohne verschachtelte Aufklappbereiche. Die Einstellungen erscheinen in einem kompakten, mittig platzierten Fenster. Bei geringer Bildschirmhöhe scrollt dessen Inhalt; die Schließen-Schaltfläche bleibt erreichbar.
@@ -72,7 +81,7 @@ In der Übersicht sind Angaben und freigegebene Unterlagen getrennt gezählt. Di
 
 ## Artikel und Unterlagen auswählen
 
-Bei mehrdeutigen Angaben kann der Agent bis zu drei belegte Optionen vorlegen. In Datenblätter führt „Optionen“ zu einem zentrierten Vergleich mit Artikelnummer, Unterschieden, Herstellerlink und gegebenenfalls Unterlage. Du kannst einen tatsächlich verbauten Artikel bestätigen, eine Unterlage auswählen, „Keiner passt“ oder „Weiß ich nicht“ speichern. Empfehlung und Quellenbeleg helfen beim Vergleich, ersetzen keine Bestätigung.
+Bei mehrdeutigen Angaben kann der Agent bis zu drei belegte Optionen vorlegen. Der direkte Einstieg führt zu einem zentrierten Vergleich von aktueller Projektangabe und Hersteller-Vorschlag mit Artikelnummer und Quellenlinks. „Zuordnung bestätigen“ klärt die Artikelidentität, ohne allein damit den tatsächlichen Einbau zu bestätigen. Originalzitate und Recherchevermerke bleiben unter „Belege“ erhalten. Du kannst auch „Keiner passt“ oder „Weiß ich nicht“ speichern. Empfehlung und Quellenbeleg helfen beim Vergleich, ersetzen keine Entscheidung.
 
 Die Auswahl ist keine Dateifreigabe. Danach prüft edoku das Original-PDF wie bisher; erst die gesonderte manuelle Einzelprüfung übernimmt die Datei. Bei technischen Fehlern zeigt edoku den offenen Prüfbefund. Frühere Antworten und Änderungen bleiben in der Auswahlhistorie erhalten. Bestehende Dateien und Anforderungen werden durch eine andere Artikelwahl nicht still überschrieben; solche Bezüge müssen vorher gesondert geklärt werden. Andere Artikel können unabhängig weiterbearbeitet werden.
 

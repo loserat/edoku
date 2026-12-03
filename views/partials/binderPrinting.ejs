@@ -16,10 +16,40 @@
   <section class="binder-settings" aria-label="Ordnerrücken einstellen">
     <div class="binder-options">
     <fieldset class="binder-settings-group"><legend>Papier &amp; Format</legend>
-      <label class="binder-setting-row"><span>Rückenformat</span><select name="format"><% binderLayouts.forEach(profile => { %><option value="<%= profile.key %>"<%= binderFormat === profile.key ? ' selected' : '' %>><%= profile.optionLabel %></option><% }); %></select></label>
-      <p class="binder-setting-note" data-binder-format-info>Avery Zweckform · A4</p>
-      <label class="binder-setting-row"><span>Textausrichtung</span><select name="textausrichtung"><option value="laengs"<%= binderSettings.textausrichtung !== 'quer' ? ' selected' : '' %>>Längs zum Rücken</option><option value="quer"<%= binderSettings.textausrichtung === 'quer' ? ' selected' : '' %>>Quer zum Rücken</option></select></label>
-      <p class="binder-setting-note">Quer: Tabellenabschnitte, am stehenden Ordner waagerecht lesbar.</p>
+      <div class="binder-choice-group" role="radiogroup" aria-labelledby="binder-format-label" aria-describedby="binder-format-info">
+        <span class="binder-choice-label" id="binder-format-label">Rückenformat</span>
+        <div class="binder-format-choices">
+          <% binderLayouts.forEach(profile => { const dimensions=profile.key.match(/^(\d+)x(\d+)/); %>
+          <label class="binder-choice" title="<%= profile.optionLabel %>">
+            <input type="radio" name="format" value="<%= profile.key %>" aria-label="<%= profile.optionLabel %>"<%= binderFormat === profile.key ? ' checked' : '' %>>
+            <span class="binder-choice-surface">
+              <svg class="binder-format-icon" viewBox="-12 -12 <%= profile.pageWidth+24 %> <%= profile.pageHeight+24 %>" fill="none" aria-hidden="true" focusable="false">
+                <rect class="binder-icon-sheet" width="<%= profile.pageWidth %>" height="<%= profile.pageHeight %>" rx="24"/>
+                <% profile.positions.forEach(position => { %><rect class="binder-icon-label" x="<%= position.x %>" y="<%= position.y %>" width="<%= position.width %>" height="<%= position.height %>" rx="5"/><% if (profile.cutout) { %><circle class="binder-icon-hole" cx="<%= position.x+profile.cutout.x %>" cy="<%= position.y+profile.cutout.y %>" r="<%= profile.cutout.radius %>"/><% } %><% }); %>
+              </svg>
+              <span class="binder-choice-copy"><strong><%= profile.productCode %></strong><span><%= dimensions ? dimensions[1]+' × '+dimensions[2]+' mm' : profile.label %></span></span>
+              <svg class="binder-choice-check" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m4.5 8 2.2 2.2 4.8-4.8" fill="none" stroke="var(--surface-solid)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </label>
+          <% }); %>
+        </div>
+      </div>
+      <p class="binder-setting-note" id="binder-format-info" data-binder-format-info>Avery Zweckform · A4</p>
+      <div class="binder-choice-group" role="radiogroup" aria-labelledby="binder-direction-label">
+        <span class="binder-choice-label" id="binder-direction-label">Textausrichtung</span>
+        <div class="binder-direction-choices">
+          <% [['laengs','Längs','Längs zum Rücken'],['quer','Quer','Quer zum Rücken']].forEach(([value,label,description]) => { %>
+          <label class="binder-choice" title="<%= description %>">
+            <input type="radio" name="textausrichtung" value="<%= value %>" aria-label="<%= description %>"<%= (binderSettings.textausrichtung === 'quer' ? 'quer' : 'laengs') === value ? ' checked' : '' %>>
+            <span class="binder-choice-surface">
+              <svg class="binder-direction-icon" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="2" width="22" height="32" rx="4"/><g<%- value === 'laengs' ? ' transform="rotate(-90 16 18)"' : '' %>><path d="M11 14h10m-5 0v9m-3 0h6"/></g></svg>
+              <span><%= label %></span>
+            </span>
+          </label>
+          <% }); %>
+        </div>
+      </div>
+      <p class="binder-setting-note">Quer ist am stehenden Ordner waagerecht lesbar.</p>
       <label class="binder-logo-option"><input type="checkbox" name="showLogo" value="1"<%= binderSettings.showLogo !== false ? ' checked' : '' %>><span>Firmenlogo drucken</span></label>
       <p class="binder-setting-note" data-binder-logo-status<%= binderLogoPath && !binderLogoSupported ? '' : ' hidden' %>>Firmenlogo nicht lesbar. Bitte unter Einstellungen → Ersteller als PNG oder JPG hinterlegen.</p>
       <% if (!systemSettings.ersteller?.logoPfad) { %><p class="binder-setting-note">Firmenlogo unter <a href="/einstellungen#ersteller">Einstellungen → Ersteller</a> hinterlegen.</p><% } %>
