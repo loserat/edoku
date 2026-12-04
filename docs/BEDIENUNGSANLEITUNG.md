@@ -59,7 +59,7 @@ Der Assistent zeigt offene Punkte des aktuell geöffneten Projekts. Material und
 
 **So liest du den Fortschritt:** Der Prozentwert beschreibt den Erfassungsstand hinterlegter Angaben. Er bestätigt weder die fachliche Richtigkeit noch die Eignung eines Nachweises. „Bearbeitet“ bei einem Arbeitsschritt ist ebenfalls keine fachliche Freigabe. „Nicht ausgewählt“ beim Brandschutz bedeutet, dass dieser Leistungsbereich aktuell nicht zum gewählten Umfang gehört.
 
-**Speichern:** Viele Eingabeformulare speichern automatisch. Nach einer Änderung auf **Gespeichert** warten. Ein Hinweis „Auto-Save aktiv“ allein bestätigt noch keine konkrete Speicherung. Dialoge und Aktionen mit **Speichern**, **Import speichern** oder **Erzeugen** müssen ausdrücklich bestätigt werden. Bei einer Fehlermeldung die Seite nicht sofort schließen; siehe [Fehlerhilfe](#15-häufige-fragen-und-fehlermeldungen).
+**Speichern:** Viele Eingabeformulare speichern automatisch. Der Zustand steht direkt am betroffenen Formular oder zuletzt bearbeiteten Feld; nur **Gespeichert** bestätigt den erfolgreichen Vorgang. Nach einer Änderung auf **Gespeichert** warten. Dialoge und Aktionen mit **Speichern**, **Import speichern** oder **Erzeugen** müssen ausdrücklich bestätigt werden. Bei einer Fehlermeldung die Seite nicht sofort schließen; siehe [Fehlerhilfe](#15-häufige-fragen-und-fehlermeldungen).
 
 ## 2. Projekt auswählen oder anlegen
 
@@ -210,7 +210,7 @@ Unter **Export → Trennstreifen** stehen Druckvorschau und Einstellungen direkt
 
 1. **240 × 105 mm · Einzelstreifen** oder **A4 quer · 2 Streifen je Blatt** wählen. Bei ungerader Anzahl bleibt die letzte A4-Hälfte leer.
 2. Kapitel aus dem aktuellen Dokumentationsplan einzeln auswählen; **Alle** und **Keine** erleichtern größere Druckaufträge. Die ursprüngliche Kapitelnummerierung und Reihenfolge bleiben erhalten.
-3. Kapitelüberschrift innen, Titel am Registerrand, Projektname/-nummer und Firmenlogo nach Bedarf einschalten. Das Logo stammt aus **Einstellungen → Ersteller** und muss als lesbare PNG-/JPG-Datei vorliegen. Links bleibt Platz für die Lochung, der Registerrand wird gedreht beschriftet. Rahmen/Falzlinie und zusätzliche A4-Schnittlinien lassen sich abwählen.
+3. Kapitelüberschrift innen, Titel am Registerrand, Projektname/-nummer und Firmenlogo nach Bedarf einschalten. Das Logo stammt aus **Einstellungen → Firma** und muss als lesbare PNG-/JPG-Datei vorliegen. Links bleibt Platz für die Lochung, der Registerrand wird gedreht beschriftet. Rahmen/Falzlinie und zusätzliche A4-Schnittlinien lassen sich abwählen.
 4. Mit den Pfeilen durch die Vorschauseiten wechseln. Die Anzahl gewählter Streifen und benötigter Druckseiten aktualisiert sich direkt.
 5. **PDF erzeugen** wählen und die tatsächliche Druckdatei über **Erzeugtes PDF öffnen** prüfen. Mit **100 % / tatsächlicher Größe** drucken und vor einer größeren Serie einen Probeausdruck machen.
 
@@ -233,7 +233,7 @@ Die vorhandenen Profile sind selbstklebende A4-Ordneretiketten, keine Einstecksc
    | L4759 / 61x297-R | 61 × 297 mm · breit, lang | 3 |
 
    Die langen Rücken liegen nebeneinander und reichen über die gesamte A4-Höhe. Das Griffloch erscheint in der Vorschau als gestrichelter Kreis; es wird nicht mitgedruckt. Beschriftung und Tabellenrahmen enden 3 mm vor dem Loch. Logo und Texte werden auf der nutzbaren Fläche darüber mittig gesetzt. Quelle: [Avery-Zweckform-Vorlagenübersicht](https://www.avery-zweckform.com/tipp/vorlagen-ordnerruecken).
-3. Unter **Textausrichtung** das Symbol **Längs** oder **Quer** wählen. Quer ist am aufgestellten Ordner waagerecht lesbar. Die Vorschau folgt der Auswahl unmittelbar; die eigentliche Druckdatei ändert sich erst mit „PDF erzeugen“. Logo und sämtliche Texte sind in beiden Richtungen immer mittig ausgerichtet. **Firmenlogo drucken** verwendet das unter Einstellungen → Ersteller hinterlegte PNG-/JPG-Logo; ohne druckbares Logo steht mehr Textbreite zur Verfügung.
+3. Unter **Textausrichtung** das Symbol **Längs** oder **Quer** wählen. Quer ist am aufgestellten Ordner waagerecht lesbar. Die Vorschau folgt der Auswahl unmittelbar; die eigentliche Druckdatei ändert sich erst mit „PDF erzeugen“. Logo und sämtliche Texte sind in beiden Richtungen immer mittig ausgerichtet. **Firmenlogo drucken** verwendet das unter Einstellungen → Firma hinterlegte PNG-/JPG-Logo; ohne druckbares Logo steht mehr Textbreite zur Verfügung.
 4. **Manuell** oder **Automatisch** wählen. Bei automatischer Berechnung den Wert **Seiten je Ordner** passend zur tatsächlichen Ablage setzen; Standard ist 80.
 5. Unter **Beschriftung** die gewünschten Angaben auswählen. Links aktualisieren sich Layoutschema, Ordnerzahl und benötigte A4-Bögen direkt. Die Vorschau zeigt sofort den **gesamten Blattbogen mit allen Etiketten**; ein Ansichtswechsel ist nicht erforderlich. Je nach physischer Etikettenlage und Beschriftungsrichtung wird ausschließlich die Bogenansicht automatisch zur Leserichtung gedreht. **+ / −** vergrößern oder verkleinern die Ansicht, **Einpassen** zeigt den Bogen vollständig im verfügbaren Platz. Beim Ändern der Druckrichtung oder des Formats passt sich die Vorschau neu an; die tatsächliche PDF-Ausrichtung bleibt erhalten.
 6. Im Blattbogen bereits verbrauchte Etiketten **anklicken und abwählen**. Graue Felder mit „Leer lassen“ bleiben im PDF vollständig leer. Die Ordnernummern verteilen sich fortlaufend auf die übrigen Felder und bei Bedarf auf den nächsten Bogen. Mit **Alle Felder nutzen** die Auswahl zurücksetzen. Felder lassen sich auch mit Tab und Leertaste/Enter bedienen.
@@ -285,7 +285,7 @@ Für den schnellen Wechsel zwischen heller und dunkler Darstellung das **Mond-/S
 Unter **Einstellungen → Theme** stehen Presets und eigene Farb-, Größen- und Formwerte zur Verfügung. Eigene Änderungen mit **Theme speichern** bestätigen. **Zurücksetzen** und Preset-Wechsel bewusst verwenden, da sie eigene Darstellungswerte ersetzen können.
 
 
-Globale Einstellungen, Vorlagen und Erstellerangaben gelten nicht zwingend nur für das aktuell geöffnete Projekt. Diese Änderungen mit dem zuständigen Systemadmin abstimmen.
+Globale Einstellungen und Vorlagen gelten systemweit, Firmendaten für den Mandanten und persönliche Erstellerangaben für den jeweiligen Benutzer. Diese Änderungen mit dem zuständigen Systemadmin abstimmen.
 
 
 **In der Vorschau vom 18.11.2026** gibt es den eigenen Tab **Projektordner** für die gespeicherten Ordner-Vorgaben. Systemadmins erreichen **Benutzer** auch über das Benutzermenü und **Sicherheitsprotokoll** über die Einstellungsleiste. Im Protokoll führt dieselbe Leiste zurück zu den anderen Bereichen.
@@ -387,7 +387,7 @@ Unter **Einstellungen → Benutzer** zeigt die Kontenliste Name, Login, Rolle, F
 
 Unter **Einstellungen → Firma** werden Firmenname, Anschrift, Kontakt und Logo des Mandanten gepflegt. Der Verwalter einer eigenen Firma benötigt dafür keine globalen Systemadminrechte. Neu zugeordnete Mitglieder verwenden die Firmendaten gemeinsam; Lesekonten ändern sie nicht. Bestehende Konten erhalten zunächst getrennte Mandanten, damit bisherige Projekte nicht ungefragt geteilt werden. Die spätere Übertragung bereits verwendeter Konten oder Projekte ist eine eigene Entscheidung, kein automatischer Wechsel.
 
-Unter **Einstellungen → Ersteller** oder im Benutzermenü über **Meine Erstellerdaten** persönliche Angaben und eine eigene PNG-/JPG-Unterschrift hinterlegen. Im eigenen Profil erscheinen keine persönlichen Angaben oder Unterschriften eines Kollegen. Das Firmenlogo stammt aus dem Mandanten. Beim Erzeugen eigener Formulare im Export kann **Meine Unterschrift in Formulare einfügen** ausdrücklich gewählt werden. Standard ist aus; Herstellerunterlagen und hochgeladene Originale werden nicht unterschrieben oder verändert. Eine nicht lesbare Unterschrift führt zu einer Fehlermeldung. Ein Unterschriftsbild ersetzt keine fachliche Prüfung oder dokumentierte Durchführung.
+Unter **Einstellungen → Benutzer → Mein Profil** oder im Benutzermenü über **Mein Profil** persönliche Angaben und eine eigene PNG-/JPG-Unterschrift hinterlegen. Im eigenen Profil erscheinen keine persönlichen Angaben oder Unterschriften eines Kollegen. Das Firmenlogo stammt aus dem Mandanten. Beim Erzeugen eigener Formulare im Export kann **Meine Unterschrift in Formulare einfügen** ausdrücklich gewählt werden. Standard ist aus; Herstellerunterlagen und hochgeladene Originale werden nicht unterschrieben oder verändert. Eine nicht lesbare Unterschrift führt zu einer Fehlermeldung. Ein Unterschriftsbild ersetzt keine fachliche Prüfung oder dokumentierte Durchführung.
 
 **Bearbeiten** öffnet Rolle, Passwort und Kontostatus. Das eigene Systemadmin-Konto kann dort weder gesperrt noch herabgestuft werden. Ein neues Passwort beendet bestehende Anmeldungen dieses Kontos. Beim Schließen werden eingegebene Passwörter aus dem Dialog entfernt. Selbstregistrierung bleibt eine gesonderte Einstellung: Schalter ändern und **Speichern**. Suche und Filter ändern keine Konten. Unter **Log** nach Aktion/Benutzer suchen und nach Ergebnis filtern; ein Detailfenster zeigt die technischen Kennungen, ohne Logeinträge zu verändern.
 
@@ -451,3 +451,25 @@ Unter **Einstellungen → Leistungsbereiche** durchsucht und filtert die Liste d
 Unter **Einstellungen → Theme** zeigt das Design Studio Vorlagenkarten und die Reiter **Vorlagen**, **Farben**, **Form & Abstände** und **Schrift**. Alle bisherigen Vorlagen einschließlich Kontrast- und alternativer Statusfarben bleiben verfügbar. Farbwerte lassen sich mit Farbauswahl oder Hex-Eingabe ändern; Formen, Schatten, Abstände und Schrift über Zahlenfelder.
 
 Die separate Live-Vorschau verwendet ausschließlich Beispieldaten. Ihre Schalter **Hell/Dunkel** dienen nur dem Vergleich und ändern weder die gespeicherte Standarddarstellung noch die persönliche Browserauswahl. **Standarddarstellung** legt die systemweite Vorgabe beim Speichern fest. Der Schalter in der Topbar bleibt die persönliche Browserauswahl. **Verwerfen** stellt die beim Öffnen geladenen Werte wieder her. Erst **Theme speichern** übernimmt die Einstellungen systemweit; Projekte und Dateifreigaben bleiben unverändert. Systemadmins bearbeiten das Theme, andere Konten öffnen die Ansicht lesend.
+
+## Benutzerprofile und E-Mail-Adressen
+
+Systemadmins öffnen **Einstellungen → Benutzer**. Die Liste zeigt die persönliche Kontakt-E-Mail und lässt sich nach Name, Login und Adresse durchsuchen. **Bearbeiten → Erstellerdaten** enthält Name für Dokumente, Funktion, Telefon und Kontakt-E-Mail des gewählten Kontos. **Konto & Zugriff** bündelt getrennt Rolle, Passwort und Kontostatus. Änderungen werden ausdrücklich gespeichert. Abbrechen verwirft den Kontaktentwurf; Fehler lassen ihn im Fenster stehen. Ein veralteter Profilstand erfordert erneutes Laden, damit neuere Angaben nicht überschrieben werden.
+
+**Kontakt-E-Mail ist keine Änderung des Logins.** Eine Kennung wie „admin“ bleibt gültig. Die Adresse dient den persönlichen Ersteller- und Dokumentangaben; damit wird kein E-Mail-Versanddienst eingerichtet. Die Firmenadresse bleibt separat unter Firma. Nach der Neuanlage eines Kontos öffnet sich die Kontaktbearbeitung direkt.
+
+**Mein Profil** ist auch ohne Zugriff auf die Benutzerliste erreichbar. Dort werden eigene Angaben und die eigene Unterschrift gepflegt. Konten mit der Rolle Nur Lesen bleiben schreibgeschützt. Unterschriften anderer Benutzer werden in der Benutzerverwaltung weder angezeigt noch bearbeitet; die eigene Unterschrift bleibt bei der PDF-Erzeugung ausdrücklich auswählbar. Bestehende Firmen-/Profilinformationen und Dateifreigaben bleiben erhalten.
+
+## Einheitliche Listen und Dialoge
+
+Gerätelisten und Anhänge lassen sich direkt in der jeweiligen Liste durchsuchen. Die Trefferzahl bezieht sich auf sichtbare Zeilen; ausgeblendete Positionen werden nicht gelöscht und bleiben beim Speichern erhalten. Suche und Sortierung speichern keine Daten. Tabellen können innerhalb ihres Listenfensters gescrollt werden.
+
+Anhang-Bearbeitungsfenster behalten Schließen und die unteren Aktionen erreichbar. **Abbrechen** verwirft dort ungespeicherte Änderungen. Fehler bleiben zum Nachlesen sichtbar. Im Doku-Assistenten nennen Statuszeilen die nächste Handlung; Artikelentscheidungen ersetzen keine Dateifreigabe. Neue Dateien werden weiterhin ausschließlich unter **Dateien prüfen** einzeln gesichtet und manuell freigegeben.
+
+## Große Gerätelisten und Abschluss
+
+Ab mehr als 100 Positionen verwendet die Gerätebearbeitung Seiten mit je höchstens 50 Positionen. Die Suche läuft über die gesamte ausgewählte Liste. Änderungen pro Position mit „Speichern“ übernehmen, bevor du die Seite wechselst. Bei einem Konflikt bleiben die Eingaben sichtbar: eigenen Text sichern, den aktuellen Stand neu laden und vergleichen. Ein neuer Eintrag erscheint am Listenende. Dokumentbezüge werden in dieser Ansicht nicht verändert.
+
+Unter Doku-Assistent → Ausgabe zeigt „Was fehlt bis zur Ausgabe?“ die vorhandenen Prüfungen und direkte Links zu offenen Aufgaben, Artikeln und Dateien. Eine technisch erzeugte PDF ersetzt keine fehlenden Unterlagen und keine fachliche Abnahme. Im Dateiprüffenster bietet „Vergleichen“ verwandte Dateien desselben Auftrags; zwei Originale lassen sich nebeneinander prüfen. Die Freigabe erfolgt weiterhin nur in der Einzelprüfung.
+
+Unter Einstellungen → Sicherung sehen Systemadmins den letzten bereitgestellten Betriebsnachweis und den freien Platz auf dem Anwendungsdateisystem. Ohne Nachweis bleibt der Status offen. Host- und Docker-Speicher sind getrennt zu beurteilen.

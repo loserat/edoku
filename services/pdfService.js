@@ -9,7 +9,7 @@ const path = require("path");
 const PDFDocument = require("pdfkit");
 const { assertSafePath } = require("./pathService");
 const crypto = require("crypto");
-const { createProjectFolder, fileSafeName, resolveProjectSource } = require("./projectService");
+const { createProjectFolder, fileSafeName, resolveProjectSource, projectScope } = require("./projectService");
 const { normalizeBrandschutz } = require("./brandschutzService");
 const { DEVICE_LIST_PDF_VERSION, deviceListFieldsForLeistungsbereich, normalizeGeraetelisten } = require("./geraetelistenService");
 const { getLeistungsbereichConfig, selectedHerstellerConfig } = require("./systemService");
@@ -513,7 +513,9 @@ async function writePdf(filePath, title, writer, options = {}) {
       ...(options.deviceListVersion ? { deviceListVersion: options.deviceListVersion } : {}) });
     doc._systemSettings = options.systemSettings || {};
     doc.pipe(stream);
-    writer(doc, { title });
+    // Async writers may yield between row batches; rendering order stays unchanged.
+    completed.catch(() => {});
+    await writer(doc, { title });
     const pageRange = doc.bufferedPageRange();
     if (options.includeFooterBranding !== false && isBrandingEnabled(options.systemSettings || {})) {
       for (let pageIndex = pageRange.start; pageIndex < pageRange.start + pageRange.count; pageIndex += 1) {
@@ -528,7 +530,11 @@ async function writePdf(filePath, title, writer, options = {}) {
       await assertSafePath(path.dirname(filePath),history,{allowMissing:true});
       await fsp.mkdir(history,{recursive:true});await fsp.copyFile(filePath,path.join(history,path.basename(filePath)));
     } catch(error) { if(error.code!=="ENOENT")throw error; }
-    await fsp.rename(temporary,filePath);
+    if (options.beforeCommit) {
+      options.beforeCommit();
+      // Publish without an event-loop gap after the synchronous revision guard.
+      fs.renameSync(temporary, filePath);
+    } else await fsp.rename(temporary,filePath);
     return filePath;
   } catch(error) {
     doc.destroy();stream.destroy();await completed.catch(()=>{});throw error;
@@ -1236,6 +1242,10 @@ function drawCompactInfoGrid(doc, x, y, width, rows, columns = 3) {
 
 // * INFO: Generiert pro aktiver Geräteliste ein Tabellen-PDF.
 async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSettings = {}, matrix = [], leistungsbereiche = {}, anhaenge = []) {
+  const scope = projectScope(projekt);
+  const store = require('./projectDataStoreService');
+  const sourceRevision = scope ? store.projectDataRevision(rootDir, scope.userId, scope.projectId) : '';
+  const beforeCommit = sourceRevision ? () => store.assertProjectRevision(rootDir, scope.userId, scope.projectId, sourceRevision) : undefined;
   const paths = await createProjectFolder(rootDir, projekt);
   const generated = [];
   const listen = filterExportGeraetelisten(geraetelisten, leistungsbereiche, projekt);
@@ -1266,7 +1276,7 @@ async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSett
       bemerkung: ""
     }));
 
-    await writePdf(filePath, "Geräteliste", (doc) => {
+    await writePdf(filePath, "Geräteliste", async (doc) => {
       writeProjectHeader(doc, projekt, rootDir, systemSettings);
       writeDocumentTitle(doc, "Geräteliste", `Kapitel ${displayKapitel} - ${liste.titel} | ${liste.leistungsbereich}`);
       const fields = deviceListFieldsForLeistungsbereich(liste.leistungsbereich).filter(field => field.pdfExport !== false);
@@ -1285,7 +1295,8 @@ async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSett
       const columns = buildFullWidthColumns(doc, rawColumns);
       const tableBottom = doc.page.height - 78;
       let tableY = drawTableHeader(doc, columns, doc.y);
-      printableRows.forEach((row) => {
+      for (const [rowIndex, row] of printableRows.entries()) {
+        if (rowIndex && rowIndex % 16 === 0) await new Promise(resolve => setImmediate(resolve));
         const values = [
           row.pos,
           ...fields.map((field) => row[field.name]),
@@ -1303,10 +1314,10 @@ async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSett
           tableY = drawTableHeader(doc, columns, doc.y);
         }
         tableY = drawTableRow(doc, columns, values, tableY);
-      });
+      }
       doc.y = tableY + 8;
       writeFooter(doc, projekt);
-    }, { layout: "landscape", margin: 36, systemSettings, documentId: `device-list-${liste.id}`, chapter: displayKapitel, deviceListVersion: DEVICE_LIST_PDF_VERSION });
+    }, { layout: "landscape", margin: 36, systemSettings, documentId: `device-list-${liste.id}`, chapter: displayKapitel, deviceListVersion: DEVICE_LIST_PDF_VERSION, beforeCommit });
     generated.push(filePath);
   }
 

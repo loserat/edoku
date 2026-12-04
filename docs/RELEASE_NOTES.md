@@ -1,5 +1,41 @@
 # Release Notes
 
+## 0.8.0 – Große Listen und klarer Dokumentationsabschluss
+
+Große Gerätelisten laden höchstens 50 Positionen je Seite. Die Suche erfasst die gesamte gewählte Liste. Jede Position lässt sich gezielt speichern; andere Seiten, Zusatzfelder, Mengen und Dokumentbezüge bleiben erhalten. Veraltete Projektstände oder geänderte Positionen werden abgewiesen. Ungespeicherte Eingaben bleiben bei Fehlern sichtbar; Navigation warnt vor dem Verwerfen.
+
+Die Ausgabeansicht bündelt offene Voraussetzungen, Herstellerunterlagen und manuelle Dateiprüfungen mit direkten Wegen zur Bearbeitung. Eine vorhandene Ausgabe wird als veraltet gekennzeichnet, wenn sie nicht zum aktuellen Projektstand gehört. Die bestehende Fortschrittsberechnung bleibt unverändert.
+
+Verwandte Vorschläge desselben Auftrags lassen sich anhand einer gemeinsamen Anforderung oder Gerätezuordnung vergleichen: Quelldaten, Dokumentrevision, Dateiprüfsummen und zwei unabhängig bedienbare Original-PDF-Vorschauen. Ein solcher Bezug bestätigt keine neue Version oder fachliche Passung. Keine automatische Ablösung oder Übertragung von Freigaben.
+
+Systemadmins sehen unter „Sicherung“ einen datensparsamen Betriebsnachweis, wenn die Administration ihn nach vollständiger Sicherung und getrennter Wiederherstellungsprobe bereitgestellt hat. Ohne gültigen Nachweis bleibt der Status offen. Die Webanwendung erhält keinen Docker-Zugriff und führt weder Wiederherstellung noch automatische Löschung aus.
+
+HTTP-API 3.31.0, MCP 3.32.0, Datenbankschema, Zugänge und manuelle Einzeldateifreigaben bleiben erhalten. Neue GUI-Speicherwege verwenden die vorhandene Projektberechtigung und Revisionsprüfung.
+
+## 0.7.1 – Performance und Wartbarkeit
+
+Der Doku-Assistent verwendet pro lesender Anfrage einen gemeinsamen geprüften Projektbestand und bereitet dieselben Daten nicht mehrfach auf. Die vollständige Bewertung wird innerhalb der Anfrage wiederverwendet; es gibt keinen anfragenübergreifenden Cache für Aufgaben, Rechte oder Dateifreigaben. Die Planung ordnet Abhängigkeiten über einen Index im Arbeitsspeicher zu und überspringt unnötige Rückfragenberechnungen für bereits geklärte Fakten. Reihenfolge und fachliche Ergebnisse bleiben erhalten.
+
+Große Gerätelisten-PDFs geben zwischen Zeilengruppen Rechenzeit für andere Anfragen frei. Seitenmaße, Inhalt und Satzreihenfolge bleiben gleich. Die Listensuche verwendet wiederverwendbare Suchtexte, die bei Feldänderungen gezielt ungültig werden. Filtern verändert keine Daten.
+
+Export-Routen und gemeinsamer GUI-Kontext sind aus der Serverdatei ausgelagert. Der gemeinsame Browsercode wird aus getrennten Quellen für Theme, Dialoge, automatisches Speichern, Gerätelisten und Kernsteuerung reproduzierbar zusammengesetzt; im Browser bleibt es bei einem Skriptabruf. `npm run check` erkennt ein veraltetes Bundle. Ein manueller synthetischer Benchmark misst GUI, HTTP/MCP und PDF-Erzeugung. Langsame Anfragen können ohne Inhalte, Zugangsdaten oder konkrete Benutzer-/Projektkennungen protokolliert werden.
+
+HTTP-API 3.31.0, MCP 3.32.0, Datenbankschema, Rechte und manuelle Einzeldateifreigaben bleiben unverändert. Große Bearbeitungsformulare und bestehende Anfragegrößenlimits bleiben bestehen; diese Version führt keine serverseitige Seitenteilung der Gerätelisten ein.
+
+## 0.7.0 – Einheitliche Oberfläche und klare Rückmeldungen
+
+Gemeinsame Schrift-, Farb-, Rahmen- und Größenwerte verbinden Projekte, Einstellungen, Gerätelisten, Anhänge, Doku-Assistent und Export. Gespeicherte Themes gelten auch für die überarbeiteten Bereiche. Zentrierte Dialoge erhalten erreichbare Aktionen, Tastaturbedienung und passende Scrollbereiche; schmale Ansichten berücksichtigen lange Projektnamen und größere Eingabefelder.
+
+Gerätelisten und Anhänge zeigen kompakte Zeilen, lokale Suche und Trefferzahlen. Filtern blendet Zeilen nur aus: sämtliche Positionen bleiben beim Speichern erhalten. Die Suche selbst speichert keine Daten. Automatische Speicherhinweise erscheinen direkt beim betroffenen Formular oder Feld; ausdrücklich zu bestätigende Formulare bleiben getrennt. Fehler bleiben sichtbar, bis sie geschlossen oder durch einen neuen Zustand ersetzt werden. Abbrechen im Anhang-Bearbeitungsfenster verwirft den ungespeicherten Entwurf.
+
+Der Doku-Assistent zeigt Status und nächste Handlung kompakter; Originalbelege und technische Prüfbefunde bleiben erreichbar. Die PDF-Erstellung erhält eine ruhigere Werkzeugleiste. Dateifreigaben bleiben ausschließlich unter **Dateien prüfen** und erfordern weiterhin eine manuelle Einzelprüfung. PDF-Inhalte, Druckmaße, Fortschrittsregeln, HTTP-API 3.31.0, MCP 3.32.0 und Datenbankschema bleiben unverändert.
+
+## 0.6.3 – Benutzerprofile, Erstellerdaten und Kontakt-E-Mail
+
+Erstellerdaten sind direkt in die Benutzerverwaltung integriert. Unter **Mein Profil** pflegt jeder berechtigte Benutzer seine persönlichen Angaben und eigene Unterschrift; Systemadmins bearbeiten beim jeweiligen Konto Name für Dokumente, Funktion, Telefon und Kontakt-E-Mail. Kontaktadresse und Loginkennung bleiben getrennt. Firmenlogo und Firmendaten gehören weiterhin zum Mandanten. Der separate Ersteller-Menüpunkt entfällt; bisherige Direktlinks öffnen das eigene Profil.
+
+Profile werden bewusst gespeichert. Veraltete Formulare werden abgewiesen, Fehler behalten den Eingabeentwurf; Abbrechen verwirft nicht gespeicherte Änderungen. Persönliche Unterschriften und vorhandene Profilinformationen bleiben erhalten; Administratoren erhalten keinen zusätzlichen Zugriff auf fremde Unterschriften. Konten, Passwörter, Anmeldungen, Projekte und Dateifreigaben bleiben unverändert.
+
 ## 0.6.2 – Theme-Editor mit direkter Vorschau
 
 Neu gestaltetes Design Studio mit visuellen Vorlagenkarten, klaren Reitern für Farben, Formen/Abstände und Schrift sowie einer separaten Hell-/Dunkel-Vorschau. Hex-Werte lassen sich direkt eingeben. Entwürfe verändern nur die Vorschau; die restliche Oberfläche und die persönliche Browserdarstellung bleiben erhalten. **Verwerfen** stellt die geladenen Werte wieder her; **Theme speichern** übernimmt die Gestaltung bewusst systemweit. Vorhandene Vorlagen und alle bisherigen Designfelder bleiben verfügbar. Erlaubte Nullwerte für Radien, Rahmen und Schatten werden jetzt auch nach dem Speichern korrekt dargestellt.

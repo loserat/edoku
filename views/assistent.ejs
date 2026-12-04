@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head><%- include('partials/head', { pageTitle: 'Doku-Assistent' }) %><link rel="stylesheet" href="/css/components/assistant.css"><link rel="stylesheet" href="/css/components/assistant-candidates.css">
+  <link rel="stylesheet" href="/css/components/assistant-export-polish.css">
   </head>
 <body class="<%= panel ? 'assistant-panel-body' : '' %>">
 <% const statuses = { queued:'Vorbereitet',working:'In Vorbereitung',needs_info:'Angaben offen',review:'Zur Prüfung bereit',closed:'Abgeschlossen' }; const base = selected ? '/assistent/auftraege/' + selected.id : '/assistent'; const scope = ''; %>

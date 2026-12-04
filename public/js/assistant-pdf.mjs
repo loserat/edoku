@@ -1,10 +1,8 @@
 import { getDocument, GlobalWorkerOptions } from "/assistent/viewer/pdf.mjs";
 GlobalWorkerOptions.workerSrc = "/assistent/viewer/pdf.worker.mjs";
-let dispose = () => {};
-async function initializePreview() {
-  dispose();
-  const root=document.querySelector('[data-pdf-preview]');
-  if(!root)return;
+const disposers = [];
+const dispose = () => { while(disposers.length) disposers.pop()(); };
+async function initializeOnePreview(root) {
   const canvas=root.querySelector('canvas'),previous=root.querySelector('[data-pdf-previous]'),next=root.querySelector('[data-pdf-next]');
   const pageLabel=root.querySelector('[data-pdf-page]'),status=root.querySelector('[data-pdf-status]'),fit=root.querySelector('[data-pdf-fit]');
   let pdf,loadingTask,renderTask,pageNumber=1,rendering=false,fitPage=false,cancelled=false,resizeTimer;
@@ -28,7 +26,7 @@ async function initializePreview() {
   }
   const resize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,150);};
   window.addEventListener('resize',resize);
-  dispose=()=>{cancelled=true;clearTimeout(resizeTimer);window.removeEventListener('resize',resize);renderTask?.cancel();loadingTask?.destroy().catch(()=>{});};
+  disposers.push(()=>{cancelled=true;clearTimeout(resizeTimer);window.removeEventListener('resize',resize);renderTask?.cancel();loadingTask?.destroy().catch(()=>{});});
   previous.addEventListener('click',()=>{if(!rendering&&pageNumber>1){pageNumber--;render();}});
   next.addEventListener('click',()=>{if(!rendering&&pageNumber<pdf.numPages){pageNumber++;render();}});
   fit?.addEventListener('click',()=>{if(!rendering){fitPage=!fitPage;fit.textContent=fitPage?'Seitenbreite':'Ganze Seite';render();}});
@@ -37,6 +35,7 @@ async function initializePreview() {
     pdf=await loadingTask.promise;if(!cancelled)await render();
   } catch {if(!cancelled){pageLabel.textContent='Vorschau nicht verfügbar';status.textContent='PDF konnte nicht dargestellt werden. Bitte die Datei separat öffnen und prüfen.';}}
 }
+function initializePreview() { dispose(); return Promise.all([...document.querySelectorAll('[data-pdf-preview]')].map(initializeOnePreview)); }
 document.addEventListener('edoku-review-dispose',()=>dispose());
 document.addEventListener('edoku-review-replaced',initializePreview);
 window.addEventListener('pagehide',()=>dispose(),{once:true});

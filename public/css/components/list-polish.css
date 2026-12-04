@@ -1,0 +1,138 @@
+/* Shared list presentation only. Field names, values and document actions stay unchanged. */
+:is(.device-list-page, .attachments-page) .list-page-heading {
+  align-items: center;
+  display: flex;
+  gap: var(--form-spacing);
+  justify-content: space-between;
+  margin-block: 0 var(--form-spacing);
+  min-width: 0;
+}
+:is(.device-list-page, .attachments-page) .list-page-heading h1 {
+  font-size: var(--ui-header-title-size, 24px);
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+  margin: 0;
+}
+:is(.device-list-page, .attachments-page) .list-page-heading p {
+  color: var(--ui-muted, var(--muted));
+  font-size: 13px;
+  line-height: 1.5;
+  margin-block: 5px 0;
+}
+.attachments-page .list-page-heading .eyebrow { font-size: 11px; margin-block: 0 5px; }
+:is(.device-list-page, .attachments-page) .polished-list-panel {
+  border-radius: var(--radius-lg);
+  max-width: 100%;
+  min-width: 0;
+}
+.device-list-page .tab-panel { padding: var(--card-spacing); }
+.device-list-page .device-edit-workspace { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.device-list-page .edit-section { border-radius: var(--radius-lg); padding: var(--card-spacing); }
+.device-list-page .edit-section-head h2,
+.device-list-page .panel-head h2,
+.attachments-page .attachment-list-head h2 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  line-height: 1.35;
+  margin: 0;
+}
+.device-list-page .panel-head p,
+.device-list-page .edit-section-head p { color: var(--ui-muted, var(--muted)); font-size: 12px; line-height: 1.5; margin-block: 4px 0; }
+:is(.device-list-page, .attachments-page) .list-polish-toolbar,
+.attachments-page .attachment-list-head {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--form-spacing);
+  justify-content: space-between;
+  margin-block: var(--form-spacing);
+  min-width: 0;
+}
+:is(.device-list-page, .attachments-page) .list-polish-count { color: var(--ui-muted, var(--muted)); font-size: 12px; font-variant-numeric: tabular-nums; margin: 0; }
+:is(.device-list-page, .attachments-page) .list-polish-search { display: block; flex: 0 1 360px; margin: 0; min-width: 0; }
+:is(.device-list-page, .attachments-page) .list-polish-search input {
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  height: var(--ui-control-height, 40px);
+  margin: 0;
+  min-height: var(--ui-control-height, 40px);
+  width: 100%;
+}
+:is(.device-list-page, .attachments-page) .list-polish-scroll {
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-md);
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-block: var(--ui-control-height, 40px);
+  -webkit-overflow-scrolling: touch;
+}
+.device-list-page .list-polish-scroll { max-height: min(64dvh, 44rem); }
+.device-list-page .list-polish-scroll table { margin: 0; min-width: 740px; width: 100%; }
+.device-list-page .list-polish-scroll .device-position-table { min-width: 1100px; }
+.device-list-page .list-polish-scroll thead { position: sticky; top: 0; z-index: 2; }
+.device-list-page .list-polish-scroll th { background: var(--surface-muted); font-size: 11px; padding: 10px 12px; }
+.device-list-page .list-polish-scroll td { height: var(--table-row-height); padding: 6px 10px; }
+.device-list-page .list-polish-scroll :is(input, select) { border-radius: var(--radius-md); min-height: var(--ui-control-height-sm, 36px); }
+.device-list-page .list-polish-scroll tbody tr:focus-within,
+.attachments-page .attachment-file-row:focus-within {
+  background: var(--ui-selected, var(--surface-muted));
+  box-shadow: inset 3px 0 var(--accent);
+}
+:is(.device-list-page, .attachments-page) .list-polish-empty {
+  background: var(--surface-muted);
+  border: 1px dashed var(--line, var(--border));
+  border-radius: var(--radius-md);
+  color: var(--ui-muted, var(--muted));
+  font-size: 13px;
+  line-height: 1.6;
+  margin: var(--form-spacing) 0 0;
+  padding: var(--card-spacing);
+  text-align: center;
+}
+:is(.device-list-page, .attachments-page) [data-list-rows] > [hidden],
+:is(.device-list-page, .attachments-page) .list-polish-empty[hidden] { display: none !important; }
+.attachments-page .attachment-list-head { margin-block: 0 var(--form-spacing); }
+.attachments-page .attachment-list-columns,
+.attachments-page .attachment-file-row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(240px, 1fr) minmax(150px, .4fr) 72px 176px;
+  min-width: 720px;
+  padding: 8px 12px;
+}
+.attachments-page .attachment-file-row { min-height: var(--table-row-height); }
+.attachments-page .attachment-list-columns { min-height: var(--ui-control-height-sm, 36px); }
+.attachments-page .attachment-file-actions { grid-column: auto; grid-row: auto; }
+.attachments-page .attachment-file-usage { grid-column: auto; font-size: 12px; }
+.attachments-page .attachment-file-size { grid-column: auto; text-align: left; }
+.attachments-page .attachment-name-button { border-radius: var(--radius-md); font-size: 13px; min-height: var(--ui-control-height-sm, 36px); }
+.attachments-page .attachment-file-actions :is(button, a),
+.device-list-page .list-polish-scroll :is(button, .button-link) {
+  border-radius: var(--radius-button);
+  min-height: var(--ui-control-height-sm, 36px);
+  min-width: var(--ui-control-height-sm, 36px);
+}
+.attachments-page .attachment-file-actions :is(button, a) { height: var(--ui-control-height-sm, 36px); }
+.attachments-page .attachment-file-missing { background: color-mix(in srgb, var(--danger) 7%, transparent); border-radius: var(--radius-md); padding: 2px 6px; width: fit-content; }
+.attachments-page .attachment-preview-label { display: inline; }
+@media (max-width: 760px) {
+  :is(.device-list-page, .attachments-page) .list-polish-search { flex: 1 1 100%; width: 100%; }
+  :is(.device-list-page, .attachments-page) .list-page-heading { align-items: flex-start; }
+  .device-list-page .panel-head, .device-list-page .edit-section-head { flex-wrap: wrap; }
+  .device-list-page .panel-head .toolbar { width: 100%; }
+  .device-list-page .panel-head .toolbar :is(form, a) { flex: 1 1 auto; }
+  .device-list-page .panel-head .toolbar button { width: 100%; }
+  .attachments-page .attachment-file-name { gap: 8px; }
+}
+@media (pointer: coarse) {
+  :is(.device-list-page, .attachments-page) .list-polish-search input,
+  .attachments-page .attachment-file-actions :is(button, a),
+  .device-list-page .list-polish-scroll :is(input, select, button, .button-link) { min-height: max(44px, var(--ui-control-height)); }
+  .attachments-page .attachment-file-actions :is(button, a) { height: max(44px, var(--ui-control-height)); min-width: 44px; }
+}

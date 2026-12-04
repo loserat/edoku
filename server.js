@@ -1,5 +1,4 @@
 const {protocolKind,protocolTargets,resolveProtocolTarget,assertProtocolPdf}=require('./services/projectProtocolService');
-const SeparatorLayout=require('./public/js/separator-layout');
 const crypto = require("crypto");
 const fs = require("fs");
 const fsp = require("fs/promises");
@@ -47,15 +46,15 @@ const {
   resolveImportDirectory,
   upsertProjectFromData
 } = require("./services/projectArchiveService");
-const { createProjectFolder, fileSafeName, bindProjectScope, legacyOutputStatus, resolveProjectSource } = require("./services/projectService");
+const { fileSafeName } = require("./services/projectService");
 const { installAsyncHandlers, createCsrfProtection, createAuthLimiter, createRequestLimiter, createResourceGuard, createBodyLimiter } = require("./services/requestSecurityService");
 const { createAuditService } = require("./services/auditService");
 const { buildDashboardStats } = require("./services/dashboardService");
-const { brandschutzPhotosRelevant, inspectBrandschutzPhotos } = require("./services/brandschutzPhotoService");
-const { buildExportPreview } = require("./services/exportPreviewService");
-const { listPdfPreviewFiles, listFinalExportFiles, resolvePdfPreviewFile, resolveExportDownloadFile } = require("./services/pdfPreviewService");
-const { buildExportliste, prepareFinalExport } = require("./services/exportService");
-const { generateBrandschutzPdf, generateDeckblaetter, generateFormularPdfs, generateGeraetelisten, generateInhaltsverzeichnis, generateOrdnerruecken, generateTrennstreifen, getOrdnerRueckenLayouts, getOrdnerRueckenPrintPlan, getTrennstreifenEntries } = require("./services/pdfService");
+const { inspectBrandschutzPhotos } = require("./services/brandschutzPhotoService");
+
+const { listPdfPreviewFiles } = require("./services/pdfPreviewService");
+const { buildExportliste } = require("./services/exportService");
+
 const { sortDocuments } = require("./services/chapterNumberingService");
 const { BRANDSCHUTZ_REQUIRED_FIELDS, addBrandschutzEintrag, normalizeBrandschutz, normalizePostedBrandschutz } = require("./services/brandschutzService");
 const {
@@ -68,7 +67,7 @@ const {
   normalizePostedGeraetelistenVorlagen,
   syncGeraetelistenFromLeistungsbereiche
 } = require("./services/geraetelistenService");
-const { formEnabledForLeistungsbereiche, mergeFormTemplates, normalizePostedFormTemplates } = require("./services/formTemplateService");
+const { normalizePostedFormTemplates } = require("./services/formTemplateService");
 const {
   flattenSystemConfigForLegacy,
   buildGeraetelistenSuggestions,
@@ -110,7 +109,7 @@ const {
   defaultDocumentMetaForCategory,
   updateAttachmentDocumentMeta
 } = require("./services/documentAttachmentService");
-const { buildDocumentationAttachmentEntries, numberMatrixForExport, estimateBinderCount: countBinders } = require("./services/documentationPlanService");
+const { buildDocumentationAttachmentEntries, numberMatrixForExport } = require("./services/documentationPlanService");
 const apiRoutes = require("./src/routes/api.routes");
 const { createIntegrationRouter } = require("./src/routes/integration.routes");
 const { createApiTokenService } = require("./services/apiTokenService");
@@ -119,7 +118,6 @@ const { scopes: apiScopes } = require("./src/api/schemas");
 const { createIntegrationSettingsService } = require("./services/integrationSettingsService");
 const { createDocumentAssistantRouter } = require("./src/routes/documentAssistant.routes");
 const workspace = require("./services/projectWorkspaceService");
-const { generateCompleteDocumentation } = workspace;
 const { createExportJobService } = require("./services/exportJobService");
 
 // ! WICHTIG: Zentrale Pfade der Anwendung. Alle Dateioperationen werden relativ zu
@@ -241,6 +239,7 @@ app.all('/mcp', (req,res,next) => remoteMcp(req,res).catch(next));
 app.use(express.static(path.join(ROOT_DIR, "public")));
 app.use(express.urlencoded({ extended: true, limit: "2mb", parameterLimit: 10000, depth: 16 }));
 app.use(express.json({ limit: "2mb" }));
+app.use(require('./services/requestTimingService').createRequestTiming());
 app.use(parseCookies);
 app.use(attachUser);
 // API und der oben getrennte MCP-Zugang nutzen Bearer vor der Formular-CSRF-Prüfung.
@@ -277,52 +276,9 @@ app.use("/assistent", createDocumentAssistantRouter({ root: ROOT_DIR, audit, exp
 app.use("/api", apiRoutes);
 app.use(projectStore.projectDataRequest(ROOT_DIR));
 
-// * INFO: Gemeinsamer Template-Kontext für eingeloggte Benutzer. Die Views nutzen diese
-// * INFO: Werte für Flash-Meldungen, Projektanzeige und die Projektliste in der Sidebar.
-app.use(async (req, res, next) => {
-  res.locals.flash = flashFromQuery(req);
-  res.locals.currentProjectId = "";
-  res.locals.currentProjectName = "";
-  res.locals.currentProjectNumber = "";
-  res.locals.projectSidebarProjects = [];
-  res.locals.showBrandschutzNavigation = false;
-  res.locals.storageWarning = "";
-  res.locals.deleteConfirmDialogs = true;
-  res.locals.systemSettings = mergeSystemSettings(DEFAULT_SYSTEM_SETTINGS);
-
-  try {
-    const systemSettings = mergeSystemSettings(await readJson(path.join(CONFIG_DIR, "systemEinstellungen.json"), DEFAULT_SYSTEM_SETTINGS));
-    res.locals.systemSettings = systemSettings;
-    res.locals.deleteConfirmDialogs = systemSettings.deleteConfirmDialogs !== false;
-  } catch (error) {
-    console.error("Systemeinstellungen konnten nicht vorbereitet werden:", error.message);
-  }
-
-  if (!req.user) return next();
-
-  try {
-    const current = await ensureCurrentProject(ROOT_DIR, DATA_DIR, req.user.id);
-    if (!current) return next();
-    res.locals.currentProjectId = current.projectId;
-    res.locals.projectOwnerId = current.userId;
-    res.locals.projectDataRevision = projectStore.projectDataRevision(ROOT_DIR,current.userId,current.projectId);
-    res.locals.projectSidebarProjects = await listProjects(ROOT_DIR, req.user.id);
-    const currentProject = res.locals.projectSidebarProjects.find((project) => project.id === current.projectId);
-    if (currentProject && legacyOutputStatus(ROOT_DIR, bindProjectScope(currentProject, current.userId, current.projectId)) === "ambiguous") {
-      res.locals.storageWarning = "Gemeinsam genutzte Alt-Ausgaben bleiben als historischer Bestand erhalten. Neue Ausgaben werden getrennt gespeichert. Projektarchive enthalten nur eindeutig zugehörige Dateien; der alte Exportindex bleibt als Begleitmetadaten erhalten.";
-    }
-    res.locals.currentProjectName = currentProject ? currentProject.projektname || currentProject.id : current.projectId;
-    res.locals.currentProjectNumber = currentProject ? currentProject.projektnummer || "" : "";
-    const files = await getCurrentDataFiles(ROOT_DIR, DATA_DIR, req.user.id);
-    const leistungsbereiche = await readJson(files.leistungsbereiche, { aktiv: [] });
-    res.locals.showBrandschutzNavigation = Array.isArray(leistungsbereiche.aktiv) && leistungsbereiche.aktiv.includes("Brandschutzabschottungen");
-  } catch (error) {
-    console.error("Projektkontext konnte nicht vorbereitet werden:", error.message);
-    return next(error);
-  }
-
-  next();
-});
+app.use(require('./src/middleware/guiContext').createGuiContext({
+  root: ROOT_DIR, configDir: CONFIG_DIR, dataDir: DATA_DIR, flashFromQuery
+}));
 
 // Direkte Projektlinks und alte Formulare dürfen keinen Ersatzbestand erzeugen.
 app.use((req, res, next) => {
@@ -654,7 +610,7 @@ app.post("/logout", (req, res) => {
 
 app.use(blockViewerWrites);
 app.use((req,res,next) => {
-  const accountPaths = new Set(['/einstellungen/ersteller','/einstellungen/unterschrift','/einstellungen/unterschrift/entfernen','/einstellungen/mandant','/einstellungen/ersteller-logo','/einstellungen/ersteller-logo/loeschen']);
+  const accountPaths = new Set(['/einstellungen/profil','/einstellungen/ersteller','/einstellungen/unterschrift','/einstellungen/unterschrift/entfernen','/einstellungen/mandant','/einstellungen/ersteller-logo','/einstellungen/ersteller-logo/loeschen']);
   if (!["GET","HEAD","OPTIONS"].includes(req.method) && ((req.path.startsWith("/einstellungen") && !accountPaths.has(req.path)) || /^\/geraetelisten\/[^/]+\/vorlagen$/.test(req.path))) return requireSystemAdmin(req,res,next);
   next();
 });
@@ -893,12 +849,20 @@ app.post("/dokumente/aktualisieren", requireAuth, async (req, res) => {
   redirectWithFlash(res, "/dokumente", "success", "Dokumentenmatrix wurde aktualisiert.");
 });
 
+const deviceEditor = require('./src/routes/device-editor.routes');
+deviceEditor.registerDeviceEditor(app, { root: ROOT_DIR, requireAuth, currentFiles, readJson });
+
 // * INFO: Gerätelisten: Positionen pro aktivem Leistungsbereich tabellarisch bearbeiten.
 app.get("/geraetelisten", requireAuth, async (req, res, next) => {
   try {
     const data = await loadCurrent(req);
     const nurAktive = req.query.aktiv === "1";
     const listen = nurAktive ? data.geraetelisten.filter((liste) => liste.aktiv) : data.geraetelisten;
+    if (req.query.ansicht === 'seiten' || data.geraetelisten.reduce((n, list) => n + (list.positionen?.length || 0), 0) > deviceEditor.LARGE_LIST_THRESHOLD) {
+      res.set('Cache-Control', 'no-store');
+      const files = await currentFiles(req), rawLists = await readJson(files.geraetelisten, []);
+      return res.render('deviceEditor', { active: 'geraetelisten', editor: deviceEditor.pageView(nurAktive ? rawLists.filter(list => list.aktiv) : rawLists, req.query) });
+    }
     const bedienungsanleitungen = normalizeAttachments(data.anhaenge)
       .filter((entry) => entry.category === "Bedienungsanleitungen" && entry.mimeType === "application/pdf")
       .sort((a, b) => String(a.title || a.originalName || "").localeCompare(String(b.title || b.originalName || ""), "de", {
@@ -1024,270 +988,8 @@ app.post("/brandschutz/hinzufuegen", requireAuth, async (req, res) => {
 });
 
 // * INFO: Export: Vorschau, PDF-Erzeugung, Exportliste und finaler Projekt-Export.
-app.get("/export", requireAuth, async (req, res, next) => {
-  try {
-    const data = await loadCurrent(req);
-    data.exportliste = await currentExportEntries(data);
-    const pdfPreviewFiles = await listPdfPreviewFiles(ROOT_DIR, data.projekt);
-    const finalExportFiles = await listFinalExportFiles(ROOT_DIR, data.projekt);
-    const ordnerrueckenSettings = (((data.systemSettings || {}).export || {}).ordnerruecken || {});
-
-    res.render("export", {
-      active: "export",
-      systemSettings: data.systemSettings,
-      exportliste: data.exportliste,
-      ordnerstruktur: data.ordnerstruktur,
-      dokumente: sortDocuments(numberMatrixForExport(data.matrix, data.geraetelisten, data.anhaenge, data.leistungsbereiche, data.projekt)),
-      preview: buildExportPreview({
-        projekt: data.projekt,
-        matrix: data.matrix,
-        exportliste: data.exportliste,
-        projektSysteme: data.projektSysteme,
-        geraetelisten: data.geraetelisten, anhaenge: data.anhaenge, leistungsbereiche: data.leistungsbereiche
-      }),
-      pdfPreviewFiles,
-      finalExportFiles,
-      ordnerrueckenSettings,
-      binderLayouts: getOrdnerRueckenLayouts(),
-      separatorEntries:getTrennstreifenEntries(data.projekt,data.matrix,data.geraetelisten,data.anhaenge,data.leistungsbereiche),
-      estimatedBinderCount: estimateBinderCount(data)
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-app.post("/export/matrix", requireAuth, async (req, res) => {
-  try {
-    const files = await currentFiles(req);
-    await writeJson(files.dokumentenmatrix, updateMatrixOutputSelection(await readJson(files.dokumentenmatrix, []), req.body));
-    okOrRedirect(req, res, "/export");
-  } catch (error) {
-    fail(req, res, "/export", error);
-  }
-});
-
-app.post("/export/matrix/aktualisieren", requireAuth, async (req, res) => {
-  try {
-    const files = await currentFiles(req);
-    await syncProjectDerivedData(files);
-    redirectWithFlash(res, "/export", "success", "Dokumentenmatrix wurde aktualisiert.");
-  } catch (error) {
-    fail(req, res, "/export", error);
-  }
-});
-
-app.get("/export/pdf-preview", requireAuth, async (req, res, next) => {
-  try {
-    const data = await loadCurrent(req);
-    res.sendFile(await resolvePdfPreviewFile(ROOT_DIR, data.projekt, req.query.file));
-  } catch (error) {
-    next(error);
-  }
-});
-
-app.get("/export/download", requireAuth, async (req, res, next) => {
-  try {
-    const data = await loadCurrent(req);
-    res.download(await resolveExportDownloadFile(ROOT_DIR, data.projekt, req.query.file));
-  } catch (error) {
-    next(error);
-  }
-});
-
-async function deletePdfFilesRecursive(folderPath) {
-  let deleted = 0;
-  let entries = [];
-
-  try {
-    entries = await fsp.readdir(folderPath, { withFileTypes: true });
-  } catch (error) {
-    if (error.code === "ENOENT") return 0;
-    throw error;
-  }
-
-  for (const entry of entries) {
-    const entryPath = path.join(folderPath, entry.name);
-    if (entry.isDirectory()) {
-      deleted += await deletePdfFilesRecursive(entryPath);
-    } else if (entry.isFile() && path.extname(entry.name).toLowerCase() === ".pdf") {
-      await fsp.unlink(entryPath);
-      deleted += 1;
-    }
-  }
-
-  return deleted;
-}
-
-async function projectPhotoWarnings(data) {
-  return brandschutzPhotosRelevant(data.matrix, data.leistungsbereiche)
-    ? inspectBrandschutzPhotos(ROOT_DIR, data.projekt, data.brandschutz) : [];
-}
-
-
-function estimateBinderCount(data, capacity) {
-  const pagesPerBinder = capacity || data.systemSettings?.export?.ordnerruecken?.seitenProOrdner || 80;
-  return countBinders(data.exportliste, pagesPerBinder);
-}
-
-app.post("/export/projektordner", requireAuth, async (req, res) => {
-  await createProjectFolder(ROOT_DIR, (await loadCurrent(req)).projekt);
-  redirectWithFlash(res, "/export", "success", "Projektordner wurde erstellt.");
-});
-
-app.post("/export/dokumentation", requireAuth, async (req, res) => {
-  try {
-    const data = await loadCurrent(req);
-    data.systemSettings.personalSignature.enabled = req.body.includeSignature === 'on';
-    await require("./services/signaturePdfService").loadPersonalSignature(ROOT_DIR,data.systemSettings);
-    const generated = await generateCompleteDocumentation(ROOT_DIR, data);
-    const photoWarnings = await projectPhotoWarnings(data);
-    redirectWithFlash(res, "/export", photoWarnings.length ? "warning" : "success", `Dokumentation wurde generiert (${generated.length} PDFs).${photoWarnings.length ? ` ${photoWarnings.length} Brandschutz-Fotoverweis(e) führen zu fehlenden oder nicht zugreifbaren Dateien.` : ""}`);
-  } catch (error) {
-    fail(req, res, "/export", error);
-  }
-});
-
-app.post("/export/pdfs-loeschen", requireAuth, async (req, res) => {
-  try {
-    const data = await loadCurrent(req);
-    const paths = await createProjectFolder(ROOT_DIR, data.projekt);
-    const deleted = await deletePdfFilesRecursive(paths.generatedPath) + await deletePdfFilesRecursive(paths.finalPath);
-    await buildExportliste(ROOT_DIR, data.projekt, data.matrix, data.files.exportliste, data.projektSysteme, data.anhaenge, data.geraetelisten, data.leistungsbereiche, { brandschutz: data.brandschutz });
-    redirectWithFlash(res, "/export", "success", `${deleted} PDF-Datei(en) wurden gelöscht.`);
-  } catch (error) {
-    fail(req, res, "/export", error);
-  }
-});
-
-app.post("/export/inhaltsverzeichnis", requireAuth, async (req, res) => {
-  const data = await loadCurrent(req);
-  await generateInhaltsverzeichnis(ROOT_DIR, data.projekt, data.matrix, data.systemSettings, data.geraetelisten, data.anhaenge, data.leistungsbereiche);
-  redirectWithFlash(res, "/export", "success", "Inhaltsverzeichnis wurde generiert.");
-});
-
-app.post("/export/formulare", requireAuth, async (req, res) => {
-  const data = await loadCurrent(req);
-    data.systemSettings.personalSignature.enabled = req.body.includeSignature === 'on';
-    await require("./services/signaturePdfService").loadPersonalSignature(ROOT_DIR,data.systemSettings);
-  await generateFormularPdfs(ROOT_DIR, data.projekt, data.matrix, data.leistungsbereiche, data.systemConfig, data.projektSysteme, data.templates, data.systemSettings, data.geraetelisten, data.anhaenge);
-  redirectWithFlash(res, "/export", "success", "Formular-PDFs wurden generiert.");
-});
-
-app.post("/export/geraetelisten", requireAuth, async (req, res) => {
-  const data = await loadCurrent(req);
-  await generateGeraetelisten(ROOT_DIR, data.projekt, data.geraetelisten, data.systemSettings, data.matrix, data.leistungsbereiche, data.anhaenge);
-  redirectWithFlash(res, "/export", "success", "Gerätelisten wurden generiert.");
-});
-
-app.post("/export/brandschutz", requireAuth, async (req, res) => {
-  const data = await loadCurrent(req);
-  await generateBrandschutzPdf(ROOT_DIR, data.projekt, data.brandschutz, data.systemSettings, data.matrix, data.geraetelisten, data.leistungsbereiche, data.anhaenge);
-  const photoWarnings = await inspectBrandschutzPhotos(ROOT_DIR, data.projekt, data.brandschutz);
-  redirectWithFlash(res, "/export", photoWarnings.length ? "warning" : "success", `Brandschutzdokumentation wurde generiert.${photoWarnings.length ? ` ${photoWarnings.length} Fotoverweis(e) führen zu fehlenden oder nicht zugreifbaren Dateien.` : ""}`);
-});
-
-app.post("/export/trennstreifen", requireAuth, async (req, res) => {
-  const data = await loadCurrent(req);
-  const settingsPath = path.join(CONFIG_DIR, "systemEinstellungen.json");
-  // * INFO: Die Trennstreifen-Optionen werden gespeichert, damit die UI nach dem Generieren stabil bleibt.
-  const modern=req.body.selectionPresent==='1';
-  let separatorOptions,selectedIds;
-  try {
-    separatorOptions=SeparatorLayout.normalizeOptions({format:req.body.format,
-      showInnenText:req.body.showInnenText==='1',showRegisterTitel:req.body.showRegisterTitel==='1',
-      showProjektinfo:req.body.showProjektinfo==='1',showLogo:req.body.showLogo==='1',
-      showGuides:modern?req.body.showGuides==='1':true,showCutMarks:modern?req.body.showCutMarks==='1':true});
-    selectedIds=modern?(req.body.entryIds===undefined?[]:Array.isArray(req.body.entryIds)?req.body.entryIds:[req.body.entryIds]):undefined;
-    SeparatorLayout.createPlan(getTrennstreifenEntries(data.projekt,data.matrix,data.geraetelisten,data.anhaenge,data.leistungsbereiche),{...separatorOptions,selectedIds});
-  }catch(error){error.status=400;throw error;}
-  const currentSettings = mergeSystemSettings(await readJson(settingsPath, DEFAULT_SYSTEM_SETTINGS));
-  const updatedSettings = {
-    ...currentSettings,
-    export: {
-      ...currentSettings.export,
-      trennstreifen: separatorOptions
-    }
-  };
-  await writeJson(settingsPath, updatedSettings);
-  const generated = await generateTrennstreifen(ROOT_DIR, data.projekt, data.matrix, updatedSettings, data.geraetelisten, data.anhaenge, data.leistungsbereiche, {...separatorOptions,selectedIds});
-  redirectWithFlash(res, "/export", "success", `Trennstreifen wurden separat generiert (${generated.length} PDF).`);
-});
-
-app.post("/export/ordnerruecken", requireAuth, async (req, res) => {
-  const data = await loadCurrent(req);
-  data.exportliste = await currentExportEntries(data);
-  const settingsPath = path.join(CONFIG_DIR, "systemEinstellungen.json");
-  const currentSettings = mergeSystemSettings(await readJson(settingsPath, DEFAULT_SYSTEM_SETTINGS));
-  const pagesPerBinder = Math.max(1, Math.min(5000, Number(req.body.seitenProOrdner) || currentSettings.export.ordnerruecken.seitenProOrdner || 80));
-  const mode = req.body.anzahlModus === "auto" ? "auto" : "manuell";
-  const format = req.body.format === "schmal"
-    ? "38x192-r"
-    : req.body.format === "breit"
-      ? "61x192-r"
-      : getOrdnerRueckenLayouts().some(layout => layout.key === req.body.format)
-        ? req.body.format
-        : "61x192-r";
-  const binderOptions = {
-    format,
-    anzahlModus: mode,
-    ordnerAnzahl: mode === "auto" ? estimateBinderCount(data, pagesPerBinder) : Math.max(1, Math.min(999, Math.trunc(Number(req.body.ordnerAnzahl) || 1))),
-    seitenProOrdner: pagesPerBinder,
-    textausrichtung: req.body.textausrichtung === "quer" ? "quer" : "laengs",
-    showLogo: req.body.showLogo === "1",
-    showProjektname: req.body.showProjektname === "1",
-    showProjektnummer: req.body.showProjektnummer === "1",
-    showAuftraggeber: req.body.showAuftraggeber === "1",
-    showLiegenschaft: req.body.showLiegenschaft === "1",
-    showBaumassnahme: req.body.showBaumassnahme === "1",
-    showOrdnernummer: req.body.showOrdnernummer === "1",
-    showFormatHint: req.body.showFormatHint === "1"
-  };
-  // Vor Speicherung/Dateierzeugung prüfen; die Bogenbelegung nicht dauerhaft speichern.
-  const printOptions = { ...binderOptions, ausgelasseneFelder: req.body.ausgelasseneFelder ?? [] };
-  getOrdnerRueckenPrintPlan(printOptions);
-  const updatedSettings = {
-    ...currentSettings,
-    export: {
-      ...currentSettings.export,
-      ordnerruecken: binderOptions
-    }
-  };
-  await writeJson(settingsPath, updatedSettings);
-  const generated = await generateOrdnerruecken(ROOT_DIR, data.projekt, updatedSettings, printOptions);
-  const message = `Ordnerrücken wurden generiert (${generated.length} PDF, ${binderOptions.ordnerAnzahl} Ordner).`;
-  if ((req.headers.accept || "").includes("application/json")) {
-    const paths = await createProjectFolder(ROOT_DIR, data.projekt);
-    const pdfId = path.relative(paths.projectPath, generated[0]).split(path.sep).join("/");
-    return res.json({ ok: true, message, pdfUrl: `/export/pdf-preview?file=${encodeURIComponent(pdfId)}` });
-  }
-  redirectWithFlash(res, "/export#ordnerruecken", "success", message);
-});
-
-app.post("/export/exportliste", requireAuth, async (req, res) => {
-  const data = await loadCurrent(req);
-  await buildExportliste(ROOT_DIR, data.projekt, data.matrix, data.files.exportliste, data.projektSysteme, data.anhaenge, data.geraetelisten, data.leistungsbereiche, { brandschutz: data.brandschutz });
-  redirectWithFlash(res, "/export", "success", "Exportliste wurde aktualisiert.");
-});
-
-app.post("/export/final", requireAuth, async (req, res) => {
-  try {
-    const data = await loadCurrent(req);
-    data.systemSettings.personalSignature.enabled = req.body.includeSignature === 'on';
-    await require("./services/signaturePdfService").loadPersonalSignature(ROOT_DIR,data.systemSettings);
-    await generateCompleteDocumentation(ROOT_DIR, data);
-    const result = await prepareFinalExport(ROOT_DIR, data.projekt, data.matrix, data.files.exportliste, { systemSettings: data.systemSettings, brandschutz: data.brandschutz, leistungsbereiche: data.leistungsbereiche });
-    const missingPdfs = result.missingFiles.length + result.skippedMergeFiles.length + result.unassignedFiles.length;
-    const warnings = missingPdfs + result.photoWarnings.length;
-    const notes = [missingPdfs ? `${missingPdfs} PDF-Datei(en) fehlen oder konnten nicht übernommen werden.` : "",
-      result.photoWarnings.length ? `${result.photoWarnings.length} Brandschutz-Fotoverweis(e) führen zu fehlenden oder nicht zugreifbaren Dateien.` : ""].filter(Boolean);
-    const message = `${warnings ? "Unvollständiger Export" : "Export erstellt"}: Gesamt-PDF mit ${result.completePdfPages} Seiten, ${result.summary.present} Einzel-PDFs.${notes.length ? ` ${notes.join(" ")} Details in der Reihenfolge-Datei.` : ""}`;
-    // Die vollständige Indexberechnung bleibt auch bei fachlich unvollständiger Ausgabe gültig.
-    res.locals.projectDataCommitOnWarning = true;
-    redirectWithFlash(res, "/export", warnings ? "error" : "success", message.trim());
-  } catch (error) {
-    fail(req, res, "/export", error);
-  }
+require('./src/routes/export-ui.routes').registerExportUiRoutes(app, {
+  ROOT_DIR, CONFIG_DIR, loadCurrent, currentFiles, currentExportEntries, updateMatrixOutputSelection, syncProjectDerivedData, okOrRedirect, redirectWithFlash, fail
 });
 
 // * INFO: Einstellungen: Systemvorgaben, Erstellerstammdaten, Ordnerstruktur und Formulare.
@@ -1297,6 +999,15 @@ async function renderSettings(req, res, { createdToken = null, integrationError 
     const isSystemAdmin = req.user && req.user.role === "systemadmin";
     const areaFiles=res.locals.currentProjectId?await currentFiles(req):null;
     const areaEditorState=require('./services/areaSettingsPresentation').areaEditorView({areas:areaFiles?await readJson(areaFiles.leistungsbereiche,data.leistungsbereiche):data.leistungsbereiche,rawTemplates:await readJson(path.join(CONFIG_DIR,'formularTemplates.json'),{}),projectName:res.locals.currentProjectName,hasProject:Boolean(areaFiles)});
+    const managedProfiles=isSystemAdmin ? await Promise.all(listUsers().map(async account=>{
+      const tenant=tenantAccess.tenantForUser(account.id);
+      try {
+        const profile=(await creatorProfiles.userCreatorSettings(ROOT_DIR,account.id)).personalProfile;
+        return {...account,tenant,profile:Object.fromEntries(['name','bearbeiter','telefon','email'].map(key=>[key,profile[key]||''])),profileRevision:creatorProfiles.revisionForProfile(profile)};
+      } catch {
+        return {...account,tenant,profile:{},profileRevision:'',profileUnavailable:true};
+      }
+    })) : [];
     const policySnapshot=await systemPolicy.snapshot();
     res.render("einstellungen", {
       active: "einstellungen",
@@ -1316,10 +1027,11 @@ async function renderSettings(req, res, { createdToken = null, integrationError 
       integrationOverview: require('./services/integrationPresentationService').summary(),
       availableProjects: (await listProjects(ROOT_DIR, req.user.id)).filter(project => project.status !== "geloescht"),
       integrationOrigin: process.env.APP_ORIGIN || `${req.protocol}://${req.get("host")}`,
-      users: isSystemAdmin ? listUsers().map(account => ({ ...account, tenant: tenantAccess.tenantForUser(account.id) })) : [],
+      users: managedProfiles,
       currentTenant: tenantAccess.tenantForUser(req.user.id),
       tenants: isSystemAdmin ? tenantAccess.listTenants() : [],
       personalProfile: data.systemSettings.personalProfile,
+      personalProfileRevision: creatorProfiles.revisionForProfile(data.systemSettings.personalProfile),
       userRoles: USER_ROLES,
       userRoleLabels: USER_ROLE_LABELS,
       appVersion: APP_VERSION,
@@ -1359,6 +1071,11 @@ app.post('/einstellungen/werkseinstellungen', requireSystemAdmin, resetLimiter.c
   } catch (error) { resetLimiter.failed(req); next(error); }
 });
 app.get("/einstellungen/api", requireAuth, (_req, res) => res.redirect("/einstellungen#api"));
+
+app.get('/einstellungen/sicherung', requireSystemAdmin, async (req, res, next) => {
+  try { res.set('Cache-Control', 'no-store'); res.render('backupStatus', { backup: await require('./services/backupStatusService').backupStatus(ROOT_DIR) }); }
+  catch(error) { next(error); }
+});
 
 app.get(["/einstellungen/log", "/einstellungen/protokoll"], requireSystemAdmin, async (req,res) => {
   res.set('Cache-Control','no-store');
@@ -1475,8 +1192,9 @@ app.post("/einstellungen/benutzer", requireSystemAdmin, async (req, res) => {
     if (!USER_ROLES.includes(req.body.role)) throw Object.assign(new Error("Ungültige Benutzerrolle."), { status: 400 });
     const { passwordHash, salt } = hashSeedPassword(password);
     const now = new Date().toISOString();
+    const userId = `user_${email.replace(/[^a-z0-9_-]+/gi, "_").toLowerCase()}_${crypto.randomBytes(3).toString("hex")}`;
     createUser({
-      id: `user_${email.replace(/[^a-z0-9_-]+/gi, "_").toLowerCase()}_${crypto.randomBytes(3).toString("hex")}`,
+      id: userId,
       email,
       name,
       role: normalizeUserRole(req.body.role),
@@ -1488,7 +1206,7 @@ app.post("/einstellungen/benutzer", requireSystemAdmin, async (req, res) => {
       createdAt: now,
       updatedAt: now
     });
-    okOrRedirect(req, res, "/einstellungen#benutzer", "Benutzer wurde angelegt.");
+    okOrRedirect(req, res, `/einstellungen?editUser=${encodeURIComponent(userId)}#benutzer`, "Benutzer wurde angelegt.");
   } catch (error) {
     fail(req, res, "/einstellungen#benutzer", error);
   }
@@ -1560,12 +1278,22 @@ app.post("/einstellungen/theme/defaults", requireAuth, async (req, res) => {
   }
 });
 
-app.post("/einstellungen/ersteller", requireAuth, async (req, res) => {
+app.post(["/einstellungen/profil", "/einstellungen/ersteller"], requireAuth, async (req, res) => {
   try {
-    await creatorProfiles.saveCreatorFields(ROOT_DIR, req.user.id, req.body);
-    okOrRedirect(req, res, "/einstellungen#ersteller");
+    await creatorProfiles.saveCreatorFields(ROOT_DIR, req.user.id, req.body, { requireRevision: req.path === "/einstellungen/profil" });
+    okOrRedirect(req, res, "/einstellungen#mein-profil", "Persönliches Profil gespeichert.");
   } catch (error) {
-    fail(req, res, "/einstellungen#ersteller", error);
+    fail(req, res, "/einstellungen#mein-profil", error);
+  }
+});
+
+app.post("/einstellungen/benutzer/:userId/profil", requireSystemAdmin, async (req, res) => {
+  try {
+    if (!getUserById(req.params.userId)) throw Object.assign(new Error("Das Benutzerkonto wurde nicht gefunden. Bitte die Benutzerliste neu laden."), { status: 404 });
+    await creatorProfiles.saveCreatorFields(ROOT_DIR, req.params.userId, req.body, { requireRevision: true });
+    okOrRedirect(req, res, "/einstellungen#benutzer", "Persönliches Benutzerprofil gespeichert.");
+  } catch (error) {
+    fail(req, res, "/einstellungen#benutzer", error);
   }
 });
 

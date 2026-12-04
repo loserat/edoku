@@ -3,10 +3,10 @@
 .creator-fields:disabled { opacity: .8; }
 .creator-settings input[type="email"] { min-height: 40px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-solid); color: var(--text); font: inherit; }
 .creator-image-row { display: grid; grid-template-columns: 170px minmax(0,1fr); gap: 24px; align-items: start; border-top: 1px solid var(--line); padding-top: 24px; margin-top: 24px; }
-.creator-image-preview { min-height: 100px; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 12px; color: #64748b; }
+.creator-image-preview { min-height: 100px; border: 1px solid var(--line); border-radius:var(--radius-lg); background: #fff; padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 12px; color: #64748b; }
 .creator-image-preview img { max-width: 100%; max-height: 100px; object-fit: contain; }
 .creator-image-row h3 { font-size: 14px; margin: 0; }
 .creator-image-upload { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 14px 0; }
 .creator-image-upload label { min-width: 0; max-width: 100%; }
-.creator-image-upload input { width: 100%; min-width: 0; max-width: 320px; font-size: 12px; }
+.creator-image-upload input { width: 100%; min-width: 0; max-width: 320px; font-size:var(--font-size-base); }
 @media(max-width:600px) { .creator-image-row { grid-template-columns: minmax(0,1fr); gap: 16px; } .creator-image-preview { max-width: 220px; } }

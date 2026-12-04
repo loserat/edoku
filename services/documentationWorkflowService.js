@@ -161,15 +161,16 @@ function createDocumentationWorkflowService(root) {
       return { listId: list.id, position: value.position, values: value.values, provenanceKey: key, sourceUrl: value.sourceUrl };
     });
   }
-  async function inspect(userId, projectId, { jobId, limit = 8, offset = 0, includeDatasheets = false, view = 'full', sinceCheckpoint } = {}) {
+  async function inspect(userId, projectId, { jobId, limit = 8, offset = 0, includeDatasheets = false, view = 'full', sinceCheckpoint } = {}, assessment) {
     return store.withProjectDataTransaction(async () => {
-      const data = await loadProjectWorkspace(root, userId, projectId);
+      const data = assessment?.data || await loadProjectWorkspace(root, userId, projectId);
       const selectedId = jobId || data.projekt.assistantWorkflow?.jobId;
       const candidates = selectedId ? [] : assistant.list(userId, projectId).filter(job => job.status !== 'closed');
       if (!selectedId && candidates.length > 1) throw fault('Mehrere offene Aufträge: jobId ausdrücklich auswählen.', 409, 'JOB_SELECTION_REQUIRED');
       const job = selectedId || candidates[0]?.id ? matchingJob(userId, projectId, selectedId || candidates[0].id) : null;
       const coverage = await datasheets.inspect(userId, projectId, { data });
       const status = await readinessService.inspect(userId, projectId, { assistantJobId: job?.id || null, data, datasheetCoverage: coverage });
+      if (assessment) Object.assign(assessment, { data, readiness: status });
       const policy = data.projekt.assistantWorkflow?.jobId === job?.id ? data.projekt.assistantWorkflow : null;
       const agent = [], user = [], seen = new Set(), rejectedInternal = [];
       const blockers = coverage.items.filter(article=>article.blocker).map(article=>({...article.blocker,articleId:article.id}));
@@ -391,9 +392,10 @@ function createDocumentationWorkflowService(root) {
           const knowledge = knowledgeService.buildKnowledge(data, job, { tasks: agent, work, requirements: status.requirements });
           knowledgeSummary = { policy: knowledge.policy, ...knowledge.summary, tool: 'edoku_knowledge' };
           for (const fact of knowledge.facts.filter(row => row.needsApplication)) add('agent','materials','APPLY_CONFIRMED_FACT',`Bestätigte Angabe in edoku übernehmen: ${fact.label}`,fact.subject.kind==='project'?{kind:'project',field:fact.key}:{kind:'device',listId:fact.subject.listId,position:fact.subject.position,field:fact.key},{tool:fact.subject.kind==='project'?'edoku_patch_project':'edoku_patch_device_position',factId:fact.id,values:{[fact.key]:fact.value},instructions:'Belegten bestätigten Wert gezielt mit aktueller Projektversion übernehmen; andere Felder und Dateien erhalten. Bei inzwischen abweichendem Bestand erneut abgleichen.'});
+          const dependencyFor = require('./dependencyLookup').dependencyLookup(knowledge.dependencies);
           for (let index = agent.length - 1; index >= 0; index--) {
             const task = agent[index];
-            const node = knowledge.dependencies.find(row => row.taskId === task.id || (task.target?.kind === 'requirement' && row.requirementId === task.target.requirementId));
+            const node = dependencyFor(task);
             if (node && !node.ready) agent.splice(index, 1);
             else if (node) task.dependencies = { ready: true, facts: node.dependsOn.length };
           }
@@ -478,6 +480,11 @@ function createDocumentationWorkflowService(root) {
       };
     });
   }
-  return { inspect, start, ask, recordResearch };
+  async function inspectWithAssessment(userId, projectId, query, data) {
+    const assessment = { data };
+    const plan = await inspect(userId, projectId, query, assessment);
+    return { plan, ...assessment };
+  }
+  return { inspect, inspectWithAssessment, start, ask, recordResearch };
 }
 module.exports = { createDocumentationWorkflowService };

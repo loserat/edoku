@@ -187,13 +187,13 @@ function onProjectDataCommit(action) {
   if(!context || context.finished || typeof action!=="function")throw failure("Keine aktive Projektspeichertransaktion.");
   (context.commitActions ||= []).push(action);
 }
-function projectDataRequest(rootDir) {
+function projectDataRequest(rootDir, { includeResponseRevision = true } = {}) {
   return (req,res,next)=>requests.run({snapshots:new Map(),finished:false},()=>{
     const context=requests.getStore();
     const finish=(success)=>{if(!success){context.snapshots.clear();context.finished=true;}else commit(context);};
     const failed=error=>{context.snapshots.clear();context.finished=true;next(error);return res;};
     const json=res.json,send=res.send,redirect=res.redirect;
-    res.json=function(body){try {finish(res.statusCode<400 && body?.ok!==false);if(body && typeof body==="object" && req.user && res.locals.currentProjectId)body={...body,projectDataRevision:projectDataRevision(rootDir,res.locals.projectOwnerId||req.user.id,res.locals.currentProjectId)};}catch(error){return failed(error);}return json.call(this,body);};
+    res.json=function(body){try {finish(res.statusCode<400 && body?.ok!==false);if(includeResponseRevision && body && typeof body==="object" && req.user && res.locals.currentProjectId)body={...body,projectDataRevision:projectDataRevision(rootDir,res.locals.projectOwnerId||req.user.id,res.locals.currentProjectId)};}catch(error){return failed(error);}return json.call(this,body);};
     res.send=function(body){try{finish(res.statusCode<400);}catch(error){return failed(error);}return send.call(this,body);};
     res.redirect=function(...args){try{const url=new URL(String(args.at(-1)),"http://local.invalid");finish(res.statusCode<400 && (!url.searchParams.has("error") || res.locals.projectDataCommitOnWarning===true));}catch(error){return failed(error);}return redirect.apply(this,args);};
     next();

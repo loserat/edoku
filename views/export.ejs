@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="/css/components/separator-printing.css">
     <link rel="stylesheet" href="/css/components/pdf-workspace.css">
     <link rel="stylesheet" href="/css/components/export-signature.css">
+    <link rel="stylesheet" href="/css/components/assistant-export-polish.css">
   </head>
   <body>
     <%# Exportansicht: bündelt PDF-Vorschau, Exportstruktur, Aktionen und finale Exportliste. %>
@@ -19,11 +20,11 @@
           <button class="tab-button" type="button" data-tab-target="zip-export">ZIP-Export</button>
           <button class="tab-button" type="button" data-tab-target="export-einstellungen">Exporteinstellungen</button>
         </nav>
-    <main id="main-content" tabindex="-1" class="page compact-work-page full-width-page">
+    <main id="main-content" tabindex="-1" class="page compact-work-page full-width-page export-polished-page">
       <div class="page-title">
         <p class="eyebrow">Ausgabe</p>
         <h1>Export</h1>
-        <p class="page-subtitle">Projektordner, interne PDFs, Exportliste und finalen Vorbereitungsordner schrittweise erzeugen.</p>
+        <p class="page-subtitle">Dokumente prüfen, Ausgabe vorbereiten und Dateien herunterladen.</p>
       </div>
 
       <%- include("partials/flash", { flash }) %>
@@ -118,7 +119,8 @@
           </div>
 
           <%- include("partials/exportSignature") %>
-          <section class="export-actions export-actions-compact" aria-label="PDFs erzeugen">
+          <section class="export-generation-bar" aria-label="PDFs erzeugen"><div class="export-generation-label"><strong>PDFs erzeugen</strong><span>Die Vorschau zeigt den vorhandenen Stand.</span></div>
+          <div class="export-actions export-actions-compact">
             <form class="export-action-primary" action="/export/dokumentation" method="post" data-signature-generation>
             <%- include("partials/formSecurity") %>
               <input type="hidden" name="includeSignature" value="">
@@ -146,7 +148,7 @@
               <button class="secondary" type="submit" title="Brandschottungen als Bilddokumentation erzeugen"><span>Brandschutz</span>
               </button>
             </form>
-          </section>
+          </div></section>
 
           <% if (selectedPdf) { %>
             <%# PDF-Auswahl: links als baumartige Inhaltsübersicht, rechts die direkte Vorschau. %>
@@ -278,7 +280,7 @@
                   <span>Gesamt-PDF</span>
                   <strong><%= completePdf ? completePdf.name : "Noch nicht erzeugt" %></strong>
                 </div>
-                <span class="badge <%= completePdf ? "on" : "off" %>"><%= completePdf ? "bereit" : "fehlt" %></span>
+                <span class="badge" data-export-state="<%= completePdf ? "ready" : "pending" %>"><%= completePdf ? "bereit" : "fehlt" %></span>
               </div>
               <p>Zusammengeführte Dokumentation für Prüfung und Versand.</p>
               <div class="export-artifact-meta">
@@ -298,7 +300,7 @@
                   <span>ZIP-Export</span>
                   <strong><%= zipFile ? zipFile.name : "Noch nicht erzeugt" %></strong>
                 </div>
-                <span class="badge <%= zipFile ? "on" : "off" %>"><%= zipFile ? "bereit" : "fehlt" %></span>
+                <span class="badge" data-export-state="<%= zipFile ? "ready" : "pending" %>"><%= zipFile ? "bereit" : "fehlt" %></span>
               </div>
               <p>Ordnerstruktur mit PDFs passend zur Exportreihenfolge.</p>
               <div class="export-artifact-meta">
@@ -317,7 +319,7 @@
                   <span>Export-Reihenfolge</span>
                   <strong><%= orderFile ? orderFile.name : "Noch nicht erzeugt" %></strong>
                 </div>
-                <span class="badge <%= orderFile ? "on" : "off" %>"><%= orderFile ? "bereit" : "fehlt" %></span>
+                <span class="badge" data-export-state="<%= orderFile ? "ready" : "pending" %>"><%= orderFile ? "bereit" : "fehlt" %></span>
               </div>
               <p>Textprotokoll der finalen Sortierung und ausgelassenen Dateien.</p>
               <div class="export-artifact-meta">

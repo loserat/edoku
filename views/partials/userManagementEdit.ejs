@@ -1,4 +1,4 @@
-                        <div class="user-modal user-management-dialog" data-user-modal="<%= account.id %>" hidden>
+                        <div class="user-modal user-management-dialog user-profile-dialog" data-user-modal="<%= account.id %>" hidden>
                           <div class="user-modal-backdrop"></div>
                           <section class="user-modal-panel" role="dialog" aria-modal="true" aria-labelledby="edit-user-<%= account.id %>">
                             <header class="user-modal-head">
@@ -13,6 +13,20 @@
                               <span>Rolle: <strong><%= userRoleLabels[account.role] || account.role %></strong></span>
                               <span>Aktualisiert: <strong><%= updatedLabel %></strong></span>
                             </div>
+                            <nav class="user-edit-tabs" role="tablist" aria-label="Benutzer bearbeiten"><button type="button" class="secondary" role="tab" id="user-profile-tab-<%= account.id %>" aria-controls="user-profile-panel-<%= account.id %>" data-user-edit-tab="profile" aria-selected="true" tabindex="0">Erstellerdaten</button><button type="button" class="secondary" role="tab" id="user-access-tab-<%= account.id %>" aria-controls="user-access-panel-<%= account.id %>" data-user-edit-tab="access" aria-selected="false" tabindex="-1">Konto & Zugriff</button></nav>
+                            <section role="tabpanel" id="user-profile-panel-<%= account.id %>" aria-labelledby="user-profile-tab-<%= account.id %>" data-user-edit-panel="profile">
+                              <% if(account.profileUnavailable){ %><p class="users-profile-error" role="alert">Dieses persönliche Profil ist nicht lesbar. Vorhandene Daten bleiben erhalten; die Kontaktbearbeitung ist gesperrt.</p><% }else{ %>
+                              <form action="/einstellungen/benutzer/<%= account.id %>/profil" method="post" class="user-modal-form" data-managed-profile-form>
+                                <%- include('formSecurity',{projectDataRevision:''}) %><input type="hidden" name="profileRevision" value="<%= account.profileRevision %>">
+                                <p class="field-hint">Persönliche Angaben für Dokumente. Login und Zugriffsrechte bleiben unverändert.</p>
+                                <div class="users-create-fields"><label><span>Name für Dokumente</span><input type="text" name="name" value="<%= account.profile?.name || '' %>" maxlength="300"></label><label><span>Funktion / Bearbeiter</span><input type="text" name="bearbeiter" value="<%= account.profile?.bearbeiter || '' %>" maxlength="300"></label><label><span>Kontakt-E-Mail</span><input type="email" name="email" value="<%= account.profile?.email || '' %>" maxlength="320"></label><label><span>Telefon</span><input type="tel" name="telefon" value="<%= account.profile?.telefon || '' %>" maxlength="100"></label></div>
+                                <p class="field-hint">Unterschriften werden ausschließlich vom jeweiligen Benutzer unter „Mein Profil“ gepflegt.</p>
+<p class="users-profile-error" role="alert" data-profile-save-error hidden></p>
+                                <footer class="users-profile-save"><button class="secondary compact-button" type="button" data-user-modal-close>Abbrechen</button><button class="compact-button" type="submit">Erstellerdaten speichern</button></footer>
+                              </form>
+                              <% } %>
+                            </section>
+                            <section role="tabpanel" id="user-access-panel-<%= account.id %>" aria-labelledby="user-access-tab-<%= account.id %>" data-user-edit-panel="access" hidden>
                             <form action="/einstellungen/benutzer/<%= account.id %>/rolle" method="post" class="user-modal-form">
             <%- include("formSecurity") %>
                               <label>
@@ -44,5 +58,6 @@
                               </form>
                               <button class="secondary compact-button" type="button" data-user-modal-close>Schließen</button>
                             </footer>
+                            </section>
                           </section>
                         </div>

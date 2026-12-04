@@ -4,14 +4,14 @@
 .projects-overview-heading p { margin:0; color:var(--muted); font-size:13px; }
 .projects-overview-heading .button-link { margin:0; }
 .projects-overview-tools { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
-.projects-overview-filters { display:flex; gap:3px; padding:3px; border:1px solid var(--line); border-radius:11px; background:var(--surface-muted); }
+.projects-overview-filters { display:flex; gap:3px; padding:3px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface-muted); }
 .projects-overview-filters .secondary { border-color:transparent; background:transparent; color:var(--muted); }
 .projects-overview-filters button[aria-pressed="true"] { background:var(--surface-solid); border-color:var(--line); color:var(--primary); box-shadow:0 1px 3px #0000000c; }
 .projects-overview-filters span { margin-left:6px; font-size:11px; font-variant-numeric:tabular-nums; }
-.projects-overview .secondary { margin:0; min-height:36px; padding:7px 11px; font-size:12px; font-weight:400; border-radius:8px; }
+.projects-overview .secondary { margin:0; min-height:36px; padding:7px 11px; font-size:12px; font-weight:400; border-radius:var(--radius-lg); }
 .projects-overview-search { margin:0; flex:1; min-width:220px; }
-.projects-overview-search input { margin:0; min-height:40px; font-size:12px; }
-.projects-overview-table { min-width:0; max-width:100%; max-height:clamp(320px,calc(100dvh - 380px),760px); overflow:auto; overscroll-behavior:contain; border:1px solid var(--line); border-radius:13px; background:var(--surface-solid); }
+.projects-overview-search input { margin:0; min-height:40px; font-size:var(--font-size-base); }
+.projects-overview-table { min-width:0; max-width:100%; max-height:clamp(320px,calc(100dvh - 380px),760px); overflow:auto; overscroll-behavior:contain; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface-solid); }
 .projects-overview-table table { width:100%; min-width:800px; margin:0; }
 .projects-overview-table th { position:sticky; top:0; z-index:1; padding:13px 16px; font-size:11px; font-weight:500; color:var(--muted); background:var(--surface-solid); border-bottom:1px solid var(--line); }
 .projects-overview-table td { padding:13px 16px; vertical-align:middle; font-size:12px; border-bottom:1px solid var(--line); }
@@ -21,13 +21,13 @@
 .projects-overview-name > span,.projects-overview-open > span { display:block; color:var(--muted); font-size:11px; line-height:1.55; }
 .projects-overview-tags { display:flex; gap:6px; margin-top:6px; }
 .projects-overview-tags:empty { display:none; }
-.projects-overview-tags span { padding:2px 6px; font-size:10px; color:var(--primary); border-radius:5px; background:color-mix(in srgb,var(--primary) 8%,transparent); }
+.projects-overview-tags span { padding:2px 6px; font-size:10px; color:var(--primary); border-radius:var(--radius-lg); background:color-mix(in srgb,var(--primary) 8%,transparent); }
 .projects-overview-tags .is-archived { color:var(--muted); background:var(--surface-muted); }
 .projects-overview-progress { min-width:175px; display:grid; gap:9px; color:var(--muted); font-size:12px; }
 .projects-overview-progress[data-state="complete"] { color:var(--success); }
 .projects-overview-progress[data-state="review"] { color:var(--primary); }
 .projects-overview-progress[data-state="error"] { color:var(--danger); }
-.projects-overview-meter { height:4px; background:var(--surface-muted); border-radius:10px; overflow:hidden; }
+.projects-overview-meter { height:4px; background:var(--surface-muted); border-radius:var(--radius-lg); overflow:hidden; }
 .projects-overview-meter > span { display:block; height:100%; background:linear-gradient(90deg,var(--primary),#26b8b2); border-radius:inherit; }
 .projects-overview-open { min-width:130px; }
 .projects-overview-open > span[data-project-review]:not(:empty) { color:var(--primary); margin-top:4px; }

@@ -2,7 +2,7 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.6.2` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.0` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.31.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.32.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
@@ -18,6 +18,22 @@
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v2` | `services/documentationMaterialPolicy.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
+
+## Listen und Abschluss 0.8.0
+
+Neue GUI-Wege für seitenweises Bearbeiten, Dateivergleich und Sicherungsstatus erhöhen die Anwendungsversion. Öffentliche API/MCP-Verträge, Fortschritts- und Produktprüfregeln sowie das Datenbankschema bleiben unverändert.
+
+## Performancepflege 0.7.1
+
+Gezielte Laufzeitoptimierung und Codeaufteilung erhöhen nur die Anwendungsversion. Aufgaben-/Produktregeln, HTTP-API 3.31.0, MCP 3.32.0 und Datenbankschema bleiben unverändert. Erzeugte API-Referenzen nach Quellenänderungen erneut prüfen; Prüfsummenänderungen sind keine neue API-Funktion.
+
+## Oberflächenausbau 0.7.0
+
+Der gemeinsame Ausbau von Listen, Dialogen, Formrückmeldungen und Arbeitsbereichen erhöht ausschließlich die Anwendungsversion. HTTP-API 3.31.0, MCP 3.32.0, Fachregeln, Fortschrittsberechnung und Datenbankschema bleiben unverändert.
+
+## Benutzerprofile 0.6.3
+
+Zusammenführung von Erstellerdaten und Benutzerverwaltung mit Kontakt-E-Mail und revisionsgeschütztem GUI-Speicherweg. Anwendungsversion erhöht; HTTP-API 3.31.0, MCP 3.32.0 und Datenbankschema unverändert. Bestehende persönliche Profildateien werden weiterverwendet, keine Loginmigration.
 
 ## Theme-Oberfläche 0.6.2
 

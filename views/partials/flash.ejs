@@ -1,14 +1,7 @@
 <% if (flash && (flash.success || flash.error || flash.warning)) { %>
-  <%# * INFO: Flash-Meldungen schweben als Toast, damit sie das Seitenlayout nicht verschieben. %>
-  <div class="flash-toast-stack" aria-live="polite" aria-atomic="true">
-    <% if (flash.success) { %>
-      <p class="notice success"><%= flash.success %></p>
-    <% } %>
-    <% if (flash.error) { %>
-      <p class="notice error"><%= flash.error %></p>
-    <% } %>
-    <% if (flash.warning) { %>
-      <p class="notice warning"><%= flash.warning %></p>
-    <% } %>
+  <div class="flash-toast-stack">
+    <% if (flash.success) { %><p class="notice success" role="status"><%= flash.success %></p><% } %>
+    <% if (flash.error) { %><p class="notice error" role="alert" data-persistent><span><%= flash.error %></span><button type="button" class="notice-dismiss" data-dismiss-notice aria-label="Fehlermeldung schließen">×</button></p><% } %>
+    <% if (flash.warning) { %><p class="notice warning" role="status" data-persistent><span><%= flash.warning %></span><button type="button" class="notice-dismiss" data-dismiss-notice aria-label="Hinweis schließen">×</button></p><% } %>
   </div>
 <% } %>

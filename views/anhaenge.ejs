@@ -3,6 +3,7 @@
   <head>
     <%- include("partials/head", { pageTitle: "Anhänge" }) %>
     <link rel="stylesheet" href="/css/components/attachment-drop.css">
+    <link rel="stylesheet" href="/css/components/list-polish.css">
   </head>
   <body>
     <%# Anhangsverwaltung: Upload, Metadaten und Zuordnung laufen immer in der aktuell ausgewählten Kategorie. %>
@@ -17,9 +18,9 @@
         <% }) %>
       </datalist>
 
-      <section class="attachment-topline">
+      <section class="attachment-topline list-page-heading">
         <div class="attachment-title-block">
-          <p class="eyebrow">Projektdateien</p>
+          <p class="eyebrow">Anhänge</p>
           <h1><%= selectedKategorie || "Anhänge" %></h1>
           <p class="page-subtitle compact-subtitle">
             <% if (['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie)) { %>
@@ -141,23 +142,21 @@
       <section class="attachment-workspace attachment-workspace-single">
         <section class="attachment-main">
           <%# Dateiliste der aktuellen Kategorie. PDFs erhalten Export-Metadaten, Bilder können Brandschottungen zugeordnet werden. %>
-          <section class="panel-card attachment-list-card">
+          <section class="panel-card attachment-list-card polished-list-panel" data-list-polish data-list-unit="Dateien">
             <div class="panel-head compact attachment-list-head">
               <div>
                 <h2>Dateien</h2>
-                <p><%= anhaenge.length %> Datei<%= anhaenge.length === 1 ? "" : "en" %></p>
+                <p class="list-polish-count" data-list-count aria-live="polite"><%= anhaenge.length %> Datei<%= anhaenge.length === 1 ? "" : "en" %></p>
               </div>
+              <label class="list-polish-search"><span class="sr-only">Dateien in <%= selectedKategorie %> durchsuchen</span><input type="search" placeholder="Dateiname oder Verwendung suchen …" data-list-search autocomplete="off"></label>
             </div>
-            <div class="attachment-list-scroll" role="region" aria-label="Dateiliste" tabindex="0">
+            <div class="attachment-list-scroll list-polish-scroll" role="region" aria-label="Dateiliste" tabindex="0">
             <% if (anhaenge.length) { %>
               <div class="attachment-list-columns" aria-hidden="true">
                 <span>Datei</span><span>Verwendung</span><span>Größe</span><span>Aktionen</span>
               </div>
             <% } %>
-            <ul class="attachment-file-list" aria-label="Dateien in <%= selectedKategorie %>">
-              <% if (!anhaenge.length) { %>
-                <li class="attachment-empty">Noch keine Anhänge in dieser Kategorie vorhanden.</li>
-              <% } %>
+            <ul class="attachment-file-list" data-list-rows aria-label="Dateien in <%= selectedKategorie %>">
               <% anhaenge.forEach((entry) => { %>
                 <%
                   const assignedFoto1Id = entry.assignedFoto1 && entry.assignedFoto1[0] ? entry.assignedFoto1[0].id : "";
@@ -167,7 +166,7 @@
                   const formatSource = String(entry.fileName || entry.originalName || entry.mimeType || "");
                   const fileFormat = (formatSource.includes(".") ? formatSource.split(".").pop() : entry.isPdf ? "PDF" : entry.isImage ? "IMG" : "DATEI").toUpperCase();
                 %>
-                <li class="attachment-file-row">
+                <li class="attachment-file-row" data-list-search-text="<%= [entry.title, entry.originalName, entry.documentStatus].filter(Boolean).join(' ') %>">
                   <div class="attachment-file-name">
                     <span class="attachment-format-badge <%= entry.isImage ? "is-image" : entry.isPdf ? "is-pdf" : "" %>" aria-hidden="true"><%= fileFormat %></span>
                     <div class="attachment-file-label">
@@ -380,6 +379,7 @@
                 </li>
               <% }) %>
             </ul>
+            <p class="list-polish-empty" data-list-empty data-list-empty-text="Noch keine Dateien in dieser Kategorie. Dateien oben hinzufügen oder hier ablegen." <%= anhaenge.length ? 'hidden' : '' %>>Noch keine Dateien in dieser Kategorie. Dateien oben hinzufügen oder hier ablegen.</p>
             </div>
           </section>
         </section>
@@ -389,5 +389,6 @@
     <script id="attachment-category-defaults-json" type="application/json"><%- jsonForHtml(documentAttachmentCategories.reduce((defaults, entry) => ({ ...defaults, [entry.category]: entry }), {})) %></script>
     <script src="/js/app.js"></script>
     <script src="/js/attachment-drop.js"></script>
+    <script src="/js/list-polish.js"></script>
   </body>
 </html>

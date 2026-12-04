@@ -1,0 +1,56 @@
+/* Shared screen UI: user theme values stay the single source for geometry and colors. */
+:root {
+ --ui-control-height:40px; --ui-control-height-sm:36px;
+ --ui-header-title-size:var(--font-size-heading,24px);
+ --ui-panel-radius:var(--radius-lg); --ui-dialog-radius:var(--radius-lg);
+ --ui-control-radius:var(--radius-md); --ui-button-radius:var(--radius-button);
+ --ui-muted:var(--muted); --ui-dialog-sm:520px; --ui-dialog-md:720px; --ui-dialog-lg:960px;
+}
+@media screen {
+ .page :is(.page-title,.dashboard-title) { gap:16px; align-items:center; }
+ .page :is(.page-title,.dashboard-title) h1 { font-size:var(--ui-header-title-size); font-weight:600; letter-spacing:-.5px; }
+ .page :is(.page-subtitle,.compact-subtitle) { font-size:var(--font-size-label); line-height:1.6; max-width:76ch; }
+ .page :is(.panel-head,.compact-head) { gap:16px; align-items:center; }
+ .page :is(.panel-actions,.toolbar) { gap:8px; flex-wrap:wrap; }
+ :is(.page,dialog,.user-modal-panel,.attachment-modal-panel) :is(button,.button-link) { font-family:inherit; font-weight:500; }
+ :is(.page,dialog,.user-modal-panel,.attachment-modal-panel) .compact-button { min-height:var(--ui-control-height-sm); border-radius:var(--ui-button-radius); font-size:var(--font-size-button); }
+ :is(.page,dialog,.user-modal-panel,.attachment-modal-panel) :is(input[type=text],input[type=email],input[type=tel],input[type=password],input[type=search],input[type=url],input[type=date],select,textarea) { min-width:0; border-radius:var(--ui-control-radius); color:var(--text); background:var(--surface-solid); border:var(--border-width) solid var(--line); font:inherit; }
+ :is(.page,dialog,.user-modal-panel,.attachment-modal-panel) :is(input[type=text],input[type=email],input[type=tel],input[type=password],input[type=search],input[type=url],input[type=date],select) { min-height:var(--ui-control-height); padding:8px 11px; }
+ :is(.page,dialog,.user-modal-panel,.attachment-modal-panel) label > span { font-weight:500; }
+ .page :is(.table-wrap,.users-list-wrap) { overscroll-behavior:contain; scrollbar-gutter:stable; }
+ .page .table-wrap:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+ :is(dialog,.user-modal-panel,.attachment-modal-panel,.modal-content) { max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); overscroll-behavior:contain; border-radius:var(--ui-dialog-radius); scroll-padding-block:80px; }
+ .user-modal-panel { width:var(--ui-dialog-sm); }
+ .user-profile-dialog .user-modal-panel { width:var(--ui-dialog-md); }
+ .area-editor { width:min(var(--ui-dialog-lg),calc(100vw - 28px)); }
+ :is(.user-modal-head,.attachment-modal-head) { position:sticky; top:0; z-index:3; background:var(--surface-solid); }
+ :is(.user-modal-actions,.attachment-bottom-actions,.area-editor-footer) { position:sticky; bottom:0; z-index:2; background:var(--surface-solid); }
+ .form-save-status { grid-column:1 / -1; display:flex; align-items:center; gap:7px; color:var(--muted); font-size:var(--font-size-label); font-weight:400; min-height:22px; margin:9px 0 0; padding:0; line-height:1.5; }
+ .form-save-status::before { content:''; flex-shrink:0; width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.65; }
+ .form-save-status[data-state=idle]::before { display:none; }
+ .form-save-status[data-state=saving],.form-save-status[data-state=dirty] { color:var(--accent-dark,var(--accent)); }
+ .form-save-status[data-state=saved] { color:var(--ui-success-ink,var(--success)); }
+ .form-save-status[data-state=error] { color:var(--ui-danger-ink,var(--danger)); }
+ .flash-toast-stack .notice:is(.warning,.error) { display:flex; align-items:flex-start; gap:14px; padding:12px 14px; border-radius:var(--radius-md); max-width:min(560px,calc(100vw - 32px)); }
+ .flash-toast-stack .notice > span { min-width:0; overflow-wrap:anywhere; }
+ .flash-toast-stack .notice-dismiss { flex:0 0 28px; min-height:28px; width:28px; border:1px solid currentColor; border-radius:var(--radius-sm); color:inherit; background:transparent; padding:0; font-size:18px; }
+ :is(.page,dialog,.user-modal-panel,.attachment-modal-panel) .badge { font-weight:500; font-size:var(--font-size-label); border-radius:var(--radius-sm); }
+ .page :is(.empty-state,.attachment-empty-state,.users-empty,.assistant-empty) { color:var(--muted); font-size:var(--font-size-label); line-height:1.6; }
+}
+@media screen and (max-width:760px) {
+ .page :is(.page-title,.panel-head,.compact-head) { align-items:flex-start; flex-wrap:wrap; }
+ .page :is(.panel-actions,.toolbar) { max-width:100%; }
+ :is(.page,dialog,.user-modal-panel,.attachment-modal-panel) :is(input[type=text],input[type=email],input[type=tel],input[type=password],input[type=search],input[type=url],input[type=date],input[type=number],select,textarea) { font-size:max(16px,var(--font-size-base)); }
+ .brand-block { min-width:0; }
+ .brand-project { max-width:min(180px,42vw); }
+}
+@media screen and (pointer:coarse) {
+ :is(.page,dialog,.user-modal-panel,.attachment-modal-panel) :is(button,.button-link) { min-height:44px; }
+ :is(.user-modal-head,.attachment-modal-head) button { min-width:44px; }
+ .header-icon-button,.header-icon-link,.theme-toggle { min-width:44px; min-height:44px; }
+}
+@media screen {
+ .form-save-status[role] { font-weight:400; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+ label > .form-save-status { margin-top:5px; }
+ td > .form-save-status { margin-top:4px; font-size:var(--font-size-label); }
+}

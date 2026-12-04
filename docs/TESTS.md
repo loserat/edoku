@@ -1,5 +1,27 @@
 # Tests
 
+## Listen und Abschluss ab 0.8.0
+
+`device-editor.test.js` prüft die begrenzte Seitenausgabe mit 1.000 künstlichen Positionen, Suche außerhalb der sichtbaren Seite, gezieltes Speichern, erhaltene Fremdpositionen/Metadaten/Nullwerte/Dokumentbezüge sowie abgewiesene Altstände. `readiness-gui.test.js` prüft offene und ungültige Sicherungsnachweise, Abschlussdarstellung ohne Änderung der Fortschrittslogik, belegte Vergleichsbezüge und geschützte echte GUI-Wege ohne Dateifreigabe. `test_backup_status.py` prüft die Ableitung eines minimalen Nachweises aus zusammenpassenden Sicherungs-/Wiederherstellungsbelegen und das Abweisen unvollständiger Proben.
+
+Ergänzend im Browser: Seitensuche, zwei aufeinanderfolgende Zeilenspeicherungen, Navigation mit ungespeicherten Eingaben, Konflikt ohne Datenverlust, zwei getrennte PDF-Vorschauen sowie breite/schmale Hell-/Dunkel-Ansichten tatsächlich bedienen. Safari und VPS getrennt vom lokalen Chromiumlauf ausweisen.
+
+## Performance und Refactoring ab 0.7.1
+
+`pdf-responsive.test.js` prüft konkurrierend geänderte Projektrevisionen vor der PDF-Veröffentlichung und die Bereinigung unvollständiger temporärer Dateien. `assessment-reuse.test.js` vergleicht wiederverwendete und eigenständige vollständige Pläne, neue Angaben und getrennte Benutzer. `dependency-lookup.test.js` prüft die ursprüngliche First-Match-Semantik bei überlappenden und doppelten Aufgaben-/Anforderungskennungen. `request-timing.test.js` prüft datensparsame technische Zeitmeldungen, ausgeschaltete Diagnose und fehlertolerantes Protokollieren.
+
+`npm run build:ui` erzeugt `public/js/app.js` aus `src/browser/`; generiertes Bundle nicht von Hand bearbeiten. `npm run check` vergleicht die erzeugbare Ausgabe mit dem eingecheckten Bundle. Browsertests müssen Reihenfolge, Dialogfokus, Autosave und Suche nach dem Refactoring tatsächlich bedienen.
+
+`npm run benchmark -- /tmp/edoku-performance` ist ein manueller Vergleichslauf mit passenden Node-Abhängigkeiten in einer getrennten Testumgebung. Er erzeugt ausschließlich künstliche temporäre Konten/Projekte mit 10/100/1000 Positionen, misst acht Wiederholungen nach zwei Aufwärmaufrufen sowie echte lokale MCP-Werkzeugaufrufe und konkurrierende Bereitschaftsabfragen während der PDF-Erzeugung. Median/P95, Antwortgröße und PDF-Seiten-/Inhaltsprüfsummen landen in `measurements.json`. Grenzen: kleine lokale Stichprobe, keine Internet-/VPS- oder Mehrbenutzer-Lastabnahme; 1000-Positionen-Fälle prüfen Lesen und PDF-Ausgabe, keine Aufhebung bestehender Formulargrößenlimits. Benchmark nicht parallel zu anderen Lasttests ausführen. Echte Runtime-Verzeichnisse nicht einbinden. Der Lauf gehört nicht zu `npm test`.
+
+## Einheitliche Oberfläche ab 0.7.0
+
+`gui-consistency.test.js` liest die wesentlichen GUI-Wege mit isolierten künstlichen Projekten, Konten, Schlüsseln und Dateientscheidungen. Der Test prüft erhaltene Bestandsdaten, unveränderte Original-PDFs und die weiterhin ausstehende Einzeldateiprüfung. Browserprüfungen ergänzen das: breite und schmale Hell-/Dunkel-Ansichten, eigene Theme-Werte, Suche/Sortierung ohne POST, Speicherung einschließlich ausgeblendeter Zeilen, dauerhaft sichtbare Fehler, bewusste Formulare sowie erreichbare Dialogaktionen und Vorschauen. Chromium-Nachweise sind keine Safari-Abnahme; tatsächliche Browser und Grenzen im jeweiligen internen Prüfnachweis nennen.
+
+## Benutzerprofile ab 0.6.3
+
+`user-profile.test.js` prüft Profilrevisionen, gezielte Kontaktänderungen, getrennte Konten, erhaltene Signaturen und unbekannte Rohmetadaten, No-op, Validierung, parallele Änderungen, Signaturwechsel und Legacykompatibilität. `user-profile-gui.test.js` prüft echte GUI-HTTP-Wege mit isolierten künstlichen Daten, Login-/Session-/Schlüssel-/Projekt-/Freigabeerhalt, zwei Kontaktadressen, Rollen/CSRF, alte Stände, Signaturprivacy und unlesbare Fremdprofile. Tatsächlicher Browserlauf zusätzlich: E-Mail-Suche, Profil-/Zugriffstrennung, eigenes Profil ohne Adminliste, alte Links, Abbrechen ohne Speicherung, inline Fehler, bewusster Save und schmale Ansichten. Keine echten Kontakte oder Unterschriften in Tests verwenden.
+
 ## Theme-Editor ab 0.6.2
 
 `theme-editor-gui.test.js` prüft den echten HTTP-Speicherweg mit getrennten künstlichen Daten: lesendes Öffnen, vorhandene Designfelder, erhaltene übrige Einstellungen/Konten/Schlüssel/Dateientscheidungen, Nullwerte und Rollen/CSRF. `theme-settings.test.js` prüft zusätzlich korrekt gerenderte Nullwerte. Tatsächlicher Browserlauf: Vorlagen und vier Reiter, isolierte Hell-/Dunkel-Vorschau ohne Änderung von globalen Styles oder Browserauswahl, Hex-Synchronisierung, ungültige Felder, Verwerfen, genau ein bewusster Speichern-POST und schmale Ansichten. Keine echten Theme-Einstellungen zu Testzwecken speichern.

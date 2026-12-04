@@ -12,6 +12,15 @@ document.addEventListener('DOMContentLoaded', () => {
     drawer.classList.toggle('assistant-candidate-dialog', candidate);
     drawer.setAttribute('aria-label', settings ? 'Einstellungen' : candidate ? 'Kandidaten vergleichen' : review ? 'Datei einzeln prüfen' : 'Aufgabe bearbeiten');
     drawer.querySelector('.assistant-drawer-bar strong').textContent = settings ? 'Einstellungen' : candidate ? 'Auswahl prüfen' : review ? 'Datei prüfen' : 'Details';
+    // Embedded same-origin reviews need the same Escape/dirty guard as the outer dialog.
+    if (content instanceof HTMLIFrameElement) content.addEventListener('load', () => {
+      let embedded;try { embedded=content.contentDocument; } catch { return; }
+      embedded?.addEventListener('keydown', event => {
+        if(event.key!=='Escape'||event.defaultPrevented||!drawer.open)return;
+        event.preventDefault();
+        if(drawer.dispatchEvent(new Event('cancel',{cancelable:true})))drawer.close();
+      });
+    });
     const slot = drawer.querySelector('[data-drawer-content]'); slot.replaceChildren(content);
     drawer.showModal(); drawer.querySelector('[data-close-drawer]').focus();
   }

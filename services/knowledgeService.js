@@ -149,9 +149,10 @@ function buildKnowledge(data, job, { tasks = [], work = [], requirements = [] } 
   nodes.forEach(node => { node.missingFacts = node.dependsOn.filter(key => facts.get(key).state !== 'confirmed'); node.ready = !node.missingFacts.length; });
   const questions = [];
   for (const fact of facts.values()) {
+    if (['confirmed', 'deferred', 'resolved', 'invalid_target'].includes(fact.state)) continue;
     const dependents = nodes.filter(node => node.missingFacts.includes(fact.id));
     const held = dependents.length && dependents.every(node => work.some(record => record.target.kind === 'requirement' && record.target.requirementId === node.requirementId && record.state !== 'resume'));
-    if (['confirmed', 'deferred', 'resolved', 'invalid_target'].includes(fact.state) || held || (!dependents.length && fact.key !== 'unassigned')) continue;
+    if (held || (!dependents.length && fact.key !== 'unassigned')) continue;
     const target = { kind: 'fact', subject: fact.subject, key: fact.key, revision: fact.revision };
     const open = job.questions.find(row => !row.obsolete && !row.answer && row.targets?.some(item => item.kind === 'fact' && factId(item) === fact.id && item.revision === fact.revision));
     if (open) continue;

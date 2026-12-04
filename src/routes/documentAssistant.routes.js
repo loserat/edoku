@@ -41,6 +41,7 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
     res.set("Cache-Control", "no-store");
     res.locals.flash = { success: req.query.success || "", error: req.query.error || "", warning: "" };
     res.locals.compareReviewDocuments = compareReviewDocuments;
+    res.locals.relatedDocuments = require('../../services/documentComparisonService').relatedDocuments;
     res.locals.documentDecisionView = require('../../services/assistantDecisionViewService').documentDecisionView;
     readJson(path.join(root, "config/systemEinstellungen.json"), DEFAULT_SYSTEM_SETTINGS).then(value => { res.locals.systemSettings = mergeSystemSettings(value); next(); }, next);
   });
@@ -48,6 +49,9 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   router.get("/viewer/pdf.mjs", (_req, res) => res.type("application/javascript").sendFile(path.join(pdfAssets, "build/pdf.min.mjs")));
   router.get("/viewer/pdf.worker.mjs", (_req, res) => res.type("application/javascript").sendFile(path.join(pdfAssets, "build/pdf.worker.min.mjs")));
   router.use("/viewer/fonts", express.static(path.join(pdfAssets, "standard_fonts"), { index: false, redirect: false, dotfiles: "deny" }));
+  // One validated project snapshot per read request; never cache across requests or users.
+  const readSnapshot = store.projectDataRequest(root, { includeResponseRevision: false });
+  router.use((req, res, next) => ['GET', 'HEAD'].includes(req.method) ? readSnapshot(req, res, next) : next());
   // Projektwechsel erfolgen ausschließlich in der regulären Projektverwaltung.
   router.use((req, res, next) => {
     try {
@@ -117,7 +121,8 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
     const selected = req.params.jobId ? service.get(req.user.id, req.params.jobId) : null;
     if(review)return reviewView(req,res,selected,review);
     const projectId = req.assistantProjectId;
-    const activeProject = { ...await readJson(dataFilesForProject(root, req.user.id, projectId).projekt, {}), id: projectId };
+    const data = await require('../../services/projectWorkspaceService').loadProjectWorkspace(root, req.user.id, projectId);
+    const activeProject = { ...data.projekt, id: projectId };
     const projects = [activeProject];
     res.locals.currentProjectName = activeProject.projektname || projectId;
     res.locals.currentProjectNumber = activeProject.projektnummer || '';
@@ -127,21 +132,21 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
     const coverageFilter = ['all', 'open', ...datasheetStates].includes(req.query.deckung) ? req.query.deckung : 'open';
     const coverageCache = new Map();
     const coverageFor = projectId => {
-      if (!coverageCache.has(projectId)) coverageCache.set(projectId, datasheets.inspect(req.user.id, projectId));
+      if (!coverageCache.has(projectId)) coverageCache.set(projectId, datasheets.inspect(req.user.id, projectId, { data }));
       return coverageCache.get(projectId);
     };
     const scopeProject = projectId;
     const dashboard = !selected ? await Promise.all(jobs.filter(job => job.status !== 'closed' && (!scopeProject || job.projectId === scopeProject)).map(async summary => {
       const job = service.get(req.user.id, summary.id);
       const datasheetCoverage = await coverageFor(job.projectId);
-      const projectReadiness = await readiness.inspect(req.user.id, job.projectId, { assistantJobId: job.id, datasheetCoverage });
+      const projectReadiness = await readiness.inspect(req.user.id, job.projectId, { assistantJobId: job.id, datasheetCoverage, data });
       const pending = job.documents.filter(document => document.state === 'pending');
       const approved = job.documents.filter(document => document.state === 'approved');
       const openQuestions = job.questions.filter(question => !question.obsolete && !question.answer);
       const proposed = new Set(pending.flatMap(document => document.requirementIds || []));
       const missing = projectReadiness.requirements.filter(item => item.applicable !== false && !item.fulfilled && item.scope !== 'internal' && !proposed.has(item.id));
       const agentIssues = projectReadiness.issues.filter(issue => !['ANSWER_REQUIRED', 'REQUIRED_DOCUMENT_MISSING'].includes(issue.code));
-      const workItems = (await documentWork.inspect(req.user.id, job.projectId, job.id, { limit: 1000 })).items;
+      const workItems = (await documentWork.inspect(req.user.id, job.projectId, job.id, { limit: 1000, data })).items;
       return { job, workItems, revision: store.projectDataRevision(root, req.user.id, job.projectId), exportRuns: exportJobs.list(req.user.id, job.projectId).filter(run => run.assistantJobId === job.id), project: projects.find(project => project.id === job.projectId), projectReadiness, pending, approved, openQuestions, agentIssues, datasheetCoverage,
         openCount: pending.length + openQuestions.length + missing.length + agentIssues.length + (datasheetCoverage.summary.complete ? 0 : 1) };
     })) : [];
@@ -151,10 +156,11 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
     }
     const revision = selected ? store.projectDataRevision(root, req.user.id, selected.projectId) : "";
     const exportRuns = selected ? exportJobs.list(req.user.id, selected.projectId).filter(run => run.assistantJobId === selected.id) : [];
-    const workflowPlan = selected && !review ? await workflow.inspect(req.user.id, selected.projectId, { jobId: selected.id, includeDatasheets: true }) : null;
+    const assessment = selected ? await workflow.inspectWithAssessment(req.user.id, selected.projectId, { jobId: selected.id, includeDatasheets: true }, data) : null;
+    const workflowPlan = assessment?.plan || null;
     const datasheetCoverage = workflowPlan?.datasheetDetails || null;
-    const projectReadiness = selected ? await readiness.inspect(req.user.id, selected.projectId, { assistantJobId: selected.id, datasheetCoverage }) : null;
-    const deviceOptions = selected ? deviceReferenceOptions(await readJson(dataFilesForProject(root, req.user.id, selected.projectId).geraetelisten, [])) : [];
+    const projectReadiness = assessment?.readiness || null;
+    const deviceOptions = []; // Actual device assignment is loaded only by reviewView.
     const reviewReferences = review ? referencesForDocument(review, selected.requirements) : [];
     const stateOrder = { pending: 0, approved: 1, rejected: 2 };
     const fileFilter = ['pending', 'approved', 'all'].includes(req.query.filter) ? req.query.filter : 'pending';
@@ -168,10 +174,10 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
       documents: shownDocuments.filter(document => document.category === category).sort((a, b) =>
         stateOrder[a.state] - stateOrder[b.state] || compareReviewDocuments(a,b))
     })).filter(group => group.documents.length) : [];
-    const entries = selected ? [{ job: selected, project: projects.find(p => p.id === selected.projectId), pending, approved, openQuestions, agentIssues, projectReadiness, datasheetCoverage: datasheetCoverage || await coverageFor(selected.projectId), revision, workItems: (await documentWork.inspect(req.user.id, selected.projectId, selected.id, { limit: 1000 })).items, exportRuns }] : dashboard;
-    if (section === 'verlauf') for (const entry of entries) entry.workHistory = (await documentWork.inspect(req.user.id, entry.job.projectId, entry.job.id, { history: 'true', limit: 1000 })).items;
+    const entries = selected ? [{ job: selected, project: projects.find(p => p.id === selected.projectId), pending, approved, openQuestions, agentIssues, projectReadiness, datasheetCoverage: datasheetCoverage || await coverageFor(selected.projectId), revision, workItems: (await documentWork.inspect(req.user.id, selected.projectId, selected.id, { limit: 1000, data })).items, exportRuns }] : dashboard;
+    if (section === 'verlauf') for (const entry of entries) entry.workHistory = (await documentWork.inspect(req.user.id, entry.job.projectId, entry.job.id, { history: 'true', limit: 1000, data })).items;
     const workspace = buildWorkspace(entries);
-    const values={ protocolTargets:review?protocolTargets(await readJson(dataFilesForProject(root,req.user.id,selected.projectId).dokumentenmatrix,[])):[],workspaceFragment:req.query.fragment==='workspace', base:selected?jobLink(selected.id):'/assistent',scope:'',statuses:{queued:'Vorbereitet',working:'In Vorbereitung',needs_info:'Angaben offen',review:'Zur Prüfung bereit',closed:'Abgeschlossen'},activeProject, workspace, entries, scopeProject, panel: req.query.panel === '1', active: "assistent", projects, jobs, dashboard, dashboardVersion: !selected ? dashboardSnapshot(req.user.id, jobs, req.assistantProjectId) : '', newJob: req.query.neu === '1', selected, review, revision, categories, documentGroups, deviceOptions, reviewReferences, referenceKey, exportRuns, projectReadiness,
+    const values={ completionView:require('../../services/documentationCompletionView').completionView, protocolTargets:review?protocolTargets(await readJson(dataFilesForProject(root,req.user.id,selected.projectId).dokumentenmatrix,[])):[],workspaceFragment:req.query.fragment==='workspace', base:selected?jobLink(selected.id):'/assistent',scope:'',statuses:{queued:'Vorbereitet',working:'In Vorbereitung',needs_info:'Angaben offen',review:'Zur Prüfung bereit',closed:'Abgeschlossen'},activeProject, workspace, entries, scopeProject, panel: req.query.panel === '1', active: "assistent", projects, jobs, dashboard, dashboardVersion: !selected ? dashboardSnapshot(req.user.id, jobs, req.assistantProjectId) : '', newJob: req.query.neu === '1', selected, review, revision, categories, documentGroups, deviceOptions, reviewReferences, referenceKey, exportRuns, projectReadiness,
       materialPolicy: require("../../services/documentationMaterialPolicy").effective(activeProject), materialPolicyLabels: require("../../services/documentationMaterialPolicy").labels, materialPolicyRevision: store.projectDataRevision(root,req.user.id,projectId),
       section, fileFilter, coverageFilter, datasheetCoverage, pending, approved, openQuestions, agentIssues, workflowPlan,
       viewVersion: selected ? viewVersion(selected, exportRuns, revision) : "", exportRequestId: crypto.randomUUID() };
@@ -248,6 +254,13 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   router.get("/auftraege/:jobId/dateien/:proposalId", wrap(async (req, res) => {
     const { row } = service.proposal(req.user.id, req.params.jobId, req.params.proposalId);
     return view(req, res, service.get(req.user.id, req.params.jobId).documents.find(document => document.id === row.id));
+  }));
+  router.get('/auftraege/:jobId/dateien/:proposalId/vergleich/:otherId', wrap(async(req,res)=>{
+    const job=service.get(req.user.id,req.params.jobId);
+    const left=job.documents.find(document=>document.id===req.params.proposalId);
+    const right=left && require('../../services/documentComparisonService').relatedDocuments(job,left).find(document=>document.id===req.params.otherId);
+    if(!left || !right) throw fault('Keine passende Vergleichsdatei in diesem Auftrag gefunden.',404,'NOT_FOUND');
+    return res.render('documentComparison',{job,left,right,comparison:require('../../services/documentComparisonService').comparison(left,right)});
   }));
   router.get("/auftraege/:jobId/dateien/:proposalId/inhalt", wrap(async (req, res) => {
     const { bytes, document } = await service.content(req.user.id, req.params.jobId, req.params.proposalId);

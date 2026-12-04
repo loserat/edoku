@@ -2,6 +2,7 @@
 <html lang="de">
   <head>
     <%- include("partials/head", { pageTitle: "Gerätelisten" }) %>
+    <link rel="stylesheet" href="/css/components/list-polish.css">
   </head>
   <body>
     <%# Gerätelistenansicht: aktive Leistungsbereiche werden als linke Tabs auswählbar. %>
@@ -11,6 +12,10 @@
       <%# Nur aktive Listen werden bevorzugt in der Sidebar angezeigt, Fallback sind alle Listen. %>
       <% const aktiveListen = geraetelisten.filter((liste) => liste.aktiv); %>
       <%- include("partials/sectionTabs", { active, deviceListTabs: aktiveListen.length ? aktiveListen : geraetelisten }) %>
+
+      <header class="list-page-heading">
+        <div><h1>Gerätelisten</h1><p>Listen auswählen und Gerätepositionen direkt bearbeiten.</p></div>
+      </header>
 
       <% const positionenGesamt = geraetelisten.reduce((sum, liste) => sum + liste.positionen.length, 0); %>
 
@@ -22,10 +27,10 @@
         </section>
 
         <%# Übersicht aller Gerätelisten mit Status und Positionenzahl. %>
-        <section class="tab-panel" data-device-dashboard-panel>
+        <section class="tab-panel polished-list-panel" data-device-dashboard-panel data-list-polish data-list-unit="Listen">
           <div class="panel-head">
             <div>
-              <h2>Summenansicht</h2>
+              <h2>Alle Gerätelisten</h2>
               <p>Aktive Leistungsbereiche: <%= aktiveLeistungsbereiche.length ? aktiveLeistungsbereiche.join(", ") : "Keine Auswahl gespeichert" %></p>
             </div>
             <div class="toolbar split">
@@ -36,7 +41,11 @@
               <a class="button-link" href="/geraetelisten<%= nurAktive ? "" : "?aktiv=1" %>"><%= nurAktive ? "Alle anzeigen" : "Nur aktive anzeigen" %></a>
             </div>
           </div>
-          <div class="table-wrap">
+          <div class="list-polish-toolbar">
+            <span class="list-polish-count" data-list-count aria-live="polite"><%= geraetelisten.length %> Listen</span>
+            <label class="list-polish-search"><span class="sr-only">Gerätelisten durchsuchen</span><input type="search" placeholder="Liste oder Leistungsbereich suchen …" data-list-search autocomplete="off"></label>
+          </div>
+          <div class="table-wrap list-polish-scroll" role="region" aria-label="Übersicht der Gerätelisten" tabindex="0">
             <table data-sortable-table>
               <thead>
                 <tr>
@@ -49,7 +58,7 @@
                   <th>Vorschau</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody data-list-rows>
                 <% geraetelisten.forEach((liste) => { %>
                   <% const dashboardPreviewUrl = previewByListId && previewByListId[liste.id] ? previewByListId[liste.id] : ""; %>
                   <tr>
@@ -78,16 +87,11 @@
               </tbody>
             </table>
           </div>
+          <p class="list-polish-empty" data-list-empty data-list-empty-text="Noch keine Gerätelisten. Aus den Leistungsbereichen können Listen angelegt werden." <%= geraetelisten.length ? 'hidden' : '' %>>Noch keine Gerätelisten. Aus den Leistungsbereichen können Listen angelegt werden.</p>
         </section>
 
         <%# Bearbeitungsbereich: sichtbare Liste wird clientseitig über data-device-list-panel gesteuert. %>
-        <section class="tab-panel">
-          <div class="panel-head">
-            <div>
-              <h2>Geräteliste bearbeiten</h2>
-              <p>Geräteliste oben im Haupttab auswählen und Positionen direkt pflegen. Bemerkungen und Quellenhinweise bleiben intern und erscheinen nicht im Geräte-PDF.</p>
-            </div>
-          </div>
+        <section class="tab-panel device-edit-workspace">
           <form action="/geraetelisten" method="post" data-autosave>
             <%- include("partials/formSecurity") %>
             <% if (geraetelisten.length === 0) { %>
@@ -101,11 +105,11 @@
               <% const previewUrl = previewByListId && previewByListId[liste.id] ? previewByListId[liste.id] : ""; %>
               <% const allowManualLinks = true; %>
               <% const passendeVorlagen = (geraetelistenVorlagen || []).filter((vorlage) => vorlage.leistungsbereich === liste.leistungsbereich); %>
-              <section class="edit-section <%= liste.aktiv ? "" : "is-inactive" %>" data-device-list-panel="<%= liste.id %>" data-suggestion-leistungsbereich="<%= liste.leistungsbereich %>">
+              <section class="edit-section polished-list-panel <%= liste.aktiv ? "" : "is-inactive" %>" data-list-polish data-list-unit="Positionen" data-device-list-panel="<%= liste.id %>" data-suggestion-leistungsbereich="<%= liste.leistungsbereich %>">
                 <div class="edit-section-head">
                   <div>
                     <h2><%= liste.titel %></h2>
-                    <p><%= liste.leistungsbereich %> | Kapitel <%= liste.kapitel %></p>
+                    <p><%= liste.leistungsbereich %> · Kapitel <%= liste.kapitel %></p>
                     <% if (liste.herstellerVorauswahl || liste.systemartVorauswahl) { %>
                       <p>Vorauswahl: <%= liste.herstellerVorauswahl || "-" %> / <%= liste.systemartVorauswahl || "-" %></p>
                     <% } %>
@@ -177,6 +181,10 @@
                   </div>
                 </div>
 
+                <div class="list-polish-toolbar">
+                  <span class="list-polish-count" data-list-count aria-live="polite"><%= liste.positionen.length %> Positionen</span>
+                  <label class="list-polish-search"><span class="sr-only">Positionen in <%= liste.titel %> durchsuchen</span><input type="search" placeholder="Hersteller, Typ oder Position suchen …" data-list-search autocomplete="off"></label>
+                </div>
                 <input type="hidden" name="geraetelisten[<%= listenIndex %>][id]" value="<%= liste.id %>">
                 <input type="hidden" name="geraetelisten[<%= listenIndex %>][leistungsbereich]" value="<%= liste.leistungsbereich %>">
                 <input type="hidden" name="geraetelisten[<%= listenIndex %>][kapitel]" value="<%= liste.kapitel %>">
@@ -194,7 +202,7 @@
                   <% listSuggestions.alleTypen.forEach((value) => { %><option value="<%= value %>"></option><% }) %>
                 </datalist>
 
-                <div class="table-wrap">
+                <div class="table-wrap list-polish-scroll" role="region" aria-label="Positionen in <%= liste.titel %>" tabindex="0">
                   <table class="editable-table device-position-table" data-sortable-table>
                     <thead>
                       <tr>
@@ -209,7 +217,7 @@
                         <th data-col="delete">Entfernen</th>
                       </tr>
                     </thead>
-                    <tbody data-position-body="<%= listenIndex %>">
+                    <tbody data-position-body="<%= listenIndex %>" data-list-rows>
                       <% liste.positionen.forEach((position, posIndex) => { %>
                         <tr>
                           <td data-col="pos"><input type="text" readonly name="geraetelisten[<%= listenIndex %>][positionen][<%= posIndex %>][pos]" value="<%= position.pos %>"><input type="hidden" name="geraetelisten[<%= listenIndex %>][positionen][<%= posIndex %>][_originalPos]" value="<%= position.pos %>"><% retainedFields.forEach(field => { %><input type="hidden" name="geraetelisten[<%= listenIndex %>][positionen][<%= posIndex %>][<%= field.name %>]" value="<%= position[field.name] || '' %>"><% }) %></td>
@@ -247,6 +255,7 @@
                     </tbody>
                   </table>
                 </div>
+                <p class="list-polish-empty" data-list-empty data-list-empty-text="Noch keine Positionen. Über die Werkzeuge können Geräte hinzugefügt werden." <%= liste.positionen.length ? 'hidden' : '' %>>Noch keine Positionen. Über die Werkzeuge können Geräte hinzugefügt werden.</p>
               </section>
             <% }) %>
           </form>
@@ -279,5 +288,6 @@
     <script type="application/json" id="device-datasheets-json"><%- jsonForHtml(datenblaetter || []) %></script>
     <datalist id="device-filtered-suggestions"></datalist>
     <script src="/js/app.js"></script>
+    <script src="/js/list-polish.js"></script>
   </body>
 </html>

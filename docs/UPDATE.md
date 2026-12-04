@@ -1,5 +1,23 @@
 # Update und Datenerhalt
 
+## Listen und Abschluss 0.8.0
+
+Keine Datenbankmigration und keine Schlüsseländerung. Vor Aktivierung weiterhin vollständige Sicherung und getrennte Wiederherstellungsprobe durchführen. Offene Bearbeitungsformulare vorher abschließen; neue große Listen speichern Positionen einzeln und weisen veraltete Stände zurück.
+
+Die optionale Sicherungsanzeige liest ausschließlich `config/installationBackupStatus.json` (maximal 16 KiB, reguläre Datei, festes Schema). Der Betriebsnachweis wird nur von der Administration nach zusammenpassenden verifizierten Installationsbelegen mit `python3 scripts/create-backup-status.py --evidence /privater/nachweisordner --output config/installationBackupStatus.json` erstellt. Der Nachweisordner enthält `post-verified.json`, `post-backup-restore.json`, `restore-post.json` und `restore-report-post.json`; das zugeordnete vollständige Sicherungsmanifest wird erneut geprüft. Ein Statusbeleg ist keine Sicherung und enthält keine Pfade, Zugangsdaten oder Datenbankinhalte. Nicht manuell als erfolgreich markieren. Auf anderen Installationen bleibt die Anzeige ohne eigenen Betriebsnachweis offen.
+
+## Performancepflege 0.7.1
+
+Keine Datenmigration, keine neuen Tabellen/Indizes und kein Neuschreiben bestehender Konten oder Dokumententscheidungen. Die gemeinsame Bewertung gilt nur innerhalb derselben lesenden Anfrage. Jede neue Anfrage prüft aktuellen Projekt-/Freigabestand erneut. Vor Aktivierung vollständige Sicherung und getrennte Wiederherstellungsprobe durchführen. Offene Eingabeentwürfe vor dem Update speichern. Ändert sich das Projekt während eines großen Gerätelisten-PDFs, wird die veraltete Ausgabe vor Veröffentlichung zurückgewiesen; anschließend mit dem aktuellen Stand neu erzeugen.
+
+## Oberfläche 0.7.0
+
+Keine Datenmigration oder Änderung von Konten, Projekten, Zugängen und Dateifreigaben. Vorhandene Theme-Werte werden weiterverwendet; die Oberfläche bindet mehr Bedienelemente an diese Werte. Offene Eingabeentwürfe vor einem Update speichern. Vor lokaler Aktivierung vollständige Sicherung und getrennte Wiederherstellungsprobe durchführen. Installation, GitHub-Veröffentlichung und Online-Aktivierung getrennt prüfen.
+
+## Benutzerprofile 0.6.3
+
+Bestehende persönliche Erstellerdateien, Kontaktangaben und Unterschriften bleiben erhalten. Keine Umdeutung der bisherigen Loginkennung zur Kontakt-E-Mail, keine Änderung von Passwörtern oder laufenden Anmeldungen. Ehemalige Erstellerlinks öffnen Mein Profil im Benutzerbereich. Die neuen Speicherwege verlangen einen aktuellen Profilstand; alte Formulare sollen vor erneuter Bearbeitung neu geladen werden. Vor lokaler Aktivierung vollständige Sicherung und getrennte Wiederherstellungsprobe durchführen.
+
 ## Theme-Editor 0.6.2
 
 Keine Datenmigration und kein automatisches Umstellen gespeicherter Themes. Änderungen wirken zunächst ausschließlich in der Vorschau; erst bewusstes Speichern übernimmt das Theme systemweit. Die persönliche Hell-/Dunkel-Auswahl dieses Browsers bleibt separat. Vor lokaler Aktivierung vollständige Sicherung und getrennte Wiederherstellungsprobe durchführen.

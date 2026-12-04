@@ -1,5 +1,5 @@
 .system-settings { display: grid; gap: 18px; min-width: 0; }
-.system-settings .settings-panel { margin: 0; border-radius: 14px; box-shadow: none; }
+.system-settings .settings-panel { margin: 0; border-radius:var(--radius-lg); box-shadow: none; }
 .system-policy-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
 .system-policy-heading h2 { font-size: 19px; letter-spacing: -.3px; margin: 0; }
 .system-policy-heading p { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
@@ -14,12 +14,12 @@
 .system-policy-group .field-hint,.system-policy-group label small { color: var(--muted); font-size: 11px; line-height: 1.6; font-weight: 400; margin: 0; }
 .system-policy-group label { min-width: 0; }
 .system-policy-group label > span { font-size: 12px; font-weight: 500; }
-.system-policy-group :is(input[type=number],select) { width: 100%; min-width: 0; min-height: 38px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-solid); color: var(--text); font: inherit; font-size: 13px; padding: 8px 10px; }
+.system-policy-group :is(input[type=number],select) { width: 100%; min-width: 0; min-height: 38px; border: 1px solid var(--line); border-radius:var(--radius-md); background: var(--surface-solid); color: var(--text); font: inherit; font-size:var(--font-size-base); padding: 8px 10px; }
 .system-policy-group label small { display: block; margin-top: 5px; }
-.system-policy-update-state { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-muted); }
+.system-policy-update-state { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius:var(--radius-sm); background: var(--surface-muted); }
 .system-policy-update-state strong { font-size: 12px; font-weight: 500; }
 .system-policy-update-state small { font-size: 11px; color: var(--muted); }
-.system-policy-panel .compact-button { min-height: 36px; border-radius: 9px; font-size: 12px; padding: 8px 12px; font-weight: 500; }
+.system-policy-panel .compact-button { min-height: 36px; border-radius:var(--radius-button); font-size:var(--font-size-button); padding: 8px 12px; font-weight: 500; }
 .system-policy-group a.compact-button { justify-self: start; text-decoration: none; }
 .system-policy-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
 .system-policy-footer > span { font-size: 11px; color: var(--muted); }
