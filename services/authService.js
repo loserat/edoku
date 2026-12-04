@@ -14,7 +14,8 @@ const { sanitizeId } = require("./pathService");
 const { validateNewPassword } = require("./passwordPolicyService");
 
 const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME || "dm_session";
-const SESSION_DAYS = 14;
+const DEFAULT_SESSION_HOURS = 336;
+const SESSION_HOURS = new Set([1, 8, 24, 168, 336]);
 
 // * INFO: Erzeugt kryptografisch zufällige Tokens für Sessions und User-IDs.
 function randomToken(bytes = 32) {
@@ -78,10 +79,10 @@ function baseCookieOptions(req) {
   return options;
 }
 
-function cookieOptions(req) {
+function cookieOptions(req, expires) {
   return {
     ...baseCookieOptions(req),
-    maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000
+    expires
   };
 }
 
@@ -91,12 +92,12 @@ function createUserId(email) {
 }
 
 // * INFO: Registriert einen Benutzer und legt ihn in der lokalen SQLite-Datenbank an.
-function registerUser({ email, name, password }) {
+function registerUser({ email, name, password }, security = {}) {
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail || !normalizedEmail.includes("@")) {
     throw new Error("Bitte eine gültige E-Mail-Adresse eingeben.");
   }
-  password = validateNewPassword(password);
+  password = validateNewPassword(password, security);
   if (getUserByEmail(normalizedEmail)) {
     throw new Error("Diese E-Mail-Adresse ist bereits registriert.");
   }
@@ -132,12 +133,17 @@ function loginUser(email, password) {
 }
 
 // * INFO: Startet eine neue Server-Session und setzt das Session-Cookie im Browser.
-function startSession(res, userId) {
+function startSession(res, userId, options = {}) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) throw Object.assign(new Error('Ungültige Anmeldedauer.'), { status: 400 });
+  const { sessionHours = DEFAULT_SESSION_HOURS } = options;
+  if (!SESSION_HOURS.has(sessionHours)) throw Object.assign(new Error('Die Anmeldedauer muss 1, 8, 24, 168 oder 336 Stunden betragen.'), { status: 400 });
   deleteExpiredSessions();
   const token = randomToken();
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  createSession(token, userId, expiresAt);
-  res.cookie(SESSION_COOKIE, token, cookieOptions(res.req));
+  // HTTP dates have second precision. Use the same absolute date for database
+  // and cookie; Express would recompute expires if maxAge were also supplied.
+  const expiresAt = new Date(Math.floor((Date.now() + sessionHours * 60 * 60 * 1000) / 1000) * 1000);
+  createSession(token, userId, expiresAt.toISOString());
+  res.cookie(SESSION_COOKIE, token, cookieOptions(res.req, expiresAt));
 }
 
 // * INFO: Beendet die Session serverseitig und entfernt das Cookie.

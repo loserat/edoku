@@ -268,12 +268,16 @@ test("HTTP: CSRF, Rollen, Cookies und Speicherfehler greifen im echten Server",a
     const htmlFailure=await fetch(app.base+"/projekt",{method:"POST",headers:{Cookie:a.cookie,"Content-Type":"application/x-www-form-urlencoded"},body:"projektname=Fehlversuch"});assert.equal(htmlFailure.status,403);assert.doesNotMatch(await htmlFailure.text(),/ReferenceError|is not defined/);
     assert.equal((await post("/projekt",a,{_csrf:a.csrf},{Origin:"https://fremde-seite.invalid"})).status,403);
     assert.equal((await post("/projekt",v,{_csrf:v.csrf})).status,403);
-    assert.equal((await post("/einstellungen/ersteller",a,{_csrf:a.csrf})).status,403);
+    const globalBefore=await fs.readFile(path.join(f.root,"config/systemEinstellungen.json"));
+    assert.equal((await post("/einstellungen/ersteller",a,{_csrf:a.csrf,name:"Künstlicher eigener Ersteller"})).status,200);
+    assert.deepEqual(await fs.readFile(path.join(f.root,"config/systemEinstellungen.json")),globalBefore);
+    assert.equal((await post("/einstellungen/system",a,{_csrf:a.csrf})).status,403);
+    assert.equal((await post("/einstellungen/theme",a,{_csrf:a.csrf})).status,403);
     const permitted=await post("/projekt",a,{_csrf:a.csrf,projektname:"Beabsichtigtes Speichern"});assert.equal(permitted.status,200);assert.equal((await permitted.json()).ok,true);
     const dir=path.join(scopedProjectRoot(f.root,"alice","same"),"data/geraetelisten.json");await fs.rename(dir,dir+".original");await fs.mkdir(dir);
     const failed=await post("/geraetelisten",a,{_csrf:a.csrf});assert.ok([403,500].includes(failed.status));assert.equal((await failed.json()).ok,false);
     assert.equal(await fs.readFile(dir+".original","utf8"),"[]\n");
-    const admin=await post("/einstellungen/ersteller",b,{_csrf:b.csrf,firma:"Neutrale Testfirma"});assert.equal(admin.status,200);
+    const admin=await post("/einstellungen/mandant",b,{_csrf:b.csrf,firma:"Neutrale Testfirma"});assert.equal(admin.status,200);
     const malformed=await fetch(app.base+"/login",{headers:{Cookie:"kaputt=%XX"}});assert.equal(malformed.status,200);
     const archive=await fetch(app.base+"/projektarchiv/download?pfad=storage/app.db",{headers:{Cookie:a.cookie,Accept:"application/json"}});assert.ok([400,403].includes(archive.status));
     // Alle serverseitig gerenderten POST-Formulare tragen den Token, einschließlich Multipart.

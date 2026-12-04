@@ -34,6 +34,7 @@ test('Exportansicht stellt gespeicherte Ordnerrückenoptionen mit gemeinsamen La
     assert.equal(invalid.status,400);await invalid.text();assert.deepEqual(await fs.readFile(settingsPath),originalSettings);
     const generated=await request('/export/ordnerruecken',{method:'POST',body:new URLSearchParams({...fields,ausgelasseneFelder:'[0,2]'})});
     assert.equal(generated.status,302);
+    assert.match(generated.headers.get('location'),/#ordnerruecken$/);
     const saved=JSON.parse(await fs.readFile(settingsPath));assert.equal(saved.export.ordnerruecken.ordnerAnzahl,3);assert.equal(saved.export.ordnerruecken.textausrichtung,'quer');assert.equal(saved.export.ordnerruecken.showLogo,true);assert.equal(Object.hasOwn(saved.export.ordnerruecken,'ausgelasseneFelder'),false);
     const reopened=await(await request('/export')).text();assert.match(reopened,/data-pdf-preview-search/);assert.match(reopened,/data-pdf-current-title/);assert.match(reopened,/data-pdf-preview-open/);assert.match(reopened,/pdf-workspace\.css/);assert.doesNotMatch(reopened.slice(reopened.indexOf('<section id="pdf"'),reopened.indexOf('<section id="trennstreifen"')),/<small>[^<]*04_Generiert\//);assert.match(reopened,/name="ausgelasseneFelder" value="\[\]"/);
     async function filesIn(dir){const entries=await fs.readdir(dir,{withFileTypes:true});return(await Promise.all(entries.map(e=>e.isDirectory()?filesIn(path.join(dir,e.name)):path.join(dir,e.name)))).flat();}
@@ -48,6 +49,15 @@ test('Exportansicht stellt gespeicherte Ordnerrückenoptionen mit gemeinsamen La
       const outputs=(await filesIn(path.join(f.root,'storage'))).filter(p=>p.includes('Ordnerruecken_Avery_Zweckform_'+format.toUpperCase())&&!p.includes('.previous')&&p.endsWith('.pdf'));
       assert.equal(outputs.length,1);const actual=await PDFDocument.load(await fs.readFile(outputs[0]));assert.equal(actual.getPageCount(),format==='61x297-r'?3:2);
     }
+    let revision=(await(await request('/export')).text()).match(/name="_projectRevision" value="([^"]+)"/)[1];
+    for(const count of ['4','5']){
+      const generated=await request('/export/ordnerruecken',{method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams({...fields,ordnerAnzahl:count,_projectRevision:revision,ausgelasseneFelder:'[0]'})});
+      assert.equal(generated.status,200);assert.equal(generated.headers.get('location'),null);
+      const result=await generated.json();assert.equal(result.ok,true);assert.match(result.projectDataRevision,/^same:/);assert.match(result.pdfUrl,/^\/export\/pdf-preview\?file=/);revision=result.projectDataRevision;
+      const pdf=await request(result.pdfUrl);assert.equal(pdf.status,200);assert.match(pdf.headers.get('content-type'),/application\/pdf/);assert.ok((await PDFDocument.load(await pdf.arrayBuffer())).getPageCount()>0);
+    }
+    const beforeInvalid=await fs.readFile(settingsPath);
+    const invalidJson=await request('/export/ordnerruecken',{method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams({...fields,_projectRevision:revision,ausgelasseneFelder:'[-1]'})});assert.equal(invalidJson.status,400);assert.equal((await invalidJson.json()).ok,false);assert.deepEqual(await fs.readFile(settingsPath),beforeInvalid);
     assert.deepEqual(await fs.readFile(path.join(f.root,'storage/users/alice/projects/same/data/projekt.json')),f.original);
 
   } finally { await f.cleanup(); }

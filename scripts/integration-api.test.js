@@ -168,7 +168,7 @@ test("Echte API und MCP: Benutzergrenzen, Schlüssel, Schreibschutz und Protokol
       const page = await browser("/einstellungen"); assert.equal(page.status, 200);
       const html = await page.text(), token = html.match(/name="csrf-token" content="([a-f0-9]+)"/)[1];
       // Anzeige muss tatsächliche Laufzeit-/Handshake-Versionen wiedergeben.
-      const systemHtml = html.match(/<form id="system"[\s\S]*?<\/form>/)[0];
+      const systemHtml = html.match(/<form id="system-defaults"[\s\S]*?<\/form>/)[0];
       const displayedVersion = component => systemHtml.match(new RegExp('data-component-version="' + component + '">([^<]+)</dd>'))[1];
       assert.equal(displayedVersion('software'), require('../package.json').version);
       const apiContract = await (await fetch(f.base + '/api/v1/openapi.json')).json();

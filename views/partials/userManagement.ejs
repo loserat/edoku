@@ -1,0 +1,54 @@
+<section id="benutzerverwaltung" class="settings-panel user-management" data-settings-panel="benutzer" data-user-management hidden>
+  <header class="users-heading">
+    <div class="users-heading-title"><span class="users-heading-icon"><%- include("icon", { name: "user" }) %></span><div><h2>Benutzerverwaltung <span class="users-count"><%= (users || []).length %></span></h2><p>Konten, Rollen und Zugriff an einem Ort.</p></div></div>
+    <button type="button" class="users-add" data-user-modal-open="create-account"><span aria-hidden="true">＋</span> Benutzer hinzufügen</button>
+  </header>
+
+  <form action="/einstellungen/registrierung" method="post" class="users-registration" data-registration-form>
+    <%- include("formSecurity") %>
+    <div><strong>Selbstregistrierung</strong><p id="registration-help">Neue Konten können direkt auf der Anmeldeseite erstellt werden.</p></div>
+    <div class="users-registration-actions"><label class="switch-control"><input type="checkbox" name="selfRegistrationEnabled" aria-label="Selbstregistrierung erlauben" aria-describedby="registration-help" <%= systemSettings.selfRegistrationEnabled ? "checked" : "" %>><span class="switch-track" aria-hidden="true"></span></label><button type="submit" class="secondary compact-button">Speichern</button></div>
+  </form>
+
+  <div class="users-toolbar">
+    <div class="users-filters" role="group" aria-label="Kontostatus filtern"><button type="button" data-users-filter="all" aria-pressed="true">Alle</button><button type="button" data-users-filter="active" aria-pressed="false">Aktiv</button><button type="button" data-users-filter="disabled" aria-pressed="false">Gesperrt</button></div>
+    <label class="users-search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Name oder Login suchen" aria-label="Benutzer suchen" data-users-search></label>
+  </div>
+  <div class="users-list-wrap" tabindex="0" role="region" aria-label="Benutzerkonten">
+    <table class="users-list"><thead><tr><th scope="col">Konto</th><th scope="col">Rolle</th><th scope="col">Status</th><th scope="col">Zuletzt geändert</th><th scope="col"><span class="users-sr-only">Aktionen</span></th></tr></thead><tbody>
+      <% (users || []).forEach(account => { const updatedLabel = account.updatedAt ? new Date(account.updatedAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "–"; %>
+        <tr data-user-row data-user-status="<%= account.status %>">
+          <td><div class="users-identity"><span class="users-avatar" aria-hidden="true"><%= (account.name || account.email || '?').trim().slice(0, 2).toLocaleUpperCase('de-DE') %></span><div><strong data-user-name><%= account.name || account.email %></strong><span data-user-login><%= account.email %><% if (account.id === user.id) { %><span class="users-self">Du</span><% } %></span></div></div></td>
+          <td><span class="users-role"><%- include("icon", { name: account.role === 'systemadmin' ? 'shield' : 'user' }) %><%= userRoleLabels[account.role] || account.role %></span><small class="users-tenant"><%= account.tenant?.name || "" %></small></td>
+          <td><span class="users-status <%= account.status === 'disabled' ? 'is-disabled' : '' %>"><%= account.status === 'disabled' ? 'Gesperrt' : 'Aktiv' %></span></td>
+          <td class="users-updated"><%= updatedLabel %></td>
+          <td class="users-edit"><button class="secondary compact-button" type="button" data-user-modal-open="<%= account.id %>" aria-label="<%= account.name || account.email %> bearbeiten"><%- include("icon", { name: "edit" }) %><span>Bearbeiten</span></button></td>
+        </tr>
+      <% }) %>
+    </tbody></table>
+    <p class="users-empty" data-users-empty hidden>Keine passenden Benutzer gefunden.</p>
+  </div>
+  <p class="users-list-footer" data-users-result aria-live="polite"><%= (users || []).length %> Konten</p>
+</section>
+
+<div class="user-modal user-management-dialog" data-user-modal="create-account" hidden>
+  <div class="user-modal-backdrop"></div>
+  <section class="user-modal-panel" role="dialog" aria-modal="true" aria-labelledby="create-user-title">
+    <header class="user-modal-head"><div><strong id="create-user-title">Benutzer hinzufügen</strong><span>Ein eigenes Konto mit passendem Zugriff.</span></div><button class="secondary icon-only-button" type="button" data-user-modal-close aria-label="Schließen">×</button></header>
+    <form action="/einstellungen/benutzer" method="post" class="user-modal-form users-create-form">
+      <%- include("formSecurity") %>
+      <div class="users-create-fields"><label><span>Login</span><input type="text" name="email" placeholder="z. B. max.muster" autocomplete="off" required></label><label><span>Name</span><input type="text" name="name" placeholder="Anzeigename" autocomplete="off"></label></div>
+      <label><span>Passwort</span><input type="password" name="password" autocomplete="new-password" minlength="<%= passwordMinLength %>" maxlength="<%= passwordMaxLength %>" aria-describedby="create-password-hint" required><small id="create-password-hint" class="field-hint">Mindestens <%= passwordMinLength %> Zeichen, keine reinen Leerzeichen.</small></label>
+      <label><span>Mandant / Firma</span><select name="tenantId"><% (tenants || []).forEach(tenant => { %><option value="<%= tenant.id %>" <%= tenant.id === currentTenant.id ? "selected" : "" %>><%= tenant.name %></option><% }) %><option value="">Eigener neuer Mandant</option></select></label>
+      <fieldset class="users-role-picker"><legend>Zugriff</legend>
+        <% const descriptions = { viewer: 'Projekte des Mandanten ansehen', user: 'Projekte des Mandanten bearbeiten', systemadmin: 'Zusätzlich Konten und System verwalten' }; (userRoles || []).filter(role => role !== 'admin').forEach(role => { %>
+          <label><input type="radio" name="role" value="<%= role %>" <%= role === 'user' ? 'checked' : '' %> required><span><strong><%= userRoleLabels[role] || role %></strong><small><%= descriptions[role] || '' %></small></span></label>
+        <% }) %>
+      </fieldset>
+      <footer class="users-create-actions"><button class="secondary compact-button" type="button" data-user-modal-close>Abbrechen</button><button class="compact-button" type="submit">Benutzer anlegen</button></footer>
+    </form>
+  </section>
+</div>
+<% (users || []).forEach(account => { const updatedLabel = account.updatedAt ? new Date(account.updatedAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "–"; %>
+  <%- include("userManagementEdit", { account, updatedLabel }) %>
+<% }) %>

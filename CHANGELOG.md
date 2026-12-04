@@ -1,5 +1,69 @@
 # Changelog
 
+## 0.6.2 – Theme-Editor mit direkter Vorschau
+
+Neu gestaltetes Design Studio mit visuellen Vorlagenkarten, klaren Reitern für Farben, Formen/Abstände und Schrift sowie einer separaten Hell-/Dunkel-Vorschau. Hex-Werte lassen sich direkt eingeben. Entwürfe verändern nur die Vorschau; die restliche Oberfläche und die persönliche Browserdarstellung bleiben erhalten. **Verwerfen** stellt die geladenen Werte wieder her; **Theme speichern** übernimmt die Gestaltung bewusst systemweit. Vorhandene Vorlagen und alle bisherigen Designfelder bleiben verfügbar. Erlaubte Nullwerte für Radien, Rahmen und Schatten werden jetzt auch nach dem Speichern korrekt dargestellt.
+
+## 0.6.1 – Leistungsbereiche übersichtlich bearbeiten
+
+Einstellungen → Leistungsbereiche erhält eine kompakte Liste mit Suche und Aktiv-/Inaktiv-Filter. Einzelne Bereiche werden in einem zentrierten Fenster bearbeitet; sechs direkt erreichbare Formularreiter ersetzen lange Aufklappbereiche. Änderungen werden bewusst gespeichert, Abbrechen verändert keine Daten.
+
+Bereichsnamen und aktive Auswahl gehören zum geöffneten Projekt. Formularauswahl und Texte gelten weiterhin systemweit je Bereich; die Oberfläche nennt diesen Geltungsbereich ausdrücklich. Nur bearbeitete Felder werden gespeichert: andere Bereiche, unbekannte Vorlageninformationen und bestehende Rohtexte bleiben erhalten. Standardbereiche werden ergänzend hinzugefügt. Verwendete Bereiche können nicht umbenannt werden; veraltete Bearbeitungsstände werden zurückgewiesen. Vorhandene PDFs und manuelle Einzeldateifreigaben bleiben unverändert.
+
+## 0.6.0 – Sicherheitsvorgaben und automatische Update-Prüfung
+
+Systemadmins können unter Einstellungen → System strengere Regeln für neue/geänderte Passwörter und die Gültigkeit neuer Anmeldungen festlegen. Der optionale Passwortmodus nutzt 15–64 Mindestzeichen und eine kleine lokale Sperrliste offensichtlicher vollständiger Kennwörter. Keine erzwungenen Zeichentypen; Passphrasen und Passwortmanager bleiben möglich. Der bisherige Basisschutz bleibt mindestens 12 Zeichen. Vorhandene Passwörter, Konten, Sitzungen und API-Schlüssel werden durch den Versionswechsel oder eine Richtlinienänderung nicht ungültig.
+
+Die automatische Update-Prüfung ist zunächst aus und kann ausdrücklich für alle sechs Stunden, täglich oder wöchentlich eingeschaltet werden. Sie liest ausschließlich offizielle stabile Releaseinformationen aus GitHub; keine Projekt-/Zugangsdaten werden übertragen. Manueller Abruf und Zeitplan teilen sicheren Quellenabruf, kurze Zwischenspeicherung, Fehlerstatus und letzte erfolgreiche Information. Es gibt keine automatische Installation und keinen Docker-Zugriff aus der Anwendung.
+
+Sicherheits-/Updatevorgaben werden bewusst gespeichert, getrennt von den bisherigen allgemeinen Vorgaben. Veraltete Parallelformulare werden abgewiesen. Fehlende neue Konfiguration erzeugt beim Lesen keine Dateien. HTTP-API 3.31.0, MCP 3.32.0 und Datenbankschema unverändert; jede neue Datei weiterhin manuell einzeln freizugeben.
+
+## 0.5.3 – Log mit Suche im gesamten Verlauf
+
+Einstellungen → Log durchsucht den vollständig geprüften Protokollverlauf und zeigt 50 Einträge je Seite. Zeitraum, Bereich, Benutzer und Ergebnis lassen sich kombinieren. Ältere/neuere Seiten erhalten die Filter und verwenden feste Ereignisbezüge, damit neue Einträge dazwischen keine Duplikate verursachen. Details enthalten einen direkten Einstieg zu Versuch und Ergebnis derselben Anfrage. Schmale Ansichten zeigen eine kompakte Liste.
+
+Die bisherige Adresse bleibt erreichbar. Zugriff bleibt Systemadmins vorbehalten. Verkettung und archivierte Segmente werden vor jeder Ausgabe vollständig geprüft; Suchansichten schreiben oder löschen keine Einträge. Keine neuen Protokollinhalte, keine Speicherung von Zugangsdaten, keine Datenmigration. HTTP-API 3.31.0, MCP 3.32.0 und manuelle Einzeldateifreigaben unverändert.
+
+## 0.5.2 – Sichtbares Ablagefeld für Anhänge
+
+Das vorhandene Drag-and-drop erhält ein eigenes, breites Zielfeld über der Dateiliste. Zielkategorie, erlaubte Formate und Größenlimit sind direkt sichtbar. Dateien können weiterhin alternativ über den Dateiauswahldialog gewählt werden. „Auswahl prüfen“ öffnet den bestehenden Importdialog; erst „Import speichern“ lädt hoch. Ablegen allein überträgt keine Datei. Die Listenhöhe berücksichtigt das neue Ablagefeld und mehrzeilige Auswahlinformationen.
+
+Uploadweg, Kategorien, Rechte, Projektschutz und manuelle Einzeldateifreigaben bleiben erhalten. HTTP-API 3.31.0, MCP 3.32.0 und Datenbankschema unverändert.
+
+## 0.5.1 – Übersichtliche API- und MCP-Einstellungen
+
+Kompakte Verbindungsübersicht mit Serverversionen, Werkzeuganzahl, eigener Zugangszahl und direkt kopierbarer MCP-Adresse. Einrichtung, Zugänge, Werkzeuge und erweiterte Servereinstellungen bleiben über eine ruhige Bereichsauswahl erreichbar. Diagnose, Zugangsanlage und Zugangsdetails öffnen in zentrierten Fenstern; Werkzeugbeschreibungen sind direkt lesbar. Die Bereichsauswahl unterstützt Pfeiltasten, Anfang und Ende; Dialoge unterstützen Escape und eigene Scrollbereiche.
+
+Die Diagnose prüft ausschließlich den Server, Schlüsselrechte und gegebenenfalls den Projektzugriff. Sie bestätigt keine Verbindung eines externen MCP-Clients. Bestehende Schlüssel, Berechtigungen, Projekte und Dateientscheidungen bleiben erhalten. HTTP-API 3.31.0, MCP 3.32.0 und Datenbankschema unverändert; jede neue Datei benötigt weiterhin die manuelle Einzelprüfung.
+
+## 0.5.0 – Mandanten, persönliche Ersteller und Zusammenarbeit
+
+Die Firma bildet einen Mandanten mit gemeinsamen Firmendaten, Logo und Projekten. Neue Benutzer können bei der Anlage gezielt derselben Firma zugeordnet werden. Vorhandene Konten erhalten zunächst jeweils einen eigenen Mandanten; bestehende Projekte, Speicherpfade, Zugänge und Freigaben bleiben erhalten. Eigene Firmenverwalter benötigen keine globalen Systemadminrechte. Erstellerdaten und hinterlegte Unterschriften gehören dagegen zur einzelnen Person.
+
+Eine Unterschrift wird nur nach ausdrücklicher Auswahl bei der PDF-Erstellung in eigene Formularfelder eingefügt. Die Auswahl ist zunächst aus; API und MCP signieren nicht. Herstellerunterlagen und externe Originale bleiben unverändert. Sichtung und manuelle Einzeldateifreigabe sind an die tatsächlich angemeldete Person gebunden. Auch Hintergrundexporte bewahren den tatsächlichen Anforderer und prüfen dessen Rechte erneut.
+
+Die Log-Ansicht wird kompakter, mit Suche, Ergebnisfiltern und zentrierten Details. Anhänge lassen sich per Drag-and-drop auswählen; erst der bestätigte Import lädt sie hoch. Benutzerverwaltung und Projekte behalten ihre neuen Listenansichten.
+
+HTTP-API 3.31.0 und MCP 3.32.0 verwenden mandantisch zugängliche Projekte innerhalb der bestehenden Schlüsselrechte; weiterhin 72 Operationen und 61 Werkzeuge. Neue Tabellen ergänzen die Zuordnungen, vorhandene Konto-/Projektzeilen und Dateientscheidungen werden nicht umgeschrieben. Lokale Aktivierung und Veröffentlichung sind getrennte Schritte.
+
+## 0.4.10 – Kompakte Benutzerverwaltung
+
+Ruhige Kontenliste mit Initialen, klaren Rollen und Statuspunkten. Suche und Statusfilter halten auch längere Listen übersichtlich. Benutzer werden in einem zentrierten Dialog angelegt; die Rollenwahl erklärt den jeweiligen Zugriff direkt. Die Selbstregistrierung steht in einer kompakten Zeile und wird weiterhin ausdrücklich gespeichert. Passwortfelder werden beim Schließen eines Benutzerdialogs geleert.
+
+Bestehende Konten, Rollen, Zugänge, eigene Projekte und manuelle Dateifreigaben bleiben erhalten. Keine Änderung an Berechtigungen, API/MCP oder Datenbankschema.
+
+## 0.4.9 – Projektübergreifende Statusübersicht
+
+„Projekte“ öffnet eine kompakte Gesamtübersicht eigener Projekte mit Suche, Aktiv-/Archivfilter und direkten Einstiegen zu Projektdaten oder Doku-Assistent. Fortschritt, fehlende Angaben/Unterlagen und wartende Einzelprüfungen stammen aus derselben bestehenden Projektprüfung. Bei unbekanntem Umfang erscheint kein erfundener Prozentwert; vollständige Unterlagen sind keine fachliche Abnahme.
+
+Statuswerte werden nur für sichtbare Zeilen geladen, höchstens zwei gleichzeitig. Ein Statusabruf wechselt kein Projekt, erzeugt kein PDF und ändert keine Dateientscheidung. Bestehende Projektbearbeitung, Neuanlage und Archiv bleiben erhalten. API/MCP, Fortschrittsregeln und Datenbankschema unverändert.
+
+## 0.4.8 – Ordnerrücken nach dem Erzeugen weiterbearbeiten
+
+„PDF erzeugen“ hält die geöffnete Ordnerrücken-Ansicht einschließlich Zoom, Bogen, Scrollposition und abgewählter Etiketten offen. Die Rückmeldung und der Link zum neuen PDF erscheinen direkt im Einstellungsbereich. Eine laufende Erzeugung sperrt Mehrfachklicks; Fehler erhalten die Auswahl und lösen keine automatische Wiederholung aus. Gespeicherte Einstellungen bilden danach die Rücksetzwerte. Ohne JavaScript führt der normale Formularweg wieder zu Ordnerrücken.
+
+Die Etikettenauswahl bleibt nur in der geöffneten Ansicht erhalten; sie wird nicht dauerhaft in die Projekt-/Systemeinstellungen übernommen. Dateifreigaben, Druckpositionen, API-/MCP-Vertrag und Datenbankschema unverändert.
+
 ## 0.4.7 – Direkte Symbolauswahl für Ordnerrücken
 
 Rückenformat und Textausrichtung lassen sich ohne Dropdown direkt wählen. Vier Formatkacheln zeigen den tatsächlichen Avery-Blattbogen mit Artikelnummer, Maßen und Griffloch bei langen Etiketten. Längs-/Quer-Symbole, dezente Auswahlmarkierung und sichtbarer Tastaturfokus ergänzen die bestehende Vorschau. Die Auswahl funktioniert auch ohne JavaScript als reguläres Formular; bestehende Werte, PDF-Positionen, ausgelassene Felder und Dateifreigaben bleiben erhalten.

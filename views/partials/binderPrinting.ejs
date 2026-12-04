@@ -69,8 +69,9 @@
     <div class="binder-output">
       <p class="binder-output-summary" data-binder-summary aria-live="polite">Ordnerzahl und Format wählen</p>
       <p class="binder-validation" data-binder-validation role="status" hidden>Bitte gültige Werte für Anzahl und Seiten eintragen.</p>
+      <p class="binder-setting-note" data-binder-result role="status" aria-live="polite" hidden></p>
       <button type="submit">PDF erzeugen</button>
-      <div class="binder-secondary-actions"><button type="reset" class="secondary">Änderungen verwerfen</button><% if (binderSpinePdf) { %><button class="secondary" type="button" data-pdf-modal-open data-pdf-title="Ordnerrücken · erzeugte Datei" data-pdf-src="/export/pdf-preview?file=<%= encodeURIComponent(binderSpinePdf.id) %>#toolbar=1">Erzeugtes PDF öffnen</button><% } %></div>
+      <div class="binder-secondary-actions"><button type="reset" class="secondary">Änderungen verwerfen</button><button class="secondary" type="button" data-binder-open-pdf data-pdf-modal-open data-pdf-title="Ordnerrücken · erzeugte Datei" data-pdf-src="<%= binderSpinePdf ? '/export/pdf-preview?file='+encodeURIComponent(binderSpinePdf.id)+'#toolbar=1' : '' %>"<%= binderSpinePdf ? '' : ' hidden' %>>Erzeugtes PDF öffnen</button></div>
       <% if (binderSpinePdf) { %><p class="binder-setting-note">Das vorhandene PDF ändert sich erst mit „PDF erzeugen“.</p><% } %>
       <p class="binder-setting-note">Etiketten mit 100 % / tatsächlicher Größe drucken.</p>
     </div>

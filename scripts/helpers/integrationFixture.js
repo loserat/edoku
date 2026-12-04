@@ -51,19 +51,26 @@ async function fixture({ setup, port: requestedPort, productChecks = false, env 
   const makeToken = (user = "alice", input = {}) => tokens.create(user, { name: "Prüfung", scopes: ["projects:read", "projects:write", "devices:read", "devices:write", "documents:read"], ...input });
   const key = makeToken();
   if (setup) await setup({ root, db });
-  const socket = net.createServer();
-  await new Promise(resolve => socket.listen(0, "127.0.0.1", resolve));
-  const port = requestedPort || socket.address().port;
-  await new Promise(resolve => socket.close(resolve));
-  let child = spawn(process.execPath, [entrypoint], { cwd: root, env: { ...process.env, NODE_ENV: "test", PORT: String(port), ...env }, stdio: ["ignore", "pipe", "pipe"] });
-  let logs = "";
-  child.stdout.on("data", data => logs += data);
-  child.stderr.on("data", data => logs += data);
-  const base = `http://127.0.0.1:${port}`;
-  for (let n = 0; n < 150; n++) {
-    try { if (logs.includes(`edoku läuft auf http://localhost:${port}`) && (await fetch(base + "/ready")).status === 200) break; } catch {}
-    if (child.exitCode !== null || n === 149) throw new Error(logs || "Server nicht bereit");
-    await new Promise(resolve => setTimeout(resolve, 30));
+  async function availablePort() {
+    const socket=net.createServer();await new Promise(resolve=>socket.listen(0,"127.0.0.1",resolve));
+    const selected=socket.address().port;await new Promise(resolve=>socket.close(resolve));return selected;
+  }
+  let port=requestedPort || await availablePort(),base=`http://127.0.0.1:${port}`,child,logs="";
+  for(let attempt=0;attempt<3;attempt++) {
+    logs="";
+    child=spawn(process.execPath,[entrypoint],{cwd:root,env:{...process.env,NODE_ENV:"test",PORT:String(port),...env},stdio:["ignore","pipe","pipe"]});
+    child.stdout.on("data",data=>logs+=data);child.stderr.on("data",data=>logs+=data);
+    let ready=false;
+    for(let n=0;n<150;n++) {
+      try{if(logs.includes(`edoku läuft auf http://localhost:${port}`)&&(await fetch(base+"/ready")).status===200){ready=true;break;}}catch{}
+      if(child.exitCode!==null)break;
+      await new Promise(resolve=>setTimeout(resolve,30));
+    }
+    if(ready)break;
+    // Only the explicit ephemeral-port reservation race is retried, never app errors.
+    if(!requestedPort && child.exitCode!==null && logs.includes('EADDRINUSE') && attempt<2){port=await availablePort();base=`http://127.0.0.1:${port}`;continue;}
+    if(child.exitCode===null){const stopped=new Promise(resolve=>child.once('exit',resolve));child.kill();await stopped;}
+    throw new Error(logs||"Server nicht bereit");
   }
   async function request(route, { token = key.token, method = "GET", body, headers = {} } = {}) {
     // Fachtests verlangen ihren früheren Vollumfang ausdrücklich; neue Defaults separat direkt per HTTP prüfen.

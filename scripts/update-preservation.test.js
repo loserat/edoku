@@ -108,10 +108,18 @@ test("Bestehende Konten, Passwörter, Sperren, Sessions und Projekte bleiben bei
       await response.text();
     }
     assert.deepEqual(databaseRows(root), beforeRows);
-    assert.deepEqual(await hashRuntimeFiles(root), beforeFiles);
+    const afterFiles=await hashRuntimeFiles(root);
+    const markerName="storage/creator/legacy-profiles.json";
+    const marker=JSON.parse(await fs.readFile(path.join(root,markerName),"utf8"));
+    assert.equal(marker.version,1);
+    assert.deepEqual([...marker.userIds].sort(),beforeRows.users.map(row=>JSON.parse(row).id).sort());
+    assert.deepEqual(marker.ersteller,require('../services/settingsService').mergeSystemSettings(JSON.parse(await fs.readFile(path.join(root,"config/systemEinstellungen.json"),"utf8"))).ersteller);
+    delete afterFiles[markerName];
+    assert.deepEqual(afterFiles, beforeFiles);
   } finally { await stop(app.child); }
+  const stableFiles=await hashRuntimeFiles(root);
   const restarted = await boot(root);
-  try { assert.deepEqual(databaseRows(root), beforeRows); } finally { await stop(restarted.child); }
+  try { assert.deepEqual(databaseRows(root), beforeRows); assert.deepEqual(await hashRuntimeFiles(root),stableFiles); } finally { await stop(restarted.child); }
 });
 
 test("Eine bereits vorhandene leere Datenbank wird nicht automatisch mit Testkonten befüllt", async () => {

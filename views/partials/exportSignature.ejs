@@ -1,0 +1,8 @@
+<div class="export-signature-choice" data-signature-choice hidden>
+  <label><input type="checkbox" data-include-signature <%= systemSettings.personalSignature?.path ? '' : 'disabled' %>><span>Meine Unterschrift in Formulare einfügen</span></label>
+  <% if (systemSettings.personalSignature?.path) { %>
+    <small>Gilt für diese PDF-Erstellung.</small>
+  <% } else { %>
+    <a href="/einstellungen#ersteller">Unterschrift in Meine Erstellerdaten hinterlegen ↗</a>
+  <% } %>
+</div>

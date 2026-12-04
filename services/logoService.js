@@ -41,8 +41,8 @@ function parseMultipart(buffer, contentType) {
 }
 
 // * INFO: Extrahiert den Formularteil "logo" und prüft den erlaubten Bildtyp.
-function logoPartFromUpload(buffer, contentType) {
-  const part = parseMultipart(buffer, contentType).find((entry) => entry.headers.includes('name="logo"'));
+function logoPartFromUpload(buffer, contentType, fieldName = "logo") {
+  const part = parseMultipart(buffer, contentType).find((entry) => entry.headers.includes('name="' + fieldName + '"'));
   if (!part || !part.body.length) {
     throw new Error("Bitte eine Logo-Datei auswählen.");
   }
@@ -79,13 +79,15 @@ async function saveProjectLogo(projectRoot, uploadBuffer, contentType) {
 }
 
 // * INFO: Speichert das zentrale Erstellerlogo im Storage-Bereich.
-async function saveCreatorLogo(storageDir, uploadBuffer, contentType) {
+async function saveCreatorLogo(storageDir, uploadBuffer, contentType, { tenantId } = {}) {
   const upload = logoPartFromUpload(uploadBuffer, contentType);
-  const assetsDir = ensureInsideBase(storageDir, path.join(storageDir, "creator"));
+  if (tenantId && !/^[a-zA-Z0-9_-]{1,100}$/.test(tenantId)) throw new Error("Ungültiger Mandant.");
+  const assetsDir = ensureInsideBase(storageDir, path.join(storageDir, "creator", ...(tenantId ? ["tenants", tenantId] : [])));
+  await require("./pathService").assertSafePath(storageDir, assetsDir, { allowMissing: true, type: "directory" });
   await fs.mkdir(assetsDir, { recursive: true });
 
   const baseName = sanitizeFileName(path.basename(upload.originalName, path.extname(upload.originalName)), "ersteller-logo");
-  const fileName = `${baseName}${upload.extension}`;
+  const fileName = `${baseName}${tenantId ? "-" + require("node:crypto").randomUUID() : ""}${upload.extension}`;
   const targetPath = ensureInsideBase(assetsDir, path.join(assetsDir, fileName));
   await fs.writeFile(targetPath, upload.buffer);
 
@@ -122,7 +124,23 @@ function resolveProjectLogo(projectRoot, logoPath) {
   return target;
 }
 
-module.exports = {
+async function savePersonalSignature(storageDir, userId, buffer, contentType) {
+  const upload = logoPartFromUpload(buffer, contentType, 'signature');
+  if (!['.png','.jpg'].includes(upload.extension)) throw new Error('Unterschriften bitte als PNG oder JPG hochladen.');
+  const assets = path.join(storageDir, 'creator/signatures', require('./creatorProfileService').profileKey(userId));
+  await require('./pathService').assertSafePath(storageDir, assets, { allowMissing: true, type: 'directory' });
+  await fs.mkdir(assets, { recursive: true });
+  const file = path.join(assets, require('node:crypto').randomUUID() + upload.extension);
+  // Decode before storing, so only a real raster image can become a signature.
+  if (upload.buffer.length > 8 * 1024 * 1024) throw new Error('Unterschriftsdatei ist zu groß.');
+  const Image = require('pdfkit').prototype.openImage;
+  const image = Image.call({ _imageRegistry: {}, _imageCount: 0 }, upload.buffer);
+  if (!image.width || !image.height || image.width > 12000 || image.height > 12000 || image.width * image.height > 32000000) throw new Error('Unterschriftsbild ist zu groß.');
+  await fs.writeFile(file, upload.buffer, { flag: 'wx', mode: 0o600 });
+  return path.relative(storageDir, file).split(path.sep).join('/');
+}
+
+module.exports = { savePersonalSignature,
   resolveCreatorLogo,
   resolveProjectLogo,
   saveCreatorLogo,

@@ -2,9 +2,9 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.4.7` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
-| HTTP-API | `3.30.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
-| MCP-Server | `3.31.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
+| Anwendung | `0.6.2` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| HTTP-API | `3.31.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
+| MCP-Server | `3.32.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
 | Aufgabenvertrag | `2.12` | `services/documentationWorkflowService.js` |
 | Ausführung | `autonomous_workflow_v3` | `services/autonomousWorkflowService.js` |
@@ -18,6 +18,26 @@
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v2` | `services/documentationMaterialPolicy.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
+
+## Theme-Oberfläche 0.6.2
+
+Theme-Editor und isolierte Vorschau erhöhen nur die Anwendungsversion. Vorhandene Theme-Einstellungen und Speicherwege bleiben bestehen; keine Datenmigration oder API-/MCP-Vertragsänderung.
+
+## Leistungsbereiche 0.6.1
+
+Gezielte Oberflächen- und Speicherpflege erhöht nur die Anwendungsversion. HTTP-API 3.31.0, MCP 3.32.0, Fachregeln, Werkzeugzahl und Datenbankschema bleiben unverändert. Bestehende globale Formularzuordnungen und projektbezogene Auswahl werden ohne Migration weiterverwendet.
+
+## Sicherheits- und Systemausbau 0.6.0
+
+Optionale Passwort-/Anmeldevorgaben und zeitgesteuerte Update-Metadatenprüfung sind ein Funktionsausbau der Anwendung. Deshalb 0.6.0; HTTP-API 3.31.0 und MCP 3.32.0 unverändert. Neue Konfiguration und Prüfstatus sind additive Dateien, keine Datenbankmigration. Beim ersten Start bleiben bisherige Schutzregeln und Anmeldungen erhalten; Hintergrundprüfung beginnt ausschließlich nach ausdrücklichem Einschalten.
+
+## Oberflächenpflege 0.5.1
+
+Die vereinfachten API-/MCP-Einstellungen erhöhen ausschließlich die Anwendungsversion. HTTP-API 3.31.0, MCP 3.32.0, Werkzeugzahl, Datenbankschema und Fachregeln bleiben unverändert.
+
+## Mandantenausbau 0.5.0
+
+Der Ausbau von gemeinsamen Firmen/Projekten und persönlichen Erstellerprofilen erhöht die Anwendung auf 0.5.0. HTTP-API 3.31.0 und MCP 3.32.0 kennzeichnen die mandantenbezogene Projektzugriffssemantik bei unverändert 61 Werkzeugen. Die bestehenden Fachregeln für Dokumentation, Produktprüfung und manuelle Einzeldateifreigabe bleiben unverändert. Vorhandene Konten werden nicht ungefragt zusammengelegt.
 
 ## Werkseinstellungen ab 0.4.0
 

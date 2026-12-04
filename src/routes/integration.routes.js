@@ -92,6 +92,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
       return next(fault("Gültiger API-Schlüssel erforderlich.", 401, "UNAUTHORIZED"));
     }
     req.integration = auth;
+    req.actorUser = { ...auth.user };
     // Eine Browser-Sitzung darf keine API-Rechte oder Benutzergrenzen erweitern.
     req.user = { ...auth.user };
     next();
@@ -115,8 +116,10 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
   }
   const authorizedProject = (req, _res, next) => {
     try {
-      service.project(req.integration, req.params.projectId);
-      req.user.currentProjectId = req.params.projectId;
+      const project = service.project(req.integration, req.params.projectId);
+      req.integration = { ...req.integration, actorUser: req.actorUser, user: { ...req.integration.user, id: project.userId } };
+      req.projectOwnerId = project.userId;
+      req.user = { ...req.user, id: project.userId, currentProjectId: req.params.projectId };
       next();
     } catch (error) { next(error); }
   };
@@ -135,7 +138,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
   router.post("/projects", scope("projects:write"), guard, audit.middleware, wrap(async (req, res) => {
     if (req.integration.token.projectIds !== null) throw fault("Projektbeschränkte Schlüssel dürfen keine weiteren Projekte anlegen.", 403, "PROJECT_SCOPE_REQUIRED");
     const input = parse(projectCreate, req.body);
-    const result = await operations.run({ userId: req.user.id, key: req.get("idempotency-key"), operation: "project.create", request: input }, async operationId => {
+    const result = await operations.run({ userId: req.actorUser.id, key: req.get("idempotency-key"), operation: "project.create", request: input }, async operationId => {
       const projectId = "prj_" + operationId.slice(3);
       await createProject(root, path.join(root, "data"), req.user.id, input, { projectId, makeCurrent: false, projectData: input });
       return service.get(req.integration, projectId);
@@ -154,17 +157,17 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
     ['/projects/:projectId/assistant/jobs/:jobId',req=>({kind:'job',jobId:req.params.jobId})]
   ])router.delete(route,...deletionWrite,guard,audit.middleware,wrap(async(req,res)=>{
     const input=parse(deletionSchemas.deletionInput,req.body),selected=parse(deletionSchemas.target,target(req));
-    const result=await exportJobs.withProjectPaused(req.user.id,req.params.projectId,()=>operations.run({userId:req.user.id,key:req.get('idempotency-key'),operation:'item.delete',request:{projectId:req.params.projectId,target:selected,input}},(operationId,complete)=>itemDeletion.remove(req.integration,req.params.projectId,selected,req.get('if-match'),input,'del_'+operationId.slice(3),complete)));
+    const result=await exportJobs.withProjectPaused(req.user.id,req.params.projectId,()=>operations.run({userId:req.actorUser.id,key:req.get('idempotency-key'),operation:'item.delete',request:{projectId:req.params.projectId,target:selected,input}},(operationId,complete)=>itemDeletion.remove(req.integration,req.params.projectId,selected,req.get('if-match'),input,'del_'+operationId.slice(3),complete)));
     res.set('ETag','"'+service.revision(req.integration,req.params.projectId)+'"');res.set('Idempotency-Replayed',String(result.replayed));return ok(req,res,result.value);
   }));
   router.post('/projects/:projectId/deletions/:deletionId/restore',...deletionWrite,guard,audit.middleware,wrap(async(req,res)=>{
     const input=parse(deletionSchemas.confirmation,req.body),deletionId=parse(id,req.params.deletionId);
-    const result=await exportJobs.withProjectPaused(req.user.id,req.params.projectId,()=>operations.run({userId:req.user.id,key:req.get('idempotency-key'),operation:'item.restore',request:{projectId:req.params.projectId,deletionId,input}},(_operationId,complete)=>itemDeletion.restore(req.integration,req.params.projectId,deletionId,req.get('if-match'),input,complete)));
+    const result=await exportJobs.withProjectPaused(req.user.id,req.params.projectId,()=>operations.run({userId:req.actorUser.id,key:req.get('idempotency-key'),operation:'item.restore',request:{projectId:req.params.projectId,deletionId,input}},(_operationId,complete)=>itemDeletion.restore(req.integration,req.params.projectId,deletionId,req.get('if-match'),input,complete)));
     res.set('ETag','"'+service.revision(req.integration,req.params.projectId)+'"');res.set('Idempotency-Replayed',String(result.replayed));return ok(req,res,result.value);
   }));
   router.post('/projects/:projectId/reset',scope('projects:write'),scope('devices:write'),scope('documents:read'),scope('assistant:write'),scope('exports:write'),authorizedProject,guard,audit.middleware,wrap(async(req,res)=>{
     const input=parse(resetInput,req.body);
-    const result=await exportJobs.withProjectPaused(req.user.id,req.params.projectId,()=>operations.run({userId:req.user.id,key:req.get('idempotency-key'),operation:'project.reset',request:{projectId:req.params.projectId,input}},(operationId,complete)=>projectReset.execute(req.integration,req.params.projectId,req.get('if-match'),input,'reset_'+operationId.slice(3),complete)));
+    const result=await exportJobs.withProjectPaused(req.user.id,req.params.projectId,()=>operations.run({userId:req.actorUser.id,key:req.get('idempotency-key'),operation:'project.reset',request:{projectId:req.params.projectId,input}},(operationId,complete)=>projectReset.execute(req.integration,req.params.projectId,req.get('if-match'),input,'reset_'+operationId.slice(3),complete)));
     let cleanup;try{cleanup=await projectReset.cleanup(req.integration,req.params.projectId,result.value)}catch{cleanup={status:'pending',retrySameRequest:true,error:'RESET_CLEANUP_PENDING'};}
     res.set('Idempotency-Replayed',String(result.replayed));res.set('ETag','"'+service.revision(req.integration,req.params.projectId)+'"');return ok(req,res,{...result.value,cleanup});
   }));
@@ -226,7 +229,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
   }));
   router.post("/projects/:projectId/export-jobs", scope("exports:write"), authorizedProject, guard, audit.middleware, wrap(async (req, res) => {
     const input = parse(exportJobInput, req.body);
-    const result = await operations.run({ userId: req.user.id, key: req.get("idempotency-key"), operation: "documentation.export.create", request: { projectId: req.params.projectId, ...input } }, operationId => exportJobs.create(req.user.id, req.params.projectId, input, { exportId: "exp_" + operationId.slice(3), tokenId: req.integration.token.id }));
+    const result = await operations.run({ userId: req.actorUser.id, key: req.get("idempotency-key"), operation: "documentation.export.create", request: { projectId: req.params.projectId, ...input } }, operationId => exportJobs.create(req.user.id, req.params.projectId, input, { exportId: "exp_" + operationId.slice(3), tokenId: req.integration.token.id }));
     res.set("Idempotency-Replayed", String(result.replayed));
     return ok(req, res, result.value, 202);
   }));
@@ -242,7 +245,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
   router.get('/projects/:projectId/assistant/jobs/:jobId/knowledge', scope('projects:read'), scope('devices:read'), scope('assistant:read'), authorizedProject, authorizedJob, respondRead(req=>agentContract.inspectKnowledge(req.integration,req.params.projectId,req.params.jobId,req.query)));
   router.post('/projects/:projectId/assistant/jobs/:jobId/decisions', scope('projects:write'), scope('devices:read'), scope('assistant:read'), scope('assistant:write'), authorizedProject, authorizedJob, guard, audit.middleware, wrap(async (req,res)=>{
     const input=parse(decisionInput,req.body);
-    const receipt=await operations.run({userId:req.user.id,key:req.get('idempotency-key'),operation:'assistant.decision.capture',request:{projectId:req.params.projectId,jobId:req.params.jobId,input}},(_operationId,complete)=>agentContract.capture(req.integration,req.params.projectId,req.params.jobId,req.get('if-match'),input,{onCommit:complete}));
+    const receipt=await operations.run({userId:req.actorUser.id,key:req.get('idempotency-key'),operation:'assistant.decision.capture',request:{projectId:req.params.projectId,jobId:req.params.jobId,input}},(_operationId,complete)=>agentContract.capture(req.integration,req.params.projectId,req.params.jobId,req.get('if-match'),input,{onCommit:complete}));
     const plan=await workflow.inspect(req.user.id,req.params.projectId,{jobId:req.params.jobId,view:'compact',limit:3});
     res.set('ETag',plan.projectETag);res.set("Idempotency-Replayed",String(receipt.replayed));return ok(req,res,{receipt:receipt.value,plan});
   }));
@@ -251,7 +254,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
     // Vorhandene Clients bleiben kompatibel; neue Agenten senden für sichere Wiederholungen einen Schlüssel.
     const input = parse(require("../api/assistantSchemas").jobInput, req.body);
     if (!req.get("idempotency-key")) { await agentContract.validateDependencies(req.integration,req.params.projectId,input.requirements); return ok(req, res, assistant.create(req.user.id, req.params.projectId, input), 201); }
-    const result = await operations.run({ userId: req.user.id, key: req.get("idempotency-key"), operation: "assistant.create", request: { projectId: req.params.projectId, ...input } }, async operationId => {await agentContract.validateDependencies(req.integration,req.params.projectId,input.requirements);return assistant.create(req.user.id, req.params.projectId, input, { jobId: "job_" + operationId.slice(3) });});
+    const result = await operations.run({ userId: req.actorUser.id, key: req.get("idempotency-key"), operation: "assistant.create", request: { projectId: req.params.projectId, ...input } }, async operationId => {await agentContract.validateDependencies(req.integration,req.params.projectId,input.requirements);return assistant.create(req.user.id, req.params.projectId, input, { jobId: "job_" + operationId.slice(3) });});
     res.set("Idempotency-Replayed", String(result.replayed));
     return ok(req, res, result.value, 201);
   }));
@@ -279,7 +282,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
     wrap((req, res) => ok(req, res, assistant.withdrawProposals(req.user.id, req.params.jobId, req.body))));
   router.post("/projects/:projectId/assistant/jobs/:jobId/prepare-document", scope("assistant:write"), scope("projects:read"), scope("documents:read"), authorizedProject, authorizedJob, guard, audit.middleware, wrap(async (req, res) => {
     const input = parse(prepareDocumentInput, req.body);
-    const result = await operations.run({ userId: req.user.id, key: req.get("idempotency-key"), operation: "assistant.prepare", request: { projectId: req.params.projectId, jobId: req.params.jobId, input } }, () => prepareProjectDocument(root, assistant, req.user.id, req.params.projectId, req.params.jobId, req.get("if-match"), input));
+    const result = await operations.run({ userId: req.actorUser.id, key: req.get("idempotency-key"), operation: "assistant.prepare", request: { projectId: req.params.projectId, jobId: req.params.jobId, input } }, () => prepareProjectDocument(root, assistant, req.user.id, req.params.projectId, req.params.jobId, req.get("if-match"), input));
     return ok(req, res, result.value, 201);
   }));
   router.post('/projects/:projectId/assistant/jobs/:jobId/manufacturer-documents',scope('assistant:write'),scope('projects:read'),scope('devices:read'),scope('documents:read'),authorizedProject,authorizedJob,guard,audit.middleware,wrap(async(req,res)=>{
@@ -339,7 +342,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
       const entryId = method === 'post' ? null : req.params.entryId;
       let result, replayed = false;
       if (method === 'post') {
-        const response = await operations.run({ userId: req.user.id, key: req.get('idempotency-key'), operation: 'firestop.create',
+        const response = await operations.run({ userId: req.actorUser.id, key: req.get('idempotency-key'), operation: 'firestop.create',
           request: { projectId: req.params.projectId, body: req.body } }, (_operationId, complete) => firestops.save(req.integration, req.params.projectId, null, req.get('if-match'), req.body, { onCommit: complete }));
         result = response.value; replayed = response.replayed;
         res.set('Idempotency-Replayed', String(replayed));
@@ -387,7 +390,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
       const position = method === "post" ? null : parse(z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER), req.params.position);
       let data, replayed = false;
       if (method === "post" && req.get("idempotency-key")) {
-        const result = await operations.run({ userId: req.user.id, key: req.get("idempotency-key"), operation: "device.position.create", request: { projectId: req.params.projectId, listId: req.params.listId, body: req.body } }, (_operationId, complete) => service.changePosition(req.integration, req.params.projectId, req.params.listId, null, req.get("if-match"), req.body, { onCommit: complete }));
+        const result = await operations.run({ userId: req.actorUser.id, key: req.get("idempotency-key"), operation: "device.position.create", request: { projectId: req.params.projectId, listId: req.params.listId, body: req.body } }, (_operationId, complete) => service.changePosition(req.integration, req.params.projectId, req.params.listId, null, req.get("if-match"), req.body, { onCommit: complete }));
         data = result.value; replayed = result.replayed;
         res.set("Idempotency-Replayed", String(replayed));
       } else data = await service.changePosition(req.integration, req.params.projectId, req.params.listId, position, req.get("if-match"), req.body);

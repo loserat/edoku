@@ -2,6 +2,7 @@
 <html lang="de">
   <head>
     <%- include("partials/head", { pageTitle: "Anhänge" }) %>
+    <link rel="stylesheet" href="/css/components/attachment-drop.css">
   </head>
   <body>
     <%# Anhangsverwaltung: Upload, Metadaten und Zuordnung laufen immer in der aktuell ausgewählten Kategorie. %>
@@ -46,15 +47,18 @@
             </aside>
           <% } %>
         </div>
-        <form class="attachment-header-upload" action="/anhaenge/upload?kategorie=<%= encodeURIComponent(selectedKategorie) %>" method="post" enctype="multipart/form-data" data-attachment-upload-form>
+      </section>
+        <form class="attachment-header-upload attachment-upload-area" aria-label="Anhänge hinzufügen" action="/anhaenge/upload?kategorie=<%= encodeURIComponent(selectedKategorie) %>" method="post" enctype="multipart/form-data" data-attachment-upload-form>
             <%- include("partials/formSecurity") %>
           <input type="hidden" name="category" value="<%= selectedKategorie %>">
           <input type="hidden" name="kapitel" value="<%= categoryDefaults.kapitel || "" %>">
-          <label>
-            <span>Datei</span>
-            <input type="file" name="anhang" accept="<%= ["Fotos", "Brandschottungsfotos"].includes(selectedKategorie) ? "image/*" : "image/*,application/pdf" %>" required multiple>
+          <label class="attachment-drop-zone" data-attachment-drop-zone>
+            <span class="attachment-drop-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+            <span class="attachment-drop-copy"><span class="attachment-drop-heading">Dateien hier ablegen</span><span class="attachment-drop-hint" id="attachment-drop-hint">Hinzufügen zu <strong><%= selectedKategorie %></strong> · <%= ['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie) ? 'PDF' : ['Fotos', 'Brandschottungsfotos'].includes(selectedKategorie) ? 'PNG, JPG, WEBP' : 'PDF, PNG, JPG, WEBP' %> · insgesamt unter 15 MB</span></span>
+            <input type="file" name="anhang" accept="<%= ['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie) ? 'application/pdf' : ['Fotos', 'Brandschottungsfotos'].includes(selectedKategorie) ? 'image/png,image/jpeg,image/webp' : 'image/png,image/jpeg,image/webp,application/pdf' %>" aria-label="Dateien auswählen" aria-describedby="attachment-drop-hint attachment-drop-status attachment-drop-error" required multiple>
           </label>
-          <button class="compact-button" type="button" data-attachment-upload-open>Importieren</button>
+          <div class="attachment-upload-footer"><p class="attachment-drop-status" id="attachment-drop-status" data-attachment-drop-status aria-live="polite">Noch keine Datei ausgewählt.</p><button class="compact-button" type="button" data-attachment-upload-open>Auswahl prüfen <span aria-hidden="true">→</span></button></div>
+          <p class="attachment-drop-error" id="attachment-drop-error" data-attachment-drop-error role="alert" hidden></p>
           <div class="attachment-modal" data-attachment-modal="upload" hidden>
             <div class="attachment-modal-backdrop"></div>
             <section class="attachment-modal-panel" role="dialog" aria-modal="true" aria-label="Anhang importieren">
@@ -64,6 +68,7 @@
                   <span><%= selectedKategorie %></span>
                 </div>
               </header>
+              <div class="attachment-drop-summary"><span>Projekt: <strong><%= typeof currentProjectName !== 'undefined' && currentProjectName ? currentProjectName : 'Aktuelles Projekt' %></strong> · <%= selectedKategorie %></span><p data-attachment-upload-selection>Noch keine Datei ausgewählt.</p></div>
               <div class="attachment-modal-grid">
                 <% if (['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie)) { %>
                   <label><span>Protokoll im Export</span><select name="matrixDocumentId" required>
@@ -131,7 +136,6 @@
             </section>
           </div>
         </form>
-      </section>
 
       <%# Arbeitsbereich der Kategorie: oben Upload, darunter vorhandene Dateien bearbeiten. %>
       <section class="attachment-workspace attachment-workspace-single">
@@ -384,5 +388,6 @@
     <%- include("partials/footer") %>
     <script id="attachment-category-defaults-json" type="application/json"><%- jsonForHtml(documentAttachmentCategories.reduce((defaults, entry) => ({ ...defaults, [entry.category]: entry }), {})) %></script>
     <script src="/js/app.js"></script>
+    <script src="/js/attachment-drop.js"></script>
   </body>
 </html>

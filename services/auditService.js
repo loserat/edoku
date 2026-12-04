@@ -51,7 +51,7 @@ function createAuditService(rootDir, { resolveTarget = () => null, maxFileBytes 
     return Promise.all([...names.map(name => path.join(archive, name)), file].map(fileState));
   }
   const sameSources = (left, right) => left.length === right.length && left.every((item, i) => item.file === right[i].file && item.signature === right[i].signature);
-  async function verify({ limit = Infinity } = {}) {
+  async function verify({ limit = Infinity } = {}, visit) {
     if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 0)) throw new Error("Ungültige Protokollauswahl.");
     const before = await sources(), records = [];
     let previous = "0".repeat(64), count = 0;
@@ -69,6 +69,7 @@ function createAuditService(rootDir, { resolveTarget = () => null, maxFileBytes 
           const record = JSON.parse(line), { hash: digest, ...entry } = record;
           if (entry.previous !== previous || digest !== hash(entry)) throw new Error("Die Verkettung des Sicherheitsprotokolls ist beschädigt.");
           previous = digest; count++;
+          if (visit) visit(record);
           if (limit) { records.push(record); if (records.length > limit) records.shift(); }
         }
         if (Buffer.byteLength(pending) > 16384) throw new Error("Ungültiger Protokolleintrag.");
@@ -129,10 +130,10 @@ function createAuditService(rootDir, { resolveTarget = () => null, maxFileBytes 
   function middleware(req, res, next) {
     const event = actionFor(req);
     if (!event) return next();
-    const context = { event, requestId: req.apiRequestId || crypto.randomUUID(), actorId: req.user?.id, actorRole: req.user?.role, projectId: req.user?.currentProjectId };
+    const context = { event, requestId: req.apiRequestId || crypto.randomUUID(), actorId: (req.actorUser || req.user)?.id, actorRole: (req.actorUser || req.user)?.role, projectId: req.user?.currentProjectId };
     let outcome = "success", completed = false;
     const originalJson = res.json.bind(res), originalRedirect = res.redirect.bind(res);
-    function captureTarget() { const target = resolveTarget(req); if (target) context.targetId = target; }
+    function captureTarget() { const target = resolveTarget(req); if (target) context.targetId = target; if (req.params?.projectId) context.projectId = id(req.params.projectId); }
     res.json = body => { captureTarget(); if (body?.ok === false) outcome = "failure"; return originalJson(body); };
     res.redirect = (...args) => {
       captureTarget();
@@ -162,7 +163,39 @@ function createAuditService(rootDir, { resolveTarget = () => null, maxFileBytes 
     queue = task;
     return task;
   }
-  return { append, middleware, read, flush: () => queue.catch(() => {}) };
+  function readPage(options = {}) {
+    const invalid = (message, code = 'AUDIT_PAGE_INVALID') => Object.assign(new Error(message), { status: 400, code });
+    const task = queue.catch(() => {}).then(async () => {
+      if (!options || typeof options !== 'object' || Array.isArray(options)) throw invalid('Ungültige Protokollauswahl.');
+      const { limit = 50, before, after, match } = options;
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || (match !== undefined && typeof match !== 'function')) throw invalid('Ungültige Protokollauswahl.');
+      const older = before !== undefined, newer = after !== undefined;
+      if ((older && newer) || [before, after].some(cursor => cursor !== undefined && (typeof cursor !== 'string' || !/^[a-f0-9]{64}$/.test(cursor)))) throw invalid('Ungültige Protokoll-Sprungmarke.', 'AUDIT_CURSOR_INVALID');
+      const cursor = older ? before : after, selected = [];
+      let found = cursor === undefined, total = 0;
+      // Always verify every segment. Only the selected page, not all matches,
+      // stays in memory; no result escapes before chain/source validation.
+      await verify({ limit: 0 }, record => {
+        const boundary = record.hash === cursor;
+        if (boundary) found = true;
+        if (match && !match(record)) return;
+        total++;
+        if (boundary || (older && found) || (newer && (!found || selected.length >= limit))) return;
+        selected.push({ record, ordinal: total });
+        if (selected.length > limit) selected.shift();
+      });
+      if (!found) throw invalid('Diese Protokoll-Sprungmarke ist nicht mehr verfügbar. Bitte die aktuelle Übersicht laden.', 'AUDIT_CURSOR_INVALID');
+      selected.reverse();
+      const start = selected.length ? total - selected[0].ordinal + 1 : 0;
+      const end = selected.length ? total - selected.at(-1).ordinal + 1 : 0;
+      return { items: selected.map(item => item.record), total, start, end,
+        hasOlder: selected.length ? end < total : newer && total > 0,
+        hasNewer: selected.length ? start > 1 : older && total > 0 };
+    });
+    queue = task;
+    return task;
+  }
+  return { append, middleware, read, readPage, flush: () => queue.catch(() => {}) };
 }
 
 module.exports = { createAuditService, actionFor };

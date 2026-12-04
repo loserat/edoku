@@ -135,7 +135,6 @@ const PORT = Number(process.env.PORT || 3000);
 const APP_VERSION = packageInfo.version || "0.0.0";
 const { HTTP_API_VERSION, MCP_VERSION } = require("./services/interfaceVersions");
 const APP_NAME = packageInfo.name || "edoku";
-const GITHUB_RELEASE_API = "https://api.github.com/repos/loserat/edoku/releases/latest";
 const DEFAULT_STOCKWERKE = ["UG", "EG", "1. OG", "2. OG", "3. OG", "4. OG", "5. OG", "DG", "Dach"];
 
 const factoryReset = require('./services/factoryResetService').createFactoryResetService(ROOT_DIR);
@@ -149,7 +148,7 @@ catch (error) {
 }
 let resetting = false;
 
-// ! WICHTIG: Bestehende Datenbanken werden beim Update weder neu befüllt noch migriert.
+// Bestehende Konto-/Projektzeilen bleiben erhalten; neue Mandantenzuordnungen werden getrennt ergänzt.
 // * INFO: Startkonten und das alte JSON-Projektregister gelten nur für die Erstinstallation.
 const existingDatabase = fs.existsSync(path.join(STORAGE_DIR, "app.db"));
 // Ungültige Startzugänge vor dem Anlegen einer Datenbank ablehnen.
@@ -163,6 +162,9 @@ if (!existingDatabase) {
   require("./services/deviceDataStoreService").migrateDeviceData(connection());
 }
 projectStore.configureProjectDataStore(ROOT_DIR, connection());
+const tenantAccess = require("./services/tenantService");
+const creatorProfiles = require("./services/creatorProfileService");
+creatorProfiles.initializeLegacyCreators(ROOT_DIR, listUsers().map(account => account.id));
 
 const app = express();
 // Routen und ihre Sicherheitsregeln müssen denselben Pfad vergleichen.
@@ -186,9 +188,13 @@ const authLimiter = createAuthLimiter();
 const resetLimiter = createAuthLimiter({ maxFailures: 5 });
 const apiTokens = createApiTokenService(connection());
 const integrationSettings = createIntegrationSettingsService(ROOT_DIR);
+const systemPolicy=require('./services/systemPolicyService').createSystemPolicyService(ROOT_DIR);
+const systemUpdates=require('./services/systemUpdateService').createSystemUpdateService(ROOT_DIR,{appVersion:APP_VERSION,appName:APP_NAME,readPolicy:()=>systemPolicy.read()});
 const audit = createAuditService(ROOT_DIR, { resolveTarget: req => {
   if (req.params?.userId && getUserById(req.params.userId)) return req.params.userId;
-  if (req.params?.projectId && req.user && getProject(req.user.id,req.params.projectId)) return req.params.projectId;
+  if (req.params?.projectId && req.user) {
+    try { tenantAccess.resolveProject((req.actorUser || req.user).id, req.params.projectId, { includeDeleted: true }); return req.params.projectId; } catch { return null; }
+  }
   return null;
 } });
 const exportJobs = createExportJobService(ROOT_DIR, { audit, checkStorage: createStorageBudget(ROOT_DIR) });
@@ -250,10 +256,10 @@ app.use((req,res,next) => {
 // Uploads werden einmal begrenzt gelesen; derselbe Parser liefert den CSRF-Token und die Datei.
 app.use((req,res,next) => {
   if (!req.is("multipart/form-data")) return next();
-  if (!["/anhaenge/upload", "/einstellungen/ersteller-logo"].includes(req.path)) return next(Object.assign(new Error("Dieser Bereich erwartet kein Upload-Formular."), { status: 415 }));
+  if (!["/anhaenge/upload", "/einstellungen/ersteller-logo", "/einstellungen/unterschrift"].includes(req.path)) return next(Object.assign(new Error("Dieser Bereich erwartet kein Upload-Formular."), { status: 415 }));
   if (!req.user) return res.status(401).send("Bitte zuerst anmelden.");
-  if (req.path.startsWith("/einstellungen/") && req.user.role !== "systemadmin") return res.status(403).send("Zugriff nur für Systemadmins.");
-  express.raw({ type: "multipart/form-data", limit: req.path === "/einstellungen/ersteller-logo" ? "10mb" : "15mb" })(req,res,async(error) => {
+  if (req.path === "/einstellungen/ersteller-logo" && !tenantAccess.tenantForUser(req.user.id)?.canManageCompany) return res.status(403).send("Firmendaten werden von deiner Mandantenverwaltung gepflegt.");
+  express.raw({ type: "multipart/form-data", limit: req.path.startsWith("/einstellungen/") ? "10mb" : "15mb" })(req,res,async(error) => {
     if (error) return next(error);
     try { req.multipartUpload = await parseMultipartUpload(req); next(); } catch(e) { next(e); }
   });
@@ -298,10 +304,11 @@ app.use(async (req, res, next) => {
     const current = await ensureCurrentProject(ROOT_DIR, DATA_DIR, req.user.id);
     if (!current) return next();
     res.locals.currentProjectId = current.projectId;
-    res.locals.projectDataRevision = projectStore.projectDataRevision(ROOT_DIR,req.user.id,current.projectId);
+    res.locals.projectOwnerId = current.userId;
+    res.locals.projectDataRevision = projectStore.projectDataRevision(ROOT_DIR,current.userId,current.projectId);
     res.locals.projectSidebarProjects = await listProjects(ROOT_DIR, req.user.id);
     const currentProject = res.locals.projectSidebarProjects.find((project) => project.id === current.projectId);
-    if (currentProject && legacyOutputStatus(ROOT_DIR, bindProjectScope(currentProject, req.user.id, current.projectId)) === "ambiguous") {
+    if (currentProject && legacyOutputStatus(ROOT_DIR, bindProjectScope(currentProject, current.userId, current.projectId)) === "ambiguous") {
       res.locals.storageWarning = "Gemeinsam genutzte Alt-Ausgaben bleiben als historischer Bestand erhalten. Neue Ausgaben werden getrennt gespeichert. Projektarchive enthalten nur eindeutig zugehörige Dateien; der alte Exportindex bleibt als Begleitmetadaten erhalten.";
     }
     res.locals.currentProjectName = currentProject ? currentProject.projektname || currentProject.id : current.projectId;
@@ -335,7 +342,7 @@ app.use((req,res,next) => {
   if(req.multipartUpload?.fields)delete req.multipartUpload.fields._projectRevision;
   if(req.method!=="POST" || !req.user || !/^\/(projekt(?:$|\/)|leistungsbereiche(?:$|\/)|systemauswahl(?:$|\/)|dokumente(?:$|\/)|geraetelisten(?:$|\/)|brandschutz(?:$|\/)|anhaenge(?:$|\/)|export(?:$|\/))/.test(req.path))return next();
   try {
-    if(res.locals.projectDataRevision)projectStore.assertProjectRevision(ROOT_DIR,req.user.id,res.locals.currentProjectId,token);
+    if(res.locals.projectDataRevision)projectStore.assertProjectRevision(ROOT_DIR,res.locals.projectOwnerId||req.user.id,res.locals.currentProjectId,token);
     next();
   } catch(error) { next(error); }
 });
@@ -393,36 +400,6 @@ async function readReleaseNotes() {
     console.error("Release Notes konnten nicht gelesen werden:", error.message);
     return "Release Notes konnten nicht geladen werden.";
   }
-}
-
-function normalizeVersionTag(value) {
-  return String(value || "").trim().replace(/^v/i, "");
-}
-
-function versionNumberParts(value) {
-  const numericPart = normalizeVersionTag(value).split("-")[0];
-  return numericPart.split(".").map((part) => Number.parseInt(part, 10) || 0);
-}
-
-function prereleaseRank(value) {
-  const normalized = normalizeVersionTag(value);
-  const betaMatch = normalized.match(/beta\.(\d+)/i);
-  if (betaMatch) return Number.parseInt(betaMatch[1], 10) || 0;
-  return Number.POSITIVE_INFINITY;
-}
-
-// * INFO: Vergleicht einfache semantische Versionsnummern inkl. beta.N.
-function compareVersions(a, b) {
-  const left = versionNumberParts(a);
-  const right = versionNumberParts(b);
-  const length = Math.max(left.length, right.length, 3);
-
-  for (let index = 0; index < length; index += 1) {
-    const diff = (left[index] || 0) - (right[index] || 0);
-    if (diff !== 0) return diff;
-  }
-
-  return prereleaseRank(a) - prereleaseRank(b);
 }
 
 // * INFO: Fügt nach einem Redirect eine Erfolg- oder Fehlermeldung als Query-Parameter an.
@@ -583,14 +560,16 @@ function buildBrandschutzPreviewUrl(pdfPreviewFiles) {
 async function currentFiles(req) {
   // Der zu Beginn geprüfte Projektkontext bleibt für die gesamte Anfrage stabil.
   if(!req.res.locals.currentProjectId)throw Object.assign(new Error("Bitte zuerst ein Projekt anlegen oder öffnen."),{status:409});
-  return dataFilesForProject(ROOT_DIR,req.user.id,req.res.locals.currentProjectId);
+  return dataFilesForProject(ROOT_DIR,req.res.locals.projectOwnerId||req.user.id,req.res.locals.currentProjectId);
 }
 
 // * INFO: Lädt den vollständigen Projektzustand aus JSON/Config-Dateien und normalisiert
 // * INFO: die Daten für Views, Services und PDF-Ausgabe.
 async function loadCurrent(req) {
   const files = await currentFiles(req);
-  return workspace.loadProjectWorkspace(ROOT_DIR, req.user.id, files.projectId);
+  const data = await workspace.loadProjectWorkspace(ROOT_DIR, files.userId, files.projectId);
+  data.systemSettings = await creatorProfiles.userCreatorSettings(ROOT_DIR, req.user.id, data.systemSettings);
+  return data;
 }
 
 // Dateistatus und Seitenzahlen werden gelesen, ohne Projektdaten zu verändern.
@@ -636,12 +615,12 @@ app.get("/login", (req, res) => {
   res.render("login", { flash: flashFromQuery(req) });
 });
 
-app.post("/login", (req, res) => {
+app.post("/login", async (req, res) => {
   try {
     const user = loginUser(req.body.email, req.body.password);
     res.locals.auditIdentity = { actorId: user.id, actorRole: user.role };
     authLimiter.succeeded(req);
-    startSession(res, user.id);
+    startSession(res, user.id, {sessionHours:(await systemPolicy.read()).security.sessionHours});
     res.redirect("/dashboard");
   } catch (error) {
     authLimiter.failed(req);
@@ -649,19 +628,19 @@ app.post("/login", (req, res) => {
   }
 });
 
-app.get("/register", (req, res) => {
+app.get("/register", async (req, res) => {
   if (req.user) return res.redirect("/dashboard");
-  res.render("register", { flash: flashFromQuery(req) });
+  const policy=await systemPolicy.read();res.render("register", { flash: flashFromQuery(req),passwordMinLength:policy.security.strongPasswords?policy.security.minPasswordLength:PASSWORD_MIN_LENGTH });
 });
 
-app.post("/register", (req, res) => {
+app.post("/register", async (req, res) => {
   if (!res.locals.systemSettings.selfRegistrationEnabled) {
     return res.status(403).render("register", { flash: { error: "Die Selbstregistrierung ist geschlossen. Bitte wende dich an einen Systemadmin." } });
   }
   try {
-    const user = registerUser(req.body);
+    const user = registerUser(req.body,(await systemPolicy.read()).security);
     res.locals.auditIdentity = { actorId: user.id, actorRole: user.role };
-    startSession(res, user.id);
+    startSession(res, user.id, {sessionHours:(await systemPolicy.read()).security.sessionHours});
     res.redirect("/dashboard");
   } catch (error) {
     redirectWithFlash(res, "/register", "error", error.message);
@@ -675,7 +654,8 @@ app.post("/logout", (req, res) => {
 
 app.use(blockViewerWrites);
 app.use((req,res,next) => {
-  if (!["GET","HEAD","OPTIONS"].includes(req.method) && (req.path.startsWith("/einstellungen") || /^\/geraetelisten\/[^/]+\/vorlagen$/.test(req.path))) return requireSystemAdmin(req,res,next);
+  const accountPaths = new Set(['/einstellungen/ersteller','/einstellungen/unterschrift','/einstellungen/unterschrift/entfernen','/einstellungen/mandant','/einstellungen/ersteller-logo','/einstellungen/ersteller-logo/loeschen']);
+  if (!["GET","HEAD","OPTIONS"].includes(req.method) && ((req.path.startsWith("/einstellungen") && !accountPaths.has(req.path)) || /^\/geraetelisten\/[^/]+\/vorlagen$/.test(req.path))) return requireSystemAdmin(req,res,next);
   next();
 });
 
@@ -691,7 +671,7 @@ app.get("/dashboard", requireAuth, async (req, res, next) => {
       return res.json({ projectId: res.locals.currentProjectId, percent: cached.percent });
     }
     const data = await loadCurrent(req);
-    const assessment = await require('./services/documentationReadinessService').createDocumentationReadinessService(ROOT_DIR).inspect(req.user.id, res.locals.currentProjectId, { data, includeExport: false });
+    const assessment = await require('./services/documentationReadinessService').createDocumentationReadinessService(ROOT_DIR).inspect(res.locals.projectOwnerId||req.user.id, res.locals.currentProjectId, { data, includeExport: false });
     if (req.query.view !== 'progress') data.exportliste = await currentExportEntries(data);
     const stats = buildDashboardStats({
       projekt: data.projekt,
@@ -721,10 +701,15 @@ app.get("/dashboard", requireAuth, async (req, res, next) => {
 app.get("/projekte", requireAuth, async (req, res, next) => {
   try {
     if (!res.locals.currentProjectId || req.query.neu === '1') return res.render('projectStart', { active: 'projekte', additionalProject: Boolean(res.locals.currentProjectId) });
+    const projects=await listProjects(ROOT_DIR,req.user.id);
+    if(req.query.ansicht!=='projekt') {
+      res.set('Cache-Control','no-store');
+      return res.render('projectsOverview',{active:'projekte',projects,projectOverviewActive:true});
+    }
     const data = await loadCurrent(req);
     res.render("projekte", {
       active: "projekte",
-      projects: await listProjects(ROOT_DIR, req.user.id),
+      projects,
       currentProjectId: res.locals.currentProjectId,
       projekt: data.projekt, stockwerkeText: stockwerkeText(data.projekt), defaultStockwerke: DEFAULT_STOCKWERKE,
       optionen: data.leistungsbereiche.optionen, aktiv: data.leistungsbereiche.aktiv
@@ -734,12 +719,22 @@ app.get("/projekte", requireAuth, async (req, res, next) => {
   }
 });
 
+app.get('/projekte/:projectId/status',requireAuth,async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  try{
+    const assessment=await require('./services/documentationReadinessService').createDocumentationReadinessService(ROOT_DIR).inspect(tenantAccess.resolveProject(req.user.id,req.params.projectId).userId,req.params.projectId,{includeExport:false});
+    return res.json({ok:true,...require('./services/projectsOverviewService').summarizeProjectStatus(assessment)});
+  }catch(error){
+    return res.status([403,404,409].includes(error.status)?error.status:500).json({ok:false,error:'Projektstatus konnte nicht ermittelt werden.'});
+  }
+});
+
 app.post("/projekte", requireAuth, async (req, res) => {
   try {
     if (typeof req.body.projektname !== 'string' || !req.body.projektname.trim()) throw Object.assign(new Error('Bitte einen Projektnamen eingeben.'), { status: 400 });
     const created = await createProject(ROOT_DIR, DATA_DIR, req.user.id, req.body);
     res.locals.auditIdentity = { targetId: created.projectId };
-    redirectWithFlash(res, "/projekte", "success", "Projekt wurde angelegt. Bitte Basisdaten erfassen.");
+    redirectWithFlash(res, "/projekte?ansicht=projekt", "success", "Projekt wurde angelegt. Bitte Basisdaten erfassen.");
   } catch (error) {
     fail(req, res, "/projekte", error);
   }
@@ -748,7 +743,8 @@ app.post("/projekte", requireAuth, async (req, res) => {
 app.post("/projekte/:projectId/oeffnen", requireAuth, async (req, res) => {
   try {
     await setCurrentProject(ROOT_DIR, DATA_DIR, req.user.id, req.params.projectId);
-    redirectWithFlash(res, "/projekte", "success", "Projekt wurde geöffnet.");
+    const target=req.body.ziel==='assistent'?'/assistent':req.body.ziel==='dateien'?'/assistent?ansicht=dateien':'/projekte?ansicht=projekt';
+    redirectWithFlash(res, target, "success", "Projekt wurde geöffnet.");
   } catch (error) {
     fail(req, res, "/projekte", error);
   }
@@ -797,7 +793,7 @@ app.post("/projekt", requireAuth, async (req, res) => {
       ...req.body,
       stockwerke: normalizePostedStockwerke(req.body)
     });
-    await upsertProjectFromData(ROOT_DIR, req.user.id, res.locals.currentProjectId);
+    await upsertProjectFromData(ROOT_DIR, res.locals.projectOwnerId||req.user.id, res.locals.currentProjectId);
     okOrRedirect(req, res, "/projekt");
   } catch (error) {
     fail(req, res, "/projekt", error);
@@ -1038,6 +1034,7 @@ app.get("/export", requireAuth, async (req, res, next) => {
 
     res.render("export", {
       active: "export",
+      systemSettings: data.systemSettings,
       exportliste: data.exportliste,
       ordnerstruktur: data.ordnerstruktur,
       dokumente: sortDocuments(numberMatrixForExport(data.matrix, data.geraetelisten, data.anhaenge, data.leistungsbereiche, data.projekt)),
@@ -1141,6 +1138,8 @@ app.post("/export/projektordner", requireAuth, async (req, res) => {
 app.post("/export/dokumentation", requireAuth, async (req, res) => {
   try {
     const data = await loadCurrent(req);
+    data.systemSettings.personalSignature.enabled = req.body.includeSignature === 'on';
+    await require("./services/signaturePdfService").loadPersonalSignature(ROOT_DIR,data.systemSettings);
     const generated = await generateCompleteDocumentation(ROOT_DIR, data);
     const photoWarnings = await projectPhotoWarnings(data);
     redirectWithFlash(res, "/export", photoWarnings.length ? "warning" : "success", `Dokumentation wurde generiert (${generated.length} PDFs).${photoWarnings.length ? ` ${photoWarnings.length} Brandschutz-Fotoverweis(e) führen zu fehlenden oder nicht zugreifbaren Dateien.` : ""}`);
@@ -1169,6 +1168,8 @@ app.post("/export/inhaltsverzeichnis", requireAuth, async (req, res) => {
 
 app.post("/export/formulare", requireAuth, async (req, res) => {
   const data = await loadCurrent(req);
+    data.systemSettings.personalSignature.enabled = req.body.includeSignature === 'on';
+    await require("./services/signaturePdfService").loadPersonalSignature(ROOT_DIR,data.systemSettings);
   await generateFormularPdfs(ROOT_DIR, data.projekt, data.matrix, data.leistungsbereiche, data.systemConfig, data.projektSysteme, data.templates, data.systemSettings, data.geraetelisten, data.anhaenge);
   redirectWithFlash(res, "/export", "success", "Formular-PDFs wurden generiert.");
 });
@@ -1254,7 +1255,13 @@ app.post("/export/ordnerruecken", requireAuth, async (req, res) => {
   };
   await writeJson(settingsPath, updatedSettings);
   const generated = await generateOrdnerruecken(ROOT_DIR, data.projekt, updatedSettings, printOptions);
-  redirectWithFlash(res, "/export", "success", `Ordnerrücken wurden generiert (${generated.length} PDF, ${binderOptions.ordnerAnzahl} Ordner).`);
+  const message = `Ordnerrücken wurden generiert (${generated.length} PDF, ${binderOptions.ordnerAnzahl} Ordner).`;
+  if ((req.headers.accept || "").includes("application/json")) {
+    const paths = await createProjectFolder(ROOT_DIR, data.projekt);
+    const pdfId = path.relative(paths.projectPath, generated[0]).split(path.sep).join("/");
+    return res.json({ ok: true, message, pdfUrl: `/export/pdf-preview?file=${encodeURIComponent(pdfId)}` });
+  }
+  redirectWithFlash(res, "/export#ordnerruecken", "success", message);
 });
 
 app.post("/export/exportliste", requireAuth, async (req, res) => {
@@ -1266,6 +1273,8 @@ app.post("/export/exportliste", requireAuth, async (req, res) => {
 app.post("/export/final", requireAuth, async (req, res) => {
   try {
     const data = await loadCurrent(req);
+    data.systemSettings.personalSignature.enabled = req.body.includeSignature === 'on';
+    await require("./services/signaturePdfService").loadPersonalSignature(ROOT_DIR,data.systemSettings);
     await generateCompleteDocumentation(ROOT_DIR, data);
     const result = await prepareFinalExport(ROOT_DIR, data.projekt, data.matrix, data.files.exportliste, { systemSettings: data.systemSettings, brandschutz: data.brandschutz, leistungsbereiche: data.leistungsbereiche });
     const missingPdfs = result.missingFiles.length + result.skippedMergeFiles.length + result.unassignedFiles.length;
@@ -1284,11 +1293,17 @@ app.post("/export/final", requireAuth, async (req, res) => {
 // * INFO: Einstellungen: Systemvorgaben, Erstellerstammdaten, Ordnerstruktur und Formulare.
 async function renderSettings(req, res, { createdToken = null, integrationError = "", initialSettingsTab = "" } = {}) {
     res.set("Cache-Control", "no-store");
-    const data = res.locals.currentProjectId ? await loadCurrent(req) : await workspace.loadSettingsWorkspace(ROOT_DIR);
+    const data = res.locals.currentProjectId ? await loadCurrent(req) : await workspace.loadSettingsWorkspace(ROOT_DIR,req.user.id);
     const isSystemAdmin = req.user && req.user.role === "systemadmin";
+    const areaFiles=res.locals.currentProjectId?await currentFiles(req):null;
+    const areaEditorState=require('./services/areaSettingsPresentation').areaEditorView({areas:areaFiles?await readJson(areaFiles.leistungsbereiche,data.leistungsbereiche):data.leistungsbereiche,rawTemplates:await readJson(path.join(CONFIG_DIR,'formularTemplates.json'),{}),projectName:res.locals.currentProjectName,hasProject:Boolean(areaFiles)});
+    const policySnapshot=await systemPolicy.snapshot();
     res.render("einstellungen", {
       active: "einstellungen",
       systemSettings: data.systemSettings,
+      areaEditorState,
+      runtimePolicy:policySnapshot.policy, policyRevision:policySnapshot.revision, updateState:await systemUpdates.readStatus(),
+      passwordMinLength:policySnapshot.policy.security.strongPasswords?policySnapshot.policy.security.minPasswordLength:PASSWORD_MIN_LENGTH,
       themePresets: THEME_PRESETS,
       ordnerstruktur: data.ordnerstruktur,
       leistungsbereiche: data.leistungsbereiche,
@@ -1301,7 +1316,10 @@ async function renderSettings(req, res, { createdToken = null, integrationError 
       integrationOverview: require('./services/integrationPresentationService').summary(),
       availableProjects: (await listProjects(ROOT_DIR, req.user.id)).filter(project => project.status !== "geloescht"),
       integrationOrigin: process.env.APP_ORIGIN || `${req.protocol}://${req.get("host")}`,
-      users: isSystemAdmin ? listUsers() : [],
+      users: isSystemAdmin ? listUsers().map(account => ({ ...account, tenant: tenantAccess.tenantForUser(account.id) })) : [],
+      currentTenant: tenantAccess.tenantForUser(req.user.id),
+      tenants: isSystemAdmin ? tenantAccess.listTenants() : [],
+      personalProfile: data.systemSettings.personalProfile,
       userRoles: USER_ROLES,
       userRoleLabels: USER_ROLE_LABELS,
       appVersion: APP_VERSION,
@@ -1330,7 +1348,7 @@ app.post('/einstellungen/werkseinstellungen', requireSystemAdmin, resetLimiter.c
     // Prozess darf die geprüfte Sicherung und den eigentlichen Reset ausführen.
     res.once('finish', () => {
       server.close(async () => {
-        try { await exportJobs.stop(); await audit.flush(); process.exit(75); }
+        try { await systemUpdates.stop(); await exportJobs.stop(); await audit.flush(); process.exit(75); }
         catch { process.exit(1); } // Marker bleibt für den nächsten Kaltstart erhalten.
       });
       server.closeIdleConnections();
@@ -1342,14 +1360,17 @@ app.post('/einstellungen/werkseinstellungen', requireSystemAdmin, resetLimiter.c
 });
 app.get("/einstellungen/api", requireAuth, (_req, res) => res.redirect("/einstellungen#api"));
 
-app.get("/einstellungen/protokoll", requireSystemAdmin, async (req,res) => {
-  const labels = { login: "Anmeldung", registration: "Registrierung", logout: "Abmeldung", "account.create": "Konto angelegt", "account.role": "Kontorolle", "account.status": "Kontostatus", "account.password": "Passwortänderung", "settings.change": "Einstellungen", "archive.export": "Projektpaket exportiert", "archive.import": "Projektpaket importiert", "archive.validate": "Projektpaket geprüft", "documentation.export": "Dokumentation exportiert", "project.create": "Projekt angelegt", "project.open": "Projekt geöffnet", "project.archive": "Projekt archiviert", "project.delete": "Projekt entfernt", "attachment.delete": "Anhang entfernt" };
-  const results = { attempt: "Versuch", success: "Erfolgreich", warning: "Mit Hinweisen", failure: "Abgewiesen / fehlgeschlagen", interrupted: "Unterbrochen" };
-  const users = new Map(listUsers().map(user => [user.id,user.name]));
-  let events=[],auditError="";
-  try { events=(await audit.read({ limit: 200 })).reverse().map(event => ({ ...event, label: labels[event.event] || "Verwaltungsaktion", actorName: users.get(event.actorId) || event.actorId || "Nicht angemeldet", resultLabel: results[event.outcome] })); }
-  catch { auditError="Das Protokoll ist beschädigt oder nicht lesbar. Bitte eine Kopie sichern und die Protokollablage prüfen."; }
-  res.render("audit",{events,auditError});
+app.get(["/einstellungen/log", "/einstellungen/protokoll"], requireSystemAdmin, async (req,res) => {
+  res.set('Cache-Control','no-store');
+  const presentation=require('./services/auditLogPresentationService');
+  let view;
+  try { view=await presentation.logView({audit,query:req.query,users:listUsers()}); }
+  catch(error) {
+    const invalid=error.status===400;
+    res.status(invalid?400:503);
+    view={events:[],auditError:invalid?'Filter oder Seitenverweis sind ungültig. Bitte neu auswählen.':'Log kann nicht sicher gelesen werden. Bitte eine Kopie sichern und die Protokollablage prüfen.'};
+  }
+  res.render('audit',view);
 });
 
 app.get("/integrationen", requireAuth, (_req, res) => res.redirect("/einstellungen#api"));
@@ -1406,58 +1427,15 @@ app.post("/integrationen/schluessel/:tokenId/widerrufen", requireAuth, async (re
   redirectWithFlash(res, "/einstellungen#api", "success", "API-Schlüssel wurde widerrufen.");
 });
 
-app.get("/einstellungen/update-check", requireAuth, async (req, res) => {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6000);
-
-  try {
-    // * INFO: Es wird nur die neueste GitHub-Release gelesen. Es findet kein automatisches Update statt.
-    const response = await fetch(GITHUB_RELEASE_API, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": `${APP_NAME}/${APP_VERSION}`
-      },
-      signal: controller.signal
-    });
-    clearTimeout(timeout);
-
-    if (response.status === 404) {
-      res.json({
-        ok: true,
-        currentVersion: APP_VERSION,
-        latestVersion: "",
-        hasUpdate: false,
-        releaseName: "Keine GitHub Releases gefunden",
-        releaseUrl: "https://github.com/loserat/edoku/releases",
-        message: "Noch kein GitHub Release veroeffentlicht. Die lokalen Release Notes sind der aktuelle Stand."
-      });
-      return;
-    }
-
-    if (!response.ok) {
-      throw new Error(`GitHub antwortet mit Status ${response.status}`);
-    }
-
-    const release = await response.json();
-    const latestVersion = normalizeVersionTag(release.tag_name || release.name || "");
-
-    res.json({
-      ok: true,
-      currentVersion: APP_VERSION,
-      latestVersion,
-      hasUpdate: compareVersions(latestVersion, APP_VERSION) > 0,
-      releaseName: release.name || release.tag_name || latestVersion,
-      releaseUrl: release.html_url || "https://github.com/loserat/edoku/releases",
-      publishedAt: release.published_at || ""
-    });
-  } catch (error) {
-    clearTimeout(timeout);
-    res.json({
-      ok: false,
-      currentVersion: APP_VERSION,
-      message: `Update-Pruefung nicht moeglich: ${error.message}`
-    });
-  }
+app.get("/einstellungen/update-check", requireAuth, async (req,res) => {
+  res.set('Cache-Control','no-store');res.json(await systemUpdates.check());
+});
+app.post('/einstellungen/system-policy',requireSystemAdmin,async(req,res)=>{
+ try {
+  await systemPolicy.save({security:{strongPasswords:req.body.strongPasswords==='on',minPasswordLength:Number(req.body.minPasswordLength),sessionHours:Number(req.body.sessionHours)},updates:{autoCheck:req.body.autoCheck==='on',intervalHours:Number(req.body.intervalHours)}},{expectedRevision:req.body._policyRevision});
+  await systemUpdates.reschedule();
+  okOrRedirect(req,res,'/einstellungen#system','Sicherheits- und Updatevorgaben gespeichert.');
+ } catch(error){fail(req,res,'/einstellungen#system',error);}
 });
 
 app.post("/einstellungen/system", requireAuth, async (req, res) => {
@@ -1491,7 +1469,7 @@ app.post("/einstellungen/benutzer", requireSystemAdmin, async (req, res) => {
   try {
     const email = String(req.body.email || "").trim().toLowerCase();
     const name = String(req.body.name || "").trim() || email;
-    const password = validateNewPassword(req.body.password);
+    const password = validateNewPassword(req.body.password,(await systemPolicy.read()).security);
     if (!email) throw Object.assign(new Error("Bitte eine Loginkennung angeben."), { status: 400 });
     if (getUserByEmail(email)) throw Object.assign(new Error("Dieser Benutzer existiert bereits."), { status: 409 });
     if (!USER_ROLES.includes(req.body.role)) throw Object.assign(new Error("Ungültige Benutzerrolle."), { status: 400 });
@@ -1503,6 +1481,7 @@ app.post("/einstellungen/benutzer", requireSystemAdmin, async (req, res) => {
       name,
       role: normalizeUserRole(req.body.role),
       status: "active",
+      ...(req.body.tenantId ? { tenantId: req.body.tenantId } : {}),
       passwordHash,
       passwordSalt: salt,
       currentProjectId: "projekt_demo",
@@ -1531,7 +1510,7 @@ app.post("/einstellungen/benutzer/:userId/rolle", requireSystemAdmin, async (req
 app.post("/einstellungen/benutzer/:userId/passwort", requireSystemAdmin, async (req, res) => {
   try {
     if (!getUserById(req.params.userId)) throw Object.assign(new Error("Das Benutzerkonto wurde nicht gefunden. Bitte die Benutzerliste neu laden."), { status: 404 });
-    const password = validateNewPassword(req.body.password);
+    const password = validateNewPassword(req.body.password,(await systemPolicy.read()).security);
     const { passwordHash, salt } = hashSeedPassword(password);
     updateUserPassword(req.params.userId, passwordHash, salt);
     deleteSessionsForUser(req.params.userId);
@@ -1583,64 +1562,40 @@ app.post("/einstellungen/theme/defaults", requireAuth, async (req, res) => {
 
 app.post("/einstellungen/ersteller", requireAuth, async (req, res) => {
   try {
-    await writeJson(path.join(CONFIG_DIR, "systemEinstellungen.json"), normalizePostedErstellerStammdaten(req.body, await readJson(path.join(CONFIG_DIR, "systemEinstellungen.json"), {})));
+    await creatorProfiles.saveCreatorFields(ROOT_DIR, req.user.id, req.body);
     okOrRedirect(req, res, "/einstellungen#ersteller");
   } catch (error) {
     fail(req, res, "/einstellungen#ersteller", error);
   }
 });
 
-app.get("/einstellungen/ersteller-logo", requireAuth, async (req, res, next) => {
-  try {
-    const settings = mergeSystemSettings(await readJson(path.join(CONFIG_DIR, "systemEinstellungen.json"), {}));
-    const logoPath = resolveCreatorLogo(STORAGE_DIR, settings.ersteller.logoPfad);
-    res.sendFile(logoPath);
-  } catch (error) {
-    next(error);
-  }
+function requireCompanyManager(req,res,next) {
+  if (!tenantAccess.tenantForUser(req.user.id)?.canManageCompany) return next(Object.assign(new Error('Firmendaten werden von deiner Mandantenverwaltung gepflegt.'),{status:403}));
+  next();
+}
+app.post('/einstellungen/mandant', requireAuth, (req,res) => {
+  try { tenantAccess.updateCompany(req.user.id,Object.fromEntries(['firma','anschrift','telefon','email','webseite'].map(key=>[key,String(req.body[key]||'').trim()])));okOrRedirect(req,res,'/einstellungen#mandant','Firmendaten gespeichert.'); }
+  catch(error) {fail(req,res,'/einstellungen#mandant',error);}
 });
-
-app.post("/einstellungen/ersteller-logo", requireAuth, express.raw({ type: "*/*", limit: "10mb" }), async (req, res) => {
-  try {
-    const current = mergeSystemSettings(await readJson(path.join(CONFIG_DIR, "systemEinstellungen.json"), {}));
-    const previousLogoPath = current.ersteller.logoPfad;
-    const logoPfad = await saveCreatorLogo(STORAGE_DIR, req.body, req.headers["content-type"] || "");
-    if (previousLogoPath && previousLogoPath !== logoPfad) {
-      try {
-        await fsp.unlink(resolveCreatorLogo(STORAGE_DIR, previousLogoPath));
-      } catch (error) {
-        if (error.code !== "ENOENT") throw error;
-      }
-    }
-    await writeJson(path.join(CONFIG_DIR, "systemEinstellungen.json"), {
-      ...current,
-      ersteller: { ...current.ersteller, logoPfad }
-    });
-    redirectWithFlash(res, "/einstellungen#ersteller", "success", "Logo wurde importiert.");
-  } catch (error) {
-    redirectWithFlash(res, "/einstellungen#ersteller", "error", error.message);
-  }
+app.get('/einstellungen/ersteller-logo', requireAuth, async (req,res,next) => {
+  try {const file=resolveCreatorLogo(STORAGE_DIR,tenantAccess.tenantForUser(req.user.id).company.logoPfad);await require('./services/pathService').assertSafePath(STORAGE_DIR,file,{type:'file'});res.set('Cache-Control','private, no-store');res.sendFile(file);}catch(error){next(error);}
 });
-
-app.post("/einstellungen/ersteller-logo/loeschen", requireAuth, async (req, res) => {
-  try {
-    const current = mergeSystemSettings(await readJson(path.join(CONFIG_DIR, "systemEinstellungen.json"), {}));
-    if (current.ersteller.logoPfad) {
-      try {
-        await fsp.unlink(resolveCreatorLogo(STORAGE_DIR, current.ersteller.logoPfad));
-      } catch (error) {
-        if (error.code !== "ENOENT") throw error;
-      }
-    }
-
-    await writeJson(path.join(CONFIG_DIR, "systemEinstellungen.json"), {
-      ...current,
-      ersteller: { ...current.ersteller, logoPfad: "" }
-    });
-    redirectWithFlash(res, "/einstellungen#ersteller", "success", "Logo wurde gelöscht.");
-  } catch (error) {
-    redirectWithFlash(res, "/einstellungen#ersteller", "error", error.message);
-  }
+app.post('/einstellungen/ersteller-logo', requireAuth, requireCompanyManager, express.raw({type:'*/*',limit:'10mb'}), async(req,res) => {
+  try {const tenant=tenantAccess.tenantForUser(req.user.id);const logoPfad=await saveCreatorLogo(STORAGE_DIR,req.body,req.headers['content-type']||'',{tenantId:tenant.id});tenantAccess.updateCompany(req.user.id,{logoPfad});redirectWithFlash(res,'/einstellungen#mandant','success','Firmenlogo gespeichert.');}
+  catch(error){redirectWithFlash(res,'/einstellungen#mandant','error',error.message);}
+});
+app.post('/einstellungen/ersteller-logo/loeschen', requireAuth, requireCompanyManager, (req,res) => {
+  try {tenantAccess.updateCompany(req.user.id,{logoPfad:''});redirectWithFlash(res,'/einstellungen#mandant','success','Firmenlogo entfernt.');}catch(error){fail(req,res,'/einstellungen#mandant',error);}
+});
+app.get('/einstellungen/unterschrift', requireAuth, async(req,res,next) => {
+  try {const settings=await creatorProfiles.userCreatorSettings(ROOT_DIR,req.user.id);const file=resolveCreatorLogo(STORAGE_DIR,settings.personalProfile.signaturePfad);await require('./services/pathService').assertSafePath(STORAGE_DIR,file,{type:'file'});res.set('Cache-Control','private, no-store');res.sendFile(file);}catch(error){next(error);}
+});
+app.post('/einstellungen/unterschrift', requireAuth, express.raw({type:'*/*',limit:'10mb'}), async(req,res) => {
+  try {await creatorProfiles.updateCreator(ROOT_DIR,req.user.id,async current=>({...current,signaturePfad:await require('./services/logoService').savePersonalSignature(STORAGE_DIR,req.user.id,req.body,req.headers['content-type']||'')}));redirectWithFlash(res,'/einstellungen#ersteller','success','Deine Unterschrift wurde hinterlegt.');}
+  catch(error){redirectWithFlash(res,'/einstellungen#ersteller','error',error.message);}
+});
+app.post('/einstellungen/unterschrift/entfernen', requireAuth, async(req,res) => {
+  try {await creatorProfiles.updateCreator(ROOT_DIR,req.user.id,current=>({...current,signaturePfad:''}));redirectWithFlash(res,'/einstellungen#ersteller','success','Deine Unterschrift wurde entfernt.');}catch(error){fail(req,res,'/einstellungen#ersteller',error);}
 });
 
 app.post("/einstellungen/ordnerstruktur", requireAuth, async (req, res) => {
@@ -1673,13 +1628,54 @@ app.post("/einstellungen/leistungsbereiche", requireAuth, async (req, res) => {
   }
 });
 
+// The editor changes one area at a time; global template originals outside that area remain intact.
+let areaEditQueue=Promise.resolve();
+function serializeAreaSettings(work){const current=areaEditQueue.catch(()=>{}).then(work);areaEditQueue=current;return current;}
+app.post('/einstellungen/leistungsbereich-editor',requireSystemAdmin,async(req,res)=>{
+ const operation=serializeAreaSettings(async()=>{
+  const files=await currentFiles(req),owner=res.locals.projectOwnerId||req.user.id,project=res.locals.currentProjectId;
+  projectStore.assertProjectRevision(ROOT_DIR,owner,project,req.get('X-Project-Revision'));
+  const target=path.join(CONFIG_DIR,'formularTemplates.json');await require('./services/pathService').assertSafePath(ROOT_DIR,target,{allowMissing:true,type:'file'});
+  const areas=await readJson(files.leistungsbereiche,{}),rawTemplates=await readJson(target,{}),editor=require('./services/areaSettingsService');
+  if(req.body.editorRevision!==editor.revisionFor(areas,rawTemplates))throw Object.assign(new Error('Bereiche oder Formulartexte wurden inzwischen geändert. Bitte den aktuellen Stand neu laden.'),{status:409});
+  const [matrix,lists,systems]=await Promise.all([readJson(files.dokumentenmatrix,[]),readJson(files.geraetelisten,[]),readJson(files.projektSysteme,[])]);
+  const rows=value=>Array.isArray(value)?value:[], names=value=>Array.isArray(value)?value:typeof value==='string'?[value]:[];
+  const references=[...rows(lists).flatMap(row=>[row.leistungsbereich,...names(row.leistungsbereiche)]),...rows(matrix).flatMap(row=>[row.leistungsbereich,...names(row.leistungsbereiche)]),...rows(systems).flatMap(row=>[row.leistungsbereich,row.name,...names(row.leistungsbereiche)])].filter(Boolean);
+  const plan=editor.applyAreaEdit({areas,rawTemplates,input:{operation:req.body.operation,originalName:req.body.originalName,name:req.body.name,active:req.body.active,changes:req.body.changes},defaults:DEFAULT_LEISTUNGSBEREICHE,referencedAreas:references});
+  const projectChanged=JSON.stringify(plan.areas)!==JSON.stringify(areas);let oldBytes,rollbackFile,publishedBytes,retainRollback=false;
+  function restoreTemplates(){
+   if(!publishedBytes)return;
+   try{if(!fs.readFileSync(target).equals(publishedBytes)){retainRollback=true;console.error('Formularstand wurde parallel verändert; automatische Rücksetzung unterlassen, Sicherung erhalten.');return;}if(oldBytes===undefined)fs.unlinkSync(target);else fs.renameSync(rollbackFile,target);publishedBytes=null;}
+   catch{retainRollback=true;console.error('Formular-Rücksetzung konnte nicht sicher abgeschlossen werden; vorhandene Dateien erhalten.');}
+  }
+  try{
+   if(plan.templatesChanged){
+    try{oldBytes=await fsp.readFile(target);}catch(error){if(error.code!=='ENOENT')throw error;}
+    if(oldBytes!==undefined){rollbackFile=path.join(CONFIG_DIR,'.area-rollback.'+crypto.randomUUID()+'.tmp');await fsp.writeFile(rollbackFile,oldBytes,{flag:'wx',mode:0o600});}
+    await writeJson(target,plan.templates);publishedBytes=await fsp.readFile(target);
+    projectStore.onProjectDataCommit(()=>{if(!fs.readFileSync(target).equals(publishedBytes))throw Object.assign(new Error('Formulartexte wurden gleichzeitig verändert. Bitte neu laden.'),{status:409});});
+   }
+   if(projectChanged)await writeJson(files.leistungsbereiche,plan.areas);
+   if(projectChanged||plan.templatesChanged){projectStore.writeProjectMetadata(ROOT_DIR,owner,project,{updatedAt:new Date().toISOString()});await syncProjectDerivedData(files);}
+   const state=require('./services/areaSettingsPresentation').areaEditorView({areas:plan.areas,rawTemplates:plan.templates,projectName:res.locals.currentProjectName,hasProject:true});
+   res.json({ok:true,message:plan.message,editor:state});
+   // Project commit runs synchronously in res.json; roll back the file if the SQL commit was refused.
+   if(publishedBytes && !projectStore.projectDataCommitSucceeded())restoreTemplates();
+  }catch(error){restoreTemplates();throw error;}
+  finally{if(rollbackFile && !retainRollback)await fsp.unlink(rollbackFile).catch(()=>{});}
+ });
+ try{await operation;}catch(error){fail(req,res,'/einstellungen#leistungsbereiche',error);}
+});
+
 app.post("/einstellungen/leistungsbereiche-formulare", requireAuth, async (req, res) => {
   try {
+   await serializeAreaSettings(async()=>{
     const files = await currentFiles(req);
     await writeJson(files.leistungsbereiche, normalizePostedLeistungsbereiche(req.body, await readJson(files.leistungsbereiche, {})));
     await writeJson(path.join(CONFIG_DIR, "formularTemplates.json"), normalizePostedFormTemplates(req.body));
     await syncProjectDerivedData(files);
     okOrRedirect(req, res, "/einstellungen#leistungsbereiche-admin", "Leistungsbereiche und Formulare wurden gespeichert.");
+   });
   } catch (error) {
     fail(req, res, "/einstellungen#leistungsbereiche-admin", error);
   }
@@ -1705,8 +1701,10 @@ app.post("/einstellungen/systemdefaults", requireAuth, async (req, res) => {
 
 app.post("/einstellungen/formulare", requireAuth, async (req, res) => {
   try {
+   await serializeAreaSettings(async()=>{
     await writeJson(path.join(CONFIG_DIR, "formularTemplates.json"), normalizePostedFormTemplates(req.body));
     okOrRedirect(req, res, "/einstellungen#formulare");
+   });
   } catch (error) {
     fail(req, res, "/einstellungen#formulare", error);
   }
@@ -2053,6 +2051,7 @@ const server = app.listen(PORT, () => {
   console.log(`edoku läuft auf http://localhost:${PORT}`);
 });
 exportJobs.start();
+systemUpdates.start().catch(()=>console.error('Automatische Update-Prüfung derzeit nicht verfügbar.'));
 
-process.once("SIGTERM", () => server.close(async () => { await exportJobs.stop(); await audit.flush(); process.exit(0); }));
-process.once("SIGINT", () => server.close(async () => { await exportJobs.stop(); await audit.flush(); process.exit(0); }));
+process.once("SIGTERM", () => server.close(async () => { await systemUpdates.stop(); await exportJobs.stop(); await audit.flush(); process.exit(0); }));
+process.once("SIGINT", () => server.close(async () => { await systemUpdates.stop(); await exportJobs.stop(); await audit.flush(); process.exit(0); }));

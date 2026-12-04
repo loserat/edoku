@@ -43,6 +43,7 @@
             <span>Angemeldet</span>
             <strong><%= user.name %></strong>
           </div>
+          <a href="/einstellungen#ersteller" role="menuitem">Meine Erstellerdaten</a>
           <% if (user.role === "systemadmin") { %>
             <a href="/einstellungen#benutzer" role="menuitem">Benutzerverwaltung</a>
           <% } %>

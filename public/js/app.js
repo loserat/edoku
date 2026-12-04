@@ -46,7 +46,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const role = document.querySelector('meta[name="edoku-user-role"]')?.content || "";
   for (const form of document.querySelectorAll('form[method="post"]')) {
     const pathname = new URL(form.action, location.href).pathname;
-    const systemWrite = pathname.startsWith("/einstellungen") || /^\/geraetelisten\/[^/]+\/vorlagen$/.test(pathname);
+    const accountSettings = new Set(['/einstellungen/ersteller','/einstellungen/unterschrift','/einstellungen/unterschrift/entfernen','/einstellungen/mandant','/einstellungen/ersteller-logo','/einstellungen/ersteller-logo/loeschen']);
+    const systemWrite = (pathname.startsWith("/einstellungen") && !accountSettings.has(pathname)) || /^\/geraetelisten\/[^/]+\/vorlagen$/.test(pathname);
     if ((role === "viewer" && pathname !== "/logout") || (systemWrite && role !== "systemadmin")) {
       form.removeAttribute("data-autosave");
       form.title = systemWrite ? "Änderungen nur durch Systemadmins." : "Dieses Konto darf nur lesen.";
@@ -126,12 +127,10 @@ document.addEventListener("DOMContentLoaded", () => {
     themeToggle.setAttribute("title", nextLabel);
   }
 
-  let refreshThemePreview;
   function applyThemeMode(mode) {
     const theme = resolveEdokuThemeMode(mode);
     document.documentElement.setAttribute("data-theme", theme);
     updateThemeButton(theme);
-    refreshThemePreview?.();
     localStorage.setItem("dm-theme", theme);
   }
 
@@ -163,7 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.visualViewport?.addEventListener('resize', resizeAttachmentList);
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(resizeAttachmentList);
-      document.querySelectorAll('.attachment-topline, .attachment-list-head').forEach(element => observer.observe(element));
+      document.querySelectorAll('.attachment-topline, .attachment-upload-area, .attachment-list-head').forEach(element => observer.observe(element));
     }
     document.fonts?.ready.then(resizeAttachmentList);
   }
@@ -256,6 +255,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function closeUserModal(modal) {
       if (!modal) return;
+      modal.querySelectorAll('input[type="password"]').forEach(field => { field.value = ''; });
       modal.hidden = true;
       activeUserModal = null;
       if (!document.querySelector("[data-attachment-modal]:not([hidden]), [data-user-modal]:not([hidden]), [data-template-modal]:not([hidden]), [data-pdf-modal]:not([hidden])")) {
@@ -394,6 +394,11 @@ document.addEventListener("DOMContentLoaded", () => {
           headers: { Accept: "application/json" }
         });
         const result = await response.json();
+        document.querySelectorAll('[data-system-update-state]').forEach(node=>{
+          node.querySelector('[data-system-update-label]').textContent=result.ok ? result.hasUpdate ? 'Neue Version verfügbar: '+result.latestVersion : 'Keine neuere Version gefunden' : 'Prüfung nicht möglich';
+          const time=node.querySelector('[data-system-update-time]'),date=new Date(result.checkedAt);
+          time.hidden=!result.checkedAt || Number.isNaN(date.getTime());time.textContent=time.hidden?'':'Letzte Prüfung: '+date.toLocaleString('de-DE',{timeZone:'Europe/Berlin'});
+        });
 
         if (!result.ok) {
           setUpdateStatus(result.message || "Update-Prüfung konnte nicht ausgeführt werden.", "warning");
@@ -428,10 +433,14 @@ document.addEventListener("DOMContentLoaded", () => {
     autosaveStatus.className = "autosave-status";
     autosaveStatus.textContent = "Auto-Save aktiv";
     document.body.appendChild(autosaveStatus);
+    const systemDefaults=document.getElementById('system-defaults');
+    const systemStatus=systemDefaults && document.createElement('p');
+    if(systemStatus){systemStatus.className='system-autosave-status';systemStatus.setAttribute('role','status');systemStatus.textContent='Allgemeine Vorgaben werden automatisch gespeichert.';systemDefaults.appendChild(systemStatus);}
 
-    function setAutosaveStatus(text, state = "") {
+    function setAutosaveStatus(text, state = "", sourceForm) {
       autosaveStatus.textContent = text;
       autosaveStatus.dataset.state = state;
+      if(systemStatus && sourceForm===systemDefaults){systemStatus.textContent=text;systemStatus.dataset.state=state;}
     }
 
     autosaveForms.forEach((form) => {
@@ -447,7 +456,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         saving = true;
         pending = false;
-        setAutosaveStatus("Speichert...", "saving");
+        setAutosaveStatus("Speichert...", "saving", form);
 
         try {
           const response = await fetch(form.action, {
@@ -468,9 +477,9 @@ document.addEventListener("DOMContentLoaded", () => {
             if(meta)meta.content=payload.projectDataRevision;
             document.querySelectorAll('input[name="_projectRevision"]').forEach(input=>{input.value=payload.projectDataRevision;});
           }
-          setAutosaveStatus("Gespeichert", "saved");
+          setAutosaveStatus("Gespeichert", "saved", form);
         } catch (error) {
-          setAutosaveStatus(error.message || "Speicherfehler", "error");
+          setAutosaveStatus(error.message || "Speicherfehler", "error", form);
         } finally {
           saving = false;
           if (pending) saveForm();
@@ -479,7 +488,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       function scheduleSave(delay = 700) {
         window.clearTimeout(timer);
-        setAutosaveStatus("Änderung erkannt", "dirty");
+        setAutosaveStatus("Änderung erkannt", "dirty", form);
         timer = window.setTimeout(saveForm, delay);
       }
 
@@ -688,154 +697,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   });
-
-  const themeEditor = document.querySelector("[data-theme-editor]");
-  const themePresetsNode = document.querySelector("#theme-presets-json");
-  if (themeEditor) {
-    const presets = themePresetsNode ? JSON.parse(themePresetsNode.textContent || "{}") : {};
-    const rootStyle = document.documentElement.style;
-    const themeAliasMap = {
-      "--color-bg-light": [],
-      "--color-bg-dark": [],
-      "--color-surface": ["--surface-solid"],
-      "--color-surface-muted": ["--surface-muted"],
-      "--color-surface-dark": [],
-      "--color-surface-muted-dark": [],
-      "--color-text": ["--text"],
-      "--color-text-muted": ["--muted"],
-      "--color-text-dark": [],
-      "--color-text-muted-dark": [],
-      "--color-border": ["--border", "--line"],
-      "--color-border-dark": [],
-      "--color-primary": ["--accent"],
-      "--color-button-primary": ["--primary"],
-      "--color-warning": ["--warning"],
-      "--color-danger": ["--danger"],
-      "--color-success": ["--success"],
-      "--radius-button": [],
-      "--border-width": [],
-      "--spacing-md": [],
-      "--page-spacing": [],
-      "--card-spacing": [],
-      "--form-spacing": [],
-      "--table-row-height": [],
-      "--font-size-base": [],
-      "--font-size-heading": [],
-      "--font-size-label": [],
-      "--font-size-button": [],
-      "--line-height-base": []
-    };
-
-    function fieldValue(name, fallback = "") {
-      const input = themeEditor.querySelector(`[name="${name}"]`);
-      return input ? input.value : fallback;
-    }
-
-    // ! WICHTIG: Hält die alten CSS-Aliase synchron, damit bestehende Komponenten sofort
-    // ! WICHTIG: auf geänderte Light-/Dark-Farben reagieren.
-    function syncResolvedThemeAliases() {
-      const isDark = document.documentElement.dataset.theme === "dark";
-      const bg = isDark ? fieldValue("bgDark") : fieldValue("bgLight");
-      const surface = isDark ? fieldValue("surfaceDark", fieldValue("surface")) : fieldValue("surface");
-      const surfaceMuted = isDark ? fieldValue("surfaceMutedDark", fieldValue("surfaceMuted")) : fieldValue("surfaceMuted");
-      const text = isDark ? fieldValue("textDark", fieldValue("text")) : fieldValue("text");
-      const muted = isDark ? fieldValue("textMutedDark", fieldValue("textMuted")) : fieldValue("textMuted");
-      const border = isDark ? fieldValue("borderDark", fieldValue("border")) : fieldValue("border");
-
-      if (bg) rootStyle.setProperty("--bg", bg);
-      if (surface) {
-        rootStyle.setProperty("--color-surface", surface);
-        rootStyle.setProperty("--surface-solid", surface);
-        rootStyle.setProperty("--surface", `color-mix(in srgb, ${surface} 82%, transparent)`);
-      }
-      if (surfaceMuted) {
-        rootStyle.setProperty("--color-surface-muted", surfaceMuted);
-        rootStyle.setProperty("--surface-muted", `color-mix(in srgb, ${surfaceMuted} 86%, transparent)`);
-      }
-      if (text) {
-        rootStyle.setProperty("--color-text", text);
-        rootStyle.setProperty("--text", text);
-      }
-      if (muted) {
-        rootStyle.setProperty("--color-text-muted", muted);
-        rootStyle.setProperty("--muted", muted);
-      }
-      if (border) {
-        rootStyle.setProperty("--color-border", border);
-        rootStyle.setProperty("--border", `color-mix(in srgb, ${border} 48%, transparent)`);
-        rootStyle.setProperty("--line", `color-mix(in srgb, ${border} 48%, transparent)`);
-      }
-      const primary = fieldValue("buttonPrimary");
-      if (primary) {
-        const hover = themeButtonHover(primary);
-        rootStyle.setProperty("--color-primary-hover", hover);
-        rootStyle.setProperty("--primary-strong", hover);
-        rootStyle.setProperty("--on-primary", themeContrastInk(primary));
-        rootStyle.setProperty("--on-primary-hover", themeContrastInk(hover));
-      }
-      const danger = fieldValue("danger");
-      if (danger) rootStyle.setProperty("--on-danger", themeContrastInk(danger));
-    }
-
-    function applyThemeInput(input) {
-      if (!input.dataset.themeVar) return;
-      const value = `${input.value}${input.dataset.themeUnit || ""}`;
-      rootStyle.setProperty(input.dataset.themeVar, value);
-      (themeAliasMap[input.dataset.themeVar] || []).forEach((alias) => rootStyle.setProperty(alias, value));
-      if (input.dataset.themeVar === "--color-button-primary") {
-        rootStyle.setProperty("--primary-strong", `color-mix(in srgb, ${input.value} 82%, #000)`);
-      }
-      // Die Vorschau setzt Inline-Farben, die bei jedem Moduswechsel neu aufgelöst werden müssen.
-      refreshThemePreview = syncResolvedThemeAliases;
-      syncResolvedThemeAliases();
-    }
-
-    function setInput(name, value) {
-      const input = themeEditor.querySelector(`[name="${name}"]`);
-      if (!input || typeof value === "undefined") return;
-      input.value = value;
-      applyThemeInput(input);
-    }
-
-    function applyPreset(presetKey) {
-      const preset = presets[presetKey];
-      if (!preset) return;
-      setInput("preset", presetKey);
-      setInput("name", preset.name || presetKey);
-      const modeInput = themeEditor.querySelector(`[name="mode"][value="${preset.mode || "light"}"]`);
-      if (modeInput) {
-        modeInput.checked = true;
-        applyThemeMode(modeInput.value);
-      }
-      Object.entries(preset.colors || {}).forEach(([key, value]) => setInput(key, value));
-      Object.entries(preset.shape || {}).forEach(([key, value]) => setInput(key, value));
-      setInput("shadowStrength", preset.shadow ? preset.shadow.strength : "");
-      setInput("shadowSoftness", preset.shadow ? preset.shadow.softness : "");
-      setInput("globalSpacing", preset.spacing ? preset.spacing.global : "");
-      setInput("pageSpacing", preset.spacing ? preset.spacing.page : "");
-      setInput("cardSpacing", preset.spacing ? preset.spacing.card : "");
-      setInput("formSpacing", preset.spacing ? preset.spacing.form : "");
-      setInput("tableRowHeight", preset.spacing ? preset.spacing.tableRowHeight : "");
-      setInput("fontSizeBase", preset.typography ? preset.typography.base : "");
-      setInput("fontSizeHeading", preset.typography ? preset.typography.heading : "");
-      setInput("fontSizeLabel", preset.typography ? preset.typography.label : "");
-      setInput("fontSizeButton", preset.typography ? preset.typography.button : "");
-      setInput("lineHeightBase", preset.typography ? preset.typography.lineHeight : "");
-      syncResolvedThemeAliases();
-    }
-
-    themeEditor.querySelectorAll("[data-theme-var]").forEach((input) => {
-      input.addEventListener("input", () => applyThemeInput(input));
-    });
-
-    themeEditor.querySelectorAll('input[name="mode"]').forEach((input) => {
-      input.addEventListener("change", () => applyThemeMode(input.value));
-    });
-
-    themeEditor.querySelectorAll("[data-theme-preset]").forEach((button) => {
-      button.addEventListener("click", () => applyPreset(button.dataset.themePreset));
-    });
-  }
 
   // * INFO: Standardkapitel beim Upload anhand der gewählten Anhangskategorie setzen.
   const attachmentCategoryDefaultsNode = document.querySelector("#attachment-category-defaults-json");
@@ -1196,141 +1057,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (event.target.dataset.deviceSuggest === "system" && rowInput(row, "typ")) {
         setFilteredOptions(rowInput(row, "typ"), suggestionsFor(rowInput(row, "typ")));
-      }
-    });
-  }
-
-  const addLeistungsbereichButton = document.querySelector("[data-add-leistungsbereich]");
-  const leistungsbereicheBody = document.querySelector("[data-leistungsbereiche-body]");
-  if (addLeistungsbereichButton && leistungsbereicheBody) {
-    const openStateKey = "edoku-leistungsbereiche-open";
-
-    function leistungsbereichStateKey(card, fallbackIndex = 0) {
-      const input = card ? card.querySelector("[data-leistungsbereich-name]") : null;
-      return (input && input.value.trim()) || `index-${fallbackIndex}`;
-    }
-
-    function readOpenState() {
-      try {
-        return JSON.parse(localStorage.getItem(openStateKey) || "{}");
-      } catch (error) {
-        return {};
-      }
-    }
-
-    function writeOpenState() {
-      const state = {};
-      leistungsbereicheBody.querySelectorAll("[data-leistungsbereich-card]").forEach((card, index) => {
-        state[leistungsbereichStateKey(card, index)] = card.open;
-      });
-      localStorage.setItem(openStateKey, JSON.stringify(state));
-    }
-
-    function syncLeistungsbereichCardName(card) {
-      const nameInput = card ? card.querySelector("[data-leistungsbereich-name]") : null;
-      if (!nameInput) return;
-      const value = nameInput.value.trim();
-      card.querySelectorAll("[data-template-leistungsbereich-name]").forEach((input) => {
-        input.value = value;
-      });
-      const title = card.querySelector("summary strong");
-      if (title) title.textContent = value || "Neuer Leistungsbereich";
-      const activeText = card.querySelector("summary small");
-      const activeInput = card.querySelector('input[name$="[aktiv]"]');
-      if (activeText && activeInput) activeText.textContent = activeInput.checked ? "aktiv" : "inaktiv";
-    }
-
-    const existingState = readOpenState();
-    leistungsbereicheBody.querySelectorAll("[data-leistungsbereich-card]").forEach((card, index) => {
-      syncLeistungsbereichCardName(card);
-      const key = leistungsbereichStateKey(card, index);
-      card.open = existingState[key] === true;
-      card.addEventListener("toggle", writeOpenState);
-    });
-
-    leistungsbereicheBody.addEventListener("input", (event) => {
-      if (!event.target.matches("[data-leistungsbereich-name]")) return;
-      syncLeistungsbereichCardName(event.target.closest("[data-leistungsbereich-card]"));
-      writeOpenState();
-    });
-
-    leistungsbereicheBody.addEventListener("change", (event) => {
-      if (!event.target.matches('input[name$="[aktiv]"]')) return;
-      syncLeistungsbereichCardName(event.target.closest("[data-leistungsbereich-card]"));
-    });
-
-    // * INFO: Ergänzt einen neuen klappbaren Leistungsbereich inklusive leerer Formulartexte.
-    addLeistungsbereichButton.addEventListener("click", () => {
-      const index = leistungsbereicheBody.querySelectorAll("[data-leistungsbereich-card]").length;
-      const templateSource = document.getElementById("form-template-names-json");
-      let templates = {};
-      if (templateSource) {
-        try {
-          templates = JSON.parse(templateSource.textContent || "{}");
-        } catch (error) {
-          console.warn("Formularvorlagen konnten nicht für den neuen Leistungsbereich gelesen werden.", error);
-        }
-      }
-      const card = document.createElement("details");
-      card.className = "leistungsbereich-list-row";
-      card.dataset.leistungsbereichCard = "true";
-      card.open = true;
-      const templateCards = Object.entries(templates)
-        .map(([key, label]) => `
-          <article class="variant-text template-text-card">
-            <div class="template-text-card-head">
-              <span>${label}</span>
-              <label class="switch-control">
-                <input type="hidden" name="templates[${key}][leistungsbereichFormulare][${index}][erzeugen]" value="false">
-                <input type="checkbox" name="templates[${key}][leistungsbereichFormulare][${index}][erzeugen]" checked>
-                <span class="switch-track" aria-hidden="true"></span>
-                <span>erzeugen</span>
-              </label>
-            </div>
-            <input type="hidden" data-template-leistungsbereich-name name="templates[${key}][leistungsbereichFormulare][${index}][leistungsbereich]" value="">
-            <textarea name="templates[${key}][leistungsbereichFormulare][${index}][text]" rows="4"></textarea>
-          </article>`)
-        .join("");
-      card.innerHTML = `
-        <summary class="leistungsbereich-row-summary">
-          <span class="leistungsbereich-summary-title">
-            <strong>Neuer Leistungsbereich</strong>
-            <small>aktiv</small>
-          </span>
-          <i aria-hidden="true"></i>
-        </summary>
-        <div class="leistungsbereich-config-body">
-          <section class="leistungsbereich-config-section">
-            <div class="form-grid compact">
-              <label>
-                <span>Name</span>
-                <input type="text" data-leistungsbereich-name name="leistungsbereiche[${index}][name]" value="" placeholder="Neuer Leistungsbereich">
-              </label>
-              <label class="switch-control">
-                <input type="checkbox" name="leistungsbereiche[${index}][aktiv]" checked>
-                <span class="switch-track" aria-hidden="true"></span>
-                <span>Aktiv</span>
-              </label>
-              <button class="row-delete-button danger icon-only-button" type="button" data-delete-row data-delete-label="Leistungsbereich" aria-label="Leistungsbereich löschen">${trashIconMarkup()}</button>
-            </div>
-          </section>
-          <section class="leistungsbereich-config-section">
-            <div class="edit-section-head">
-              <div>
-                <h2>Formulargenerator</h2>
-                <p>Texte für automatisch erzeugte Formulare dieses Leistungsbereichs.</p>
-              </div>
-            </div>
-            <div class="template-text-grid">${templateCards}</div>
-          </section>
-        </div>`;
-      const newNameInput = card.querySelector("[data-leistungsbereich-name]");
-      leistungsbereicheBody.appendChild(card);
-      card.addEventListener("toggle", writeOpenState);
-      syncLeistungsbereichCardName(card);
-      if (newNameInput) {
-        newNameInput.dispatchEvent(new Event("input", { bubbles: true }));
-        newNameInput.focus();
       }
     });
   }

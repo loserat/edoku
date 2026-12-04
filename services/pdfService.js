@@ -1,5 +1,6 @@
 const {protocolKind,protocolTargets}=require('./projectProtocolService');
 const {writeProjectProtocol}=require('./projectProtocolPdfService');
+const { loadPersonalSignature, drawPersonalSignature } = require('./signaturePdfService');
 const SeparatorLayout=require('../public/js/separator-layout');
 const {createLayout:binderLabelLayout,tableRows:binderTableRows}=require('../public/js/binder-label-layout');
 const fs = require("fs");
@@ -470,7 +471,7 @@ function writeFooterBranding(doc, systemSettings = {}) {
 }
 
 // * INFO: Signaturbereich für Bestätigungsformulare.
-function writeSignature(doc, label = "Firmenstempel / Unterschrift:") {
+function writeSignature(doc, label = "Firmenstempel / Unterschrift:", signature = null) {
   const x = pageLeft(doc);
   const width = pageContentWidth(doc);
   const top = doc.page.height - SIGNATURE_BOTTOM_OFFSET - SIGNATURE_HEIGHT;
@@ -484,6 +485,7 @@ function writeSignature(doc, label = "Firmenstempel / Unterschrift:") {
   doc.fillColor("#111827").font("Helvetica-Bold").fontSize(9).text(label, x, top, {
     width
   });
+  drawPersonalSignature(doc, signature, { x, y: top + 13, width: 230, height: 20 });
   doc.strokeColor("#111827").lineWidth(0.8).moveTo(x, lineY).lineTo(x + 230, lineY).stroke();
   doc.fillColor("#6b7280").font("Helvetica").fontSize(7).text("Ort, Datum, Firmenstempel und Unterschrift", x, lineY + 5, {
     width: 230
@@ -781,6 +783,7 @@ async function generateInhaltsverzeichnis(rootDir, projekt, matrix, systemSettin
 
 // * INFO: Generiert Deckblätter für Hauptkapitel. Diese PDFs laufen im normalen Export mit.
 async function generateDeckblaetter(rootDir, projekt, matrix, systemSettings = {}, geraetelisten = [], anhaenge = [], leistungsbereiche = {}, formTemplates = {}) {
+  const signature = await loadPersonalSignature(rootDir, systemSettings);
   const paths = await createProjectFolder(rootDir, projekt);
   const protocolOptions=mergeFormTemplates(formTemplates),targets=protocolTargets(matrix);
   const docs = buildInhaltsverzeichnisEntries(matrix, geraetelisten, anhaenge, leistungsbereiche, projekt)
@@ -793,7 +796,7 @@ async function generateDeckblaetter(rootDir, projekt, matrix, systemSettings = {
     const filePath = path.join(paths.generatedPath, `${String(displayKapitel).replaceAll(".", "_")}_${fileSafeName(entry.titel || "Deckblatt")}.pdf`);
     await writePdf(filePath, entry.titel || "Deckblatt", (doc) => {
       const target=targets.find(t=>t.id===entry.id);
-      if(target&&formEnabledForLeistungsbereiche(protocolOptions[target.kind],leistungsbereiche.aktiv||[]))writeProjectProtocol(doc,{kind:target.kind,project:projekt,settings:systemSettings,entry,template:protocolOptions[target.kind],areas:leistungsbereiche.aktiv||[],drawLogo:options=>writeProjectLogo(doc,projekt,rootDir,systemSettings,options)});
+      if(target&&formEnabledForLeistungsbereiche(protocolOptions[target.kind],leistungsbereiche.aktiv||[]))writeProjectProtocol(doc,{kind:target.kind,project:projekt,settings:systemSettings,entry,template:protocolOptions[target.kind],areas:leistungsbereiche.aktiv||[],drawLogo:options=>writeProjectLogo(doc,projekt,rootDir,systemSettings,options),drawSignature:box=>drawPersonalSignature(doc,signature,box)});
       else writeCoverPage(doc, projekt, rootDir, systemSettings, entry);
     }, { systemSettings, documentId: entry.id, chapter: displayKapitel });
     generated.push(filePath);
@@ -919,6 +922,7 @@ async function generateOrdnerruecken(rootDir, projekt, systemSettings = {}, opti
 
 // * INFO: Generiert Formular-PDFs wie Konformitäts- und Errichterbestätigungen.
 async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche, systeme, projektSysteme = [], formTemplates = {}, systemSettings = {}, geraetelisten = [], anhaenge = []) {
+  const signature = await loadPersonalSignature(rootDir, systemSettings);
   const paths = await createProjectFolder(rootDir, projekt);
   const generated = [];
   const docs = buildDocumentationPlan(matrix, geraetelisten, anhaenge, leistungsbereiche, projekt).filter((entry) => entry.matrixId && entry.requiresFile && !entry.isCover && !entry.attachmentId);
@@ -929,7 +933,7 @@ async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche,
     const kind=protocolKind(entry),template=templates[kind],chapter=entry.displayKapitel||entry.kapitel;
     if(!formEnabledForLeistungsbereiche(template,[entry.leistungsbereich,...(entry.leistungsbereiche||[])]))continue;
     const filePath=path.join(paths.generatedPath,`${String(chapter).replaceAll('.','_')}_${kind==='abnahme'?'VOB_Abnahmeprotokoll':'Einweisungsprotokoll'}.pdf`);
-    await writePdf(filePath,template.name,doc=>writeProjectProtocol(doc,{kind,project:projekt,settings:systemSettings,entry,template,areas:leistungsbereiche.aktiv||[],drawLogo:options=>writeProjectLogo(doc,projekt,rootDir,systemSettings,options)}),{systemSettings,documentId:entry.id,chapter});
+    await writePdf(filePath,template.name,doc=>writeProjectProtocol(doc,{kind,project:projekt,settings:systemSettings,entry,template,areas:leistungsbereiche.aktiv||[],drawLogo:options=>writeProjectLogo(doc,projekt,rootDir,systemSettings,options),drawSignature:box=>drawPersonalSignature(doc,signature,box)}),{systemSettings,documentId:entry.id,chapter});
     generated.push(filePath);
   }
   const anlagenbeschreibung = docs.find((entry) => entry.dokumenttyp === "Anlagenbeschreibung" && /Anlagenbeschreibung/i.test(entry.titel || ""));
@@ -952,7 +956,8 @@ async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche,
     await writePdf(filePath, title, (doc) => {
       writeDeclaration(doc, { project: projekt, template, title, areas: entryLeistungsbereiche, norms: normen,
         statements: statementsForKonformitaet(template, entryLeistungsbereiche),
-        drawLogo: options => writeProjectLogo(doc, projekt, rootDir, systemSettings, options) });
+        drawLogo: options => writeProjectLogo(doc, projekt, rootDir, systemSettings, options),
+        drawSignature: box => drawPersonalSignature(doc, signature, box), signatureName: signature?.name || '' });
     }, { ...template, systemSettings, documentId: entry.id, chapter: displayKapitel });
     generated.push(filePath);
   }
@@ -972,7 +977,7 @@ async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche,
       doc.font("Helvetica").text(entry.titel);
       doc.moveDown(template.spacing);
       writeConfirmationBody(doc, template.bodyText || "", { fontSize: template.fontSizeBody });
-      if (template.showSignature) writeSignature(doc, template.signatureLabel);
+      if (template.showSignature) writeSignature(doc, template.signatureLabel, signature);
       if (template.showFooter) writeFooter(doc, projekt);
     }, { ...template, systemSettings, documentId: entry.id, chapter: displayKapitel });
     generated.push(filePath);
@@ -994,7 +999,7 @@ async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche,
         doc.moveDown();
         doc.text(projekt.ortDatum);
       }
-      if (template.showSignature) writeSignature(doc, template.signatureLabel);
+      if (template.showSignature) writeSignature(doc, template.signatureLabel, signature);
       if (template.showFooter) writeFooter(doc, projekt);
     }, { ...template, systemSettings, documentId: dguv.id, chapter: displayKapitel });
     generated.push(filePath);
@@ -1016,7 +1021,7 @@ async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche,
         doc.moveDown();
         doc.text(projekt.ortDatum);
       }
-      if (template.showSignature) writeSignature(doc, template.signatureLabel);
+      if (template.showSignature) writeSignature(doc, template.signatureLabel, signature);
       if (template.showFooter) writeFooter(doc, projekt);
     }, { ...template, systemSettings, documentId: errichter.id, chapter: displayKapitel });
     generated.push(filePath);

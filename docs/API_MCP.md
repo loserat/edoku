@@ -2,7 +2,15 @@
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.30.0**, MCP **3.31.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.31.0**, MCP **3.32.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+
+## Mandantenbezogener Projektzugriff ab 0.5.0
+
+Projektlisten enthalten die innerhalb des eigenen Mandanten und der Schlüsselrechte zugänglichen Projekte. Lese- und Schreibzugriffe verwenden denselben Originalbestand; keine Projektkopien. Fremde Mandanten bleiben gesperrt. Mehrdeutige Projektkennungen innerhalb eines Mandanten liefern einen Konflikt, statt einen Bestand zu erraten. `/me` benennt weiterhin das tatsächliche Konto. Neue Projekt- und Idempotenzbelege gehören dem tatsächlich handelnden Benutzer.
+
+Rollen, Projektbegrenzungen und einzelne API-Rechte bleiben verbindlich. Ein eingeschränkter Schlüssel kann gezielt auf ein zugängliches Mandantenprojekt begrenzt werden. Der Entzug von Konto-, Rollen-, Token- oder Mandantenzugriff wird bei Hintergrundexporten erneut geprüft. Technische Speicherung unter dem bisherigen Projektbesitzer erteilt dem Anforderer keine zusätzlichen Rechte. Die GUI verlangt eine eigene Sichtung durch dieselbe Person vor einer Einzeldateifreigabe; API/MCP können weiterhin keine Datei freigeben. Hinterlegte persönliche Unterschriften werden durch API/MCP nicht eingefügt.
+
+Es werden keine bestehenden Konten automatisch gemeinsam einer Firma zugeordnet. Neue Mitglieder werden in der Benutzerverwaltung gezielt ausgewählt. Originaldateien, bisherige Freigaben und historische Belege bleiben erhalten. Anmelde-/MCP-Verbindung, getesteter Quellstand und tatsächliche Aktivierung separat prüfen.
 
 ## Nach einem Quellen- oder Prüffehler weiterarbeiten
 

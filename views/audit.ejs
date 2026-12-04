@@ -1,26 +1,64 @@
 <!doctype html>
 <html lang="de">
-  <head><%- include("partials/head", { pageTitle: "Sicherheitsprotokoll" }) %></head>
+  <head><%- include("partials/head", { pageTitle: "Log" }) %><link rel="stylesheet" href="/css/components/audit-log.css"></head>
   <body>
     <%- include("partials/header", { active: "einstellungen" }) %>
     <%- include("partials/settingsTabs", { isSystemAdmin: user?.role === "systemadmin", auditActive: true }) %>
-    <main id="main-content" tabindex="-1" class="page wide settings-page">
-      <div class="page-title"><p class="eyebrow">System</p><h1>Sicherheitsprotokoll</h1><p>Verwaltungsaktionen und ihre Ergebnisse. Formularinhalte und Zugangsdaten werden nicht gespeichert.</p></div>
-      <section class="settings-grid">
-        <% if (auditError) { %><p class="notice error"><%= auditError %></p><% } %>
-        <p><%= events.length %> letzte Einträge · Versuche und Ergebnisse werden getrennt aufgezeichnet.</p>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Zeit</th><th>Aktion</th><th>Konto</th><th>Projekt</th><th>Ergebnis</th></tr></thead>
-          <tbody>
-            <% if (!events.length) { %><tr><td colspan="5">Noch keine protokollierten Aktionen.</td></tr><% } %>
-            <% events.forEach(event => { %><tr>
-              <td><%= new Date(event.time).toLocaleString("de-DE", { timeZone: "Europe/Berlin" }) %></td>
-              <td><%= event.label %></td><td><%= event.actorName %></td><td><%= event.projectId || "–" %></td><td><%= event.resultLabel %></td>
-            </tr><% }) %>
-          </tbody>
-        </table></div>
+    <main id="main-content" tabindex="-1" class="page wide settings-page audit-log-page" data-audit-log>
+      <%
+        const filters=typeof logFilters!=='undefined'?logFilters:{q:'',outcome:'all',group:'all',actor:'',period:'all'};
+        const groups=typeof logGroups!=='undefined'?logGroups:[['all','Alle Bereiche']];
+        const outcomes=typeof logOutcomes!=='undefined'?logOutcomes:[['all','Alle'],['success','Erfolgreich'],['error','Fehler'],['warning','Hinweise'],['attempt','Versuche']];
+        const actors=typeof logActors!=='undefined'?logActors:[];
+        const paging=typeof logPage!=='undefined'?logPage:{total:events.length,start:events.length?1:0,end:events.length,newestUrl:'/einstellungen/log',olderUrl:null,newerUrl:null};
+      %>
+      <section class="audit-log-panel">
+        <header class="audit-log-heading">
+          <div class="audit-log-title"><span class="audit-log-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><div><h1>Log <span class="audit-log-count"><%= paging.total %></span></h1><p>Sicherheitsrelevante Aktivitäten · neueste zuerst.</p></div></div>
+          <a class="secondary compact-button audit-log-refresh" href="<%= paging.newestUrl %>">Aktualisieren</a>
+        </header>
+        <% if (auditError) { %><p class="notice error audit-log-error" role="alert"><%= auditError %></p><% } %>
+        <form class="audit-log-toolbar" action="/einstellungen/log" method="get" data-log-filter-form>
+          <input type="hidden" name="outcome" value="<%= filters.outcome %>">
+          <div class="audit-log-query-row"><label class="audit-log-search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" name="q" value="<%= filters.q %>" maxlength="100" placeholder="Aktion, Benutzer oder Kennung suchen" aria-label="Gesamtes Log durchsuchen" data-log-search></label><button type="submit" class="compact-button">Anwenden</button><a class="audit-log-reset" href="/einstellungen/log">Zurücksetzen</a></div>
+          <div class="audit-log-selects">
+            <label><span>Zeitraum</span><select name="period"><% [['all','Gesamter Zeitraum'],['today','Heute (Berlin)'],['7d','Letzte 7 Tage'],['30d','Letzte 30 Tage']].forEach(([key,label])=>{ %><option value="<%= key %>" <%= filters.period===key?'selected':'' %>><%= label %></option><% }) %></select></label>
+            <label><span>Bereich</span><select name="group"><% groups.forEach(([key,label])=>{ %><option value="<%= key %>" <%= filters.group===key?'selected':'' %>><%= label %></option><% }) %></select></label>
+            <label><span>Benutzer</span><select name="actor"><option value="">Alle Benutzer</option><% actors.forEach(actor=>{ %><option value="<%= actor.id %>" <%= filters.actor===actor.id?'selected':'' %>><%= actor.name %></option><% }) %><% if(filters.actor && !actors.some(actor=>actor.id===filters.actor)){ %><option value="<%= filters.actor %>" selected><%= filters.actor %></option><% } %></select></label>
+          </div>
+          <div class="audit-log-filters" role="group" aria-label="Log nach Ergebnis filtern"><% outcomes.forEach(([key,label])=>{ %><button type="button" data-log-filter="<%= key %>" aria-pressed="<%= filters.outcome===key %>"><%= label %></button><% }) %></div>
+        </form>
+        <div class="audit-log-list-wrap" tabindex="0" role="region" aria-label="Logeinträge">
+          <table class="audit-log-list"><thead><tr><th scope="col">Zeitpunkt</th><th scope="col">Aktion</th><th scope="col">Benutzer</th><th scope="col">Ergebnis</th><th scope="col"><span class="audit-log-sr-only">Details</span></th></tr></thead><tbody>
+            <% events.forEach(event => {
+              const date = new Date(event.time), valid = !Number.isNaN(date.getTime());
+              const day = valid ? date.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'}) : 'Zeitangabe fehlt';
+              const time = valid ? date.toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '';
+              const state = ['attempt','success','warning','failure','interrupted'].includes(event.outcome) ? event.outcome : 'unknown';
+              const result = event.resultLabel || ({attempt:'Versuch',success:'Erfolgreich',warning:'Mit Hinweisen',failure:'Fehlgeschlagen',interrupted:'Unterbrochen'})[state] || 'Unbekannt';
+              const actor = event.actorName || 'Nicht angemeldet', label = event.label || 'Verwaltungsaktion';
+            %>
+              <tr data-log-row data-log-outcome="<%= state %>">
+                <td class="audit-log-date"><time datetime="<%= valid ? date.toISOString() : '' %>"><span><%= day %></span><small><%= time %></small></time></td>
+                <td class="audit-log-description"><span class="audit-log-action" title="<%= label %>"><%= label %></span><% if (event.projectName) { %><small class="audit-log-project" title="<%= event.projectName %>"><%= event.projectName %></small><% } %></td>
+                <td class="audit-log-actor-cell"><span class="audit-log-actor" title="<%= actor %>"><span class="audit-log-avatar" aria-hidden="true"><%= actor.trim().slice(0,2).toLocaleUpperCase('de-DE') %></span><span><%= actor %></span></span></td>
+                <td class="audit-log-result-cell"><span class="audit-log-result is-<%= state %>"><%= result %></span></td>
+                <td class="audit-log-actions"><button type="button" class="secondary compact-button" aria-label="Details zu <%= label %> am <%= day %> um <%= time %>" data-log-detail data-log-label="<%= label %>" data-log-time="<%= day + ' · ' + time + ' Uhr (Berlin)' %>" data-log-actor="<%= actor %>" data-log-result="<%= result %>" data-log-project="<%= event.projectName || event.projectId || '–' %>" data-log-request="<%= event.requestId || '–' %>" data-log-event="<%= event.event || '–' %>" data-log-target="<%= event.targetId || '–' %>" data-log-group="<%= event.groupLabel || 'Weitere Aktionen' %>" data-log-status="<%= Number.isInteger(event.status) ? event.status : '–' %>">Details</button></td>
+              </tr>
+            <% }) %>
+          </tbody></table>
+          <div class="audit-log-empty" data-log-empty <%= events.length ? 'hidden' : '' %>><strong data-log-empty-title><%= auditError ? 'Log derzeit nicht verfügbar' : (filters.q || filters.outcome!=='all' || filters.group!=='all' || filters.actor || filters.period!=='all' ? 'Keine passenden Einträge' : 'Noch keine Einträge') %></strong><p data-log-empty-detail><%= auditError ? 'Die vorhandenen Protokolldaten bleiben erhalten.' : 'Filter anpassen oder die neuesten Einträge laden.' %></p></div>
+        </div>
+        <footer class="audit-log-footer"><span data-log-result-count aria-live="polite"><%= paging.total ? paging.start+'–'+paging.end+' von '+paging.total+' Einträgen' : '0 Einträge' %></span><nav class="audit-log-pagination" aria-label="Logseiten"><% if(paging.newerUrl){ %><a class="secondary compact-button" href="<%= paging.newerUrl %>">← Neuere</a><% } %><% if(filters.before || filters.after){ %><a class="secondary compact-button" href="<%= paging.newestUrl %>">Neueste</a><% } %><% if(paging.olderUrl){ %><a class="secondary compact-button" href="<%= paging.olderUrl %>">Ältere →</a><% } %></nav><span>Versuch und Ergebnis bleiben getrennte Einträge.</span></footer>
+
       </section>
+      <dialog class="audit-log-dialog" data-log-dialog aria-labelledby="log-detail-title">
+        <header><div><h2 id="log-detail-title" data-log-value="label">Logeintrag</h2><p data-log-value="time"></p></div><button type="button" class="secondary audit-log-close" data-log-close aria-label="Schließen">×</button></header>
+        <dl><% [['actor','Benutzer'],['result','Ergebnis'],['project','Projektkennung'],['target','Betroffenes Objekt'],['group','Bereich'],['event','Aktionskennung'],['request','Anfragekennung'],['status','Antwortstatus']].forEach(([key,label]) => { %><div><dt><%= label %></dt><dd data-log-value="<%= key %>"></dd></div><% }) %></dl>
+        <a class="secondary compact-button audit-log-related" data-log-related hidden>Zugehörige Einträge anzeigen</a>
+        <p class="audit-log-dialog-hint">Formularinhalte und Zugangsdaten werden nicht protokolliert.</p>
+      </dialog>
     </main>
-    <%- include("partials/footer") %><script src="/js/app.js"></script>
+    <%- include("partials/footer") %><script src="/js/app.js"></script><script src="/js/audit-log.js"></script>
   </body>
 </html>

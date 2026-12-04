@@ -4,8 +4,8 @@
   const projectNames = new Map(availableProjects.map(project => [project.id, project.projektname || project.id]));
 %>
 <section id="api-integrations" class="integration-settings integration-clean" data-settings-panel="api" data-integration-origin="<%= integrationOrigin %>" hidden>
-  <header class="integration-heading"><div><h2>API &amp; MCP</h2><p>Verbinden und Zugriffe verwalten.</p></div><span class="badge <%= integrationSettings.apiEnabled ? 'on' : 'off' %>"><%= !integrationSettings.apiEnabled ? 'API aus' : integrationSettings.allowWrites ? 'API aktiv' : 'Nur lesen' %></span></header>
-  <nav class="integration-nav" aria-label="API und MCP Bereiche"><% [['connection','Verbindung'],['setup','Einrichten'],['keys','Zugänge'],['tools','Werkzeuge'],['advanced','Erweitert']].forEach(([id,label])=>{ %><button type="button" class="secondary" data-integration-tab="<%= id %>" aria-pressed="<%= id === 'connection' %>"><%= label %><% if(id==='tools'){ %><span><%= integrationOverview.total %></span><% } %></button><% }) %></nav>
+  <header class="integration-heading"><div class="integration-heading-title"><span class="integration-heading-icon"><%- include("icon",{name:"system"}) %></span><div><h2>API &amp; MCP</h2><p>Deine Verbindung zu edoku.</p></div></div><span class="integration-state <%= integrationSettings.apiEnabled ? 'is-on' : '' %> badge <%= integrationSettings.apiEnabled ? 'on' : 'off' %>"><%= !integrationSettings.apiEnabled ? 'API aus' : integrationSettings.allowWrites ? 'API aktiv' : 'Nur lesen' %></span></header>
+  <nav class="integration-nav" role="tablist" aria-label="API und MCP Bereiche"><% [['connection','Verbindung'],['setup','Einrichten'],['keys','Zugänge'],['tools','Werkzeuge'],['advanced','Erweitert']].forEach(([id,label])=>{ %><button type="button" class="secondary" role="tab" id="integration-tab-<%= id %>" aria-controls="integration-pane-<%= id %>" data-integration-tab="<%= id %>" aria-selected="<%= id === 'connection' %>" tabindex="<%= id === 'connection' ? 0 : -1 %>"><%= label %><% if(id==='tools'){ %><span><%= integrationOverview.total %></span><% } %></button><% }) %></nav>
   <% if (integrationError) { %><p class="notice error" data-persistent><%= integrationError %></p><% } %>
   <% if (createdToken) { %>
     <section class="settings-panel integration-new-key" data-created-key-panel>
@@ -15,17 +15,28 @@
     </section>
   <% } %>
 
-  <section data-integration-pane="connection" class="settings-panel">
-    <div class="integration-status-grid"><div><span>API / MCP</span><strong><%= apiVersion %> / <%= mcpVersion %></strong></div><div><span>Server-Werkzeuge</span><strong><%= integrationOverview.total %><small><%= integrationOverview.read %> Lesen · <%= integrationOverview.write %> Ändern</small></strong></div><div><span>Eigene aktive Zugänge</span><strong><%= apiKeys.filter(key=>key.state==='active').length %></strong></div></div>
-    <div class="integration-actions"><button type="button" class="success-button compact-button" data-integration-go="setup">Verbindung einrichten</button><a class="secondary compact-button" href="/assistent">Doku-Assistent öffnen</a></div>
-    <div class="integration-actions"><span class="badge <%= integrationSettings.apiEnabled && integrationSettings.remoteMcpEnabled ? 'on' : 'off' %>">Remote-MCP <%= integrationSettings.apiEnabled && integrationSettings.remoteMcpEnabled ? 'aktiviert' : 'aus' %></span><code><%= integrationOrigin %>/mcp</code><button type="button" class="secondary compact-button" data-copy-text="<%= integrationOrigin %>/mcp">MCP-URL kopieren</button></div>
-    <p class="field-hint">Remote benötigt die öffentliche HTTPS-Adresse. Standardmäßig nur lesen; Änderungen zusätzlich über <code>?access=write</code> und passende Schlüsselrechte.</p>
-    <h3>Server &amp; Rechte prüfen</h3><p class="field-hint">Prüft diesen edoku-Server. Der externe MCP-Client wird hier nicht gestartet.</p>
-    <form data-integration-diagnosis class="stack-form"><div class="form-grid compact"><label><span>Eigener Schlüssel</span><select name="keyId"><option value="">Nur Server prüfen</option><% apiKeys.forEach(key=>{ %><option value="<%= key.id %>"><%= key.name %> · <%= keyStates[key.state] %></option><% }) %></select></label><label><span>Benötigtes Profil</span><select name="profile"><% integrationOverview.profiles.forEach(profile=>{ %><option value="<%= profile.id %>"><%= profile.label %></option><% }) %></select></label><label><span>Projekt (optional)</span><select name="projectId"><option value="">Ohne Projektprüfung</option><% availableProjects.forEach(project=>{ %><option value="<%= project.id %>"><%= project.projektname || project.id %></option><% }) %></select></label></div><div><button type="submit" class="secondary compact-button">Diagnose starten</button></div></form>
-    <ul class="integration-diagnostics" data-diagnosis-result aria-live="polite"></ul>
-    <p class="field-hint">Dateien werden weiterhin ausschließlich einzeln manuell freigegeben.</p>
+  <section data-integration-pane="connection" role="tabpanel" aria-labelledby="integration-tab-connection" id="integration-pane-connection" class="integration-connection">
+    <dl class="integration-status-grid"><div><dt>API / MCP</dt><dd><%= apiVersion %><span class="integration-metric-divider">/</span><%= mcpVersion %></dd></div><div><dt>Werkzeuge</dt><dd><%= integrationOverview.total %><small><%= integrationOverview.read %> Lesen · <%= integrationOverview.write %> Ändern</small></dd></div><div><dt>Aktive Zugänge</dt><dd><%= apiKeys.filter(key=>key.state==='active').length %><small>Für dein Benutzerkonto</small></dd></div></dl>
+    <div class="integration-connect-grid">
+      <section class="settings-panel integration-connect-card">
+        <header><span class="integration-card-icon"><%- include("icon",{name:"project"}) %></span><div><h3>MCP verbinden</h3><p>Client einrichten und mit edoku arbeiten.</p></div></header>
+        <div class="integration-endpoint"><span>Remote-Adresse <span class="integration-state <%= integrationSettings.apiEnabled && integrationSettings.remoteMcpEnabled ? 'is-on' : '' %>"><%= integrationSettings.apiEnabled && integrationSettings.remoteMcpEnabled ? 'Aktiviert' : 'Aus' %></span></span><div><code><%= integrationOrigin %>/mcp</code><button type="button" class="secondary compact-button" data-copy-text="<%= integrationOrigin %>/mcp" aria-label="MCP-Adresse kopieren"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>Kopieren</span></button></div></div>
+        <p class="field-hint">Lokal per Starter, remote über HTTPS.</p>
+        <div class="integration-actions"><button type="button" class="compact-button" data-integration-go="setup">Verbindung einrichten <span aria-hidden="true">→</span></button><button type="button" class="secondary compact-button" data-integration-go="keys">Zugänge verwalten</button></div>
+      </section>
+      <section class="settings-panel integration-check-card">
+        <span class="integration-card-icon"><%- include("icon",{name:"shield"}) %></span><h3>Verbindung prüfen</h3><p>Server, Schlüsselrechte und Projektzugriff prüfen.</p>
+        <button type="button" class="secondary compact-button" data-integration-dialog-open="diagnosis">Diagnose öffnen <span aria-hidden="true">→</span></button>
+        <small>Der externe MCP-Client wird separat verbunden.</small>
+      </section>
+    </div>
+    <footer class="integration-connection-footer"><span>Dateien bleiben manuell einzeln freizugeben.</span><a href="/assistent">Doku-Assistent öffnen <span aria-hidden="true">↗</span></a></footer>
   </section>
-  <section data-integration-pane="setup" class="settings-panel" hidden id="mcp-setup">
+  <dialog class="integration-dialog" data-integration-dialog="diagnosis" aria-labelledby="integration-diagnosis-title"><header class="integration-dialog-head"><div><h3 id="integration-diagnosis-title">Verbindung prüfen</h3><p>Lesende Prüfung auf diesem edoku-Server.</p></div><button type="button" class="secondary integration-dialog-close" data-integration-dialog-close aria-label="Schließen">×</button></header>
+    <form data-integration-diagnosis class="stack-form"><div class="form-grid compact"><label><span>Zugang</span><select name="keyId"><option value="">Nur Server prüfen</option><% apiKeys.forEach(key=>{ %><option value="<%= key.id %>"><%= key.name %> · <%= keyStates[key.state] %></option><% }) %></select></label><label><span>Berechtigungsprofil</span><select name="profile"><% integrationOverview.profiles.forEach(profile=>{ %><option value="<%= profile.id %>"><%= profile.label %></option><% }) %></select></label><label><span>Projekt (optional)</span><select name="projectId"><option value="">Ohne Projektprüfung</option><% availableProjects.forEach(project=>{ %><option value="<%= project.id %>"><%= project.projektname || project.id %></option><% }) %></select></label></div><div><button type="submit" class="secondary compact-button">Prüfung starten</button></div></form>
+    <ul class="integration-diagnostics" data-diagnosis-result aria-live="polite"></ul>
+  </dialog>
+  <section data-integration-pane="setup" role="tabpanel" aria-labelledby="integration-tab-setup" id="integration-pane-setup" class="settings-panel" hidden>
     <h3>MCP-Verbindung einrichten</h3>
     <ol class="integration-steps" aria-label="Einrichtungsschritte"><li data-step-label="0" aria-current="step">1 · Betriebsart</li><li data-step-label="1">2 · Zugang</li><li data-step-label="2">3 · Konfiguration</li></ol>
     <form class="stack-form" data-mcp-setup novalidate>
@@ -39,7 +50,7 @@
         <label><span>API-Schlüssel</span><input type="password" data-mcp-token autocomplete="off" spellcheck="false" required placeholder="edoku_…"><small>Vorhandenen Schlüssel eingeben oder unter „Zugänge“ einen neuen anlegen.</small></label>
         <label class="integration-choice"><input type="checkbox" data-mcp-writes><span>Änderungen anbieten</span></label>
         <p class="field-hint">Server und Schlüssel müssen Änderungen ebenfalls erlauben. Keine automatische Dateifreigabe.</p>
-        <p class="field-hint" data-mcp-remote-hint hidden>Auf dem VPS unter „Erweitert“ Remote-MCP einschalten. HTTPS und APP_ORIGIN müssen eingerichtet sein. Dein Client benötigt URL und Bearer-Header; OAuth wird nicht angeboten.</p><details data-mcp-local-files><summary>Lokale Dateiübergabe (optional)</summary><label><span>Freigegebener Eingangsordner</span><input type="text" data-mcp-document-root autocomplete="off" spellcheck="false" placeholder="/Pfad/zu/Dokumenten"><small>Bei Docker ein vorhandener Ordner im Container, ausdrücklich schreibgeschützt eingebunden. Hersteller-PDF-Prüfungen über die API benötigen diesen lokalen Ordner nicht.</small></label></details>
+        <p class="field-hint" data-mcp-remote-hint hidden>Auf dem VPS unter „Erweitert“ Remote-MCP einschalten. HTTPS und APP_ORIGIN müssen eingerichtet sein. Dein Client benötigt URL und Bearer-Header; OAuth wird nicht angeboten.</p><div data-mcp-local-files class="integration-local-files"><label><span>Freigegebener Eingangsordner</span><input type="text" data-mcp-document-root autocomplete="off" spellcheck="false" placeholder="/Pfad/zu/Dokumenten"><small>Bei Docker ein vorhandener Ordner im Container, ausdrücklich schreibgeschützt eingebunden. Hersteller-PDF-Prüfungen über die API benötigen diesen lokalen Ordner nicht.</small></label></div>
         <div class="integration-actions"><button type="button" class="secondary compact-button" data-mcp-back="0">← Zurück</button><button type="button" class="secondary compact-button" data-check-token>Zugang hier prüfen</button><button type="button" class="success-button compact-button" data-mcp-build>Konfiguration erstellen →</button></div>
       </div>
       <div data-mcp-step="2" data-mcp-result class="stack-form" hidden>
@@ -50,16 +61,16 @@
       <p data-mcp-status role="status" aria-live="polite"></p>
     </form>
   </section>
-  <div data-integration-pane="keys" class="stack-form" hidden>
-    <section class="settings-panel"><h3>Deine Zugänge</h3><ul class="integration-key-list">
+  <div data-integration-pane="keys" role="tabpanel" aria-labelledby="integration-tab-keys" id="integration-pane-keys" class="stack-form" hidden>
+    <section class="settings-panel"><div class="integration-section-head"><div><h3>Deine Zugänge</h3><p>Bestehende Verbindungen und deren Rechte.</p></div><% if(user.role!=="viewer"){ %><button type="button" class="compact-button" data-integration-dialog-open="new-key">＋ Zugang hinzufügen</button><% } %></div><ul class="integration-key-list">
       <% if (!apiKeys.length) { %><li>Noch keine Schlüssel vorhanden.</li><% } %>
       <% apiKeys.forEach(key=>{ const profile=integrationOverview.profiles.find(p=>p.scopes.length===key.scopes.length && p.scopes.every(scope=>key.scopes.includes(scope))); %>
-      <li><div class="integration-key-heading"><strong><%= key.name %></strong><span class="badge <%= key.state==='active'?'on':'off' %>"><%= keyStates[key.state] %></span></div><p class="field-hint"><%= profile?.label || 'Eigene Rechte' %> · bis <%= new Date(key.expiresAt).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'}) %> · <%= key.projectIds===null?'Alle eigenen Projekte':key.projectIds.length+' Projekte' %></p>
-        <details><summary>Rechte und Projekte</summary><ul><% key.scopes.forEach(scope=>{ %><li><%= scopeLabels[scope] || scope %></li><% }) %></ul><p><%= key.projectIds===null?'Alle eigenen Projekte einschließlich zukünftiger':key.projectIds.map(id=>projectNames.get(id)||id).join(', ') %></p></details>
+      <li><div class="integration-key-heading"><strong><%= key.name %></strong><span class="badge <%= key.state==='active'?'on':'off' %>"><%= keyStates[key.state] %></span></div><p class="field-hint"><%= profile?.label || 'Eigene Rechte' %> · bis <%= new Date(key.expiresAt).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'}) %> · <%= key.projectIds===null?'Alle zugänglichen Projekte':key.projectIds.length+' Projekte' %></p>
+        <button type="button" class="secondary compact-button" data-integration-dialog-open="key-<%= key.id %>">Details ansehen</button>
+        <dialog class="integration-dialog" data-integration-dialog="key-<%= key.id %>" aria-labelledby="key-title-<%= key.id %>"><header class="integration-dialog-head"><div><h3 id="key-title-<%= key.id %>"><%= key.name %></h3><p>Freigegebene Rechte und Projekte.</p></div><button type="button" class="secondary integration-dialog-close" data-integration-dialog-close aria-label="Schließen">×</button></header><h4>Berechtigungen</h4><ul class="integration-permission-list"><% key.scopes.forEach(scope=>{ %><li><%= scopeLabels[scope] || scope %></li><% }) %></ul><h4>Projekte</h4><p><%= key.projectIds===null?'Alle zugänglichen Mandantenprojekte einschließlich zukünftiger':key.projectIds.map(id=>projectNames.get(id)||id).join(', ') %></p></dialog>
         <% if(!key.revokedAt && user.role!=='viewer'){ %><form method="post" action="/integrationen/schluessel/<%= key.id %>/widerrufen#api" data-confirm="API-Schlüssel wirklich widerrufen? Verbundene Programme verlieren damit den Zugriff."><%- include('formSecurity') %><button type="submit" class="secondary danger compact-button">Widerrufen</button></form><% } %>
       </li><% }) %></ul><p class="field-hint">Bestehende Schlüssel werden durch die Einrichtung nicht verändert. Vollständige Schlüssel werden nur bei ihrer Erstellung angezeigt.</p></section>
-    <section class="settings-panel">
-      <div class="panel-head"><div><h3>Eigenen API-Schlüssel anlegen</h3><p>Zum Beispiel für ein externes Programm oder deinen MCP-Client.</p></div></div>
+    <dialog class="integration-dialog integration-key-dialog" data-integration-dialog="new-key" aria-labelledby="integration-new-key-title"><header class="integration-dialog-head"><div><h3 id="integration-new-key-title">Zugang hinzufügen</h3><p>Rechte und Projekte bewusst auswählen.</p></div><button type="button" class="secondary integration-dialog-close" data-integration-dialog-close aria-label="Schließen">×</button></header>
       <% if (user.role === "viewer") { %><p>Lesekonten können hier keine neuen Schlüssel anlegen.</p><% } else { %>
         <form action="/integrationen/schluessel#api" method="post" class="stack-form" data-api-key-form>
           <%- include("formSecurity") %>
@@ -70,15 +81,15 @@
           <fieldset class="integration-options"><legend>Berechtigungsprofil</legend><button type="button" class="secondary compact-button" data-assistant-key-preset="read">Nur lesen</button>
             <button type="button" class="secondary compact-button" data-assistant-key-preset="research">Unterlagen vorbereiten</button>
             <button type="button" class="secondary compact-button" data-assistant-key-preset="full">Projekt vollständig bearbeiten</button>
-            <details><summary>Einzelne Rechte anzeigen</summary>
+            <div class="integration-permissions" aria-label="Einzelne Rechte">
             <% apiScopes.forEach(scope => { %><label class="integration-choice"><input type="checkbox" name="scopes" value="<%= scope %>"<%= scope.endsWith(':read') ? ' checked' : '' %>><span><%= scopeLabels[scope] %></span></label><% }) %>
-            </details>
+            </div>
           </fieldset>
           <fieldset class="integration-options"><legend>Freigegebene Projekte</legend>
             <label class="integration-choice"><input type="radio" name="projectMode" value="selected" checked><span>Nur ausgewählte Projekte</span></label>
-            <label class="integration-choice"><input type="radio" name="projectMode" value="all"><span>Alle eigenen Projekte, einschließlich zukünftiger</span></label>
+            <label class="integration-choice"><input type="radio" name="projectMode" value="all"><span>Alle zugänglichen Mandantenprojekte, einschließlich zukünftiger</span></label>
             <div class="integration-projects" data-key-projects>
-              <% if (!availableProjects.length) { %><p class="field-hint">Noch keine eigenen Projekte vorhanden.</p><% } %>
+              <% if (!availableProjects.length) { %><p class="field-hint">Noch keine zugänglichen Projekte vorhanden.</p><% } %>
               <% availableProjects.forEach(project => { %><label class="integration-choice"><input type="checkbox" name="projectIds" value="<%= project.id %>"><span><%= project.projektname || project.id %><small><%= project.projektnummer || project.id %></small></span></label><% }) %>
             </div>
           </fieldset>
@@ -87,13 +98,13 @@
           <div><button type="submit" class="success-button compact-button">API-Schlüssel anlegen</button></div>
         </form>
       <% } %>
-    </section>
+    </dialog>
   </div>
-  <section data-integration-pane="tools" class="settings-panel" hidden><div class="panel-head"><div><h3>Werkzeugübersicht</h3><p>Server-Katalog · API-Schlüssel und Client bestimmen den tatsächlichen Zugriff.</p></div></div>
+  <section data-integration-pane="tools" role="tabpanel" aria-labelledby="integration-tab-tools" id="integration-pane-tools" class="settings-panel" hidden><div class="panel-head"><div><h3>Werkzeugübersicht</h3><p>Server-Katalog · API-Schlüssel und Client bestimmen den tatsächlichen Zugriff.</p></div></div>
     <div class="integration-tool-controls"><label><span class="sr-only">Werkzeuge suchen</span><input type="search" data-tool-search maxlength="80" placeholder="Werkzeug oder Aufgabe suchen …"></label><label><span class="sr-only">Werkzeugbereich</span><select data-tool-group><option value="all">Alle Bereiche</option><% integrationOverview.groups.forEach(group=>{ %><option value="<%= group.id %>"><%= group.label %> (<%= group.count %>)</option><% }) %></select></label><label><span class="sr-only">Werkzeugart</span><select data-tool-mode><option value="all">Alle Aktionen</option><option value="read">Nur lesen</option><option value="write">Ändern</option><option value="sensitive">Löschen / Wiederherstellen</option></select></label></div>
     <p data-tool-status role="status" aria-live="polite"></p><ul class="integration-tool-list" data-tool-list></ul><div class="integration-actions"><button type="button" class="secondary compact-button" data-tool-prev disabled>← Zurück</button><button type="button" class="secondary compact-button" data-tool-next disabled>Weiter →</button></div>
   </section>
-  <div data-integration-pane="advanced" class="stack-form" hidden>    <section class="settings-panel">
+  <div data-integration-pane="advanced" role="tabpanel" aria-labelledby="integration-tab-advanced" id="integration-pane-advanced" class="stack-form" hidden>    <section class="settings-panel">
       <div class="panel-head"><div><h3>Serverzugang</h3><p>Diese Vorgaben gelten für alle API-Schlüssel und auch für Zugriffe über MCP.</p></div></div>
       <% if (isSystemAdmin) { %>
         <form action="/einstellungen/integrationen#api" method="post" class="stack-form">
@@ -110,7 +121,7 @@
           <div><button type="submit" class="success-button compact-button">API-Einstellungen speichern</button></div>
         </form>
       <% } else { %>
-        <p>Den Serverzugang und die Gültigkeitsvorgaben verwaltet ein Systemadmin. Du kannst unten deine eigenen Schlüssel verwalten.</p>
+        <p>Den Serverzugang und die Gültigkeitsvorgaben verwaltet ein Systemadmin. Deine eigenen Schlüssel findest du unter „Zugänge“.</p>
         <p>Neue Schlüssel: standardmäßig <strong><%= integrationSettings.defaultTokenDays %> Tage</strong>, höchstens <strong><%= integrationSettings.maxTokenDays %> Tage</strong>.</p>
       <% } %>
     </section>

@@ -584,6 +584,11 @@ input[type="password"]:focus {
 .project-selection-head > div { display:grid; gap:8px; min-width:0; }
 .project-selection-head .section-plus-button { flex:0 0 34px; width:34px; height:34px; min-height:34px; border-radius:10px; }
 .project-selection-list { display:grid; gap:4px; }
+@media(max-width:900px) {
+ .project-selection-tabs .project-selection-list { display:flex; flex:0 0 auto; align-items:center; }
+ .project-selection-list > form { flex:0 0 auto; margin:0; }
+ .project-selection-list .section-project-item { width:auto; }
+}
 .project-selection-tabs .section-project-item { min-height:44px; padding:10px 12px; }
 .project-selection-tabs .section-project-item > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .project-editor-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }

@@ -20,23 +20,23 @@ const { deviceListFieldsForLeistungsbereich } = require("./geraetelistenService"
 function createIntegrationService(root) {
   function project(auth, projectId) {
     parse(id, projectId);
-    const row = getProject(auth.user.id, projectId);
+    const row = require("./tenantService").resolveProject((auth.actorUser || auth.user).id, projectId);
     if (!row || row.status === "geloescht" || (auth.token.projectIds !== null && !auth.token.projectIds.includes(projectId))) throw fault("Projekt wurde nicht gefunden.", 404, "NOT_FOUND");
     return row;
   }
   async function read(auth, projectId, name) {
     project(auth, projectId);
-    const file = dataFilesForProject(root, auth.user.id, projectId)[name];
+    const file = dataFilesForProject(root, project(auth, projectId).userId, projectId)[name];
     const stored = store.readProjectDocument(file);
     if (stored.handled) return stored.value;
     await assertSafePath(root, file, { type: "file" });
     return readJson(file);
   }
   function revision(auth, projectId) {
-    return store.projectDataRevision(root, auth.user.id, projectId);
+    return store.projectDataRevision(root, project(auth, projectId).userId, projectId);
   }
   async function list(auth, { limit, offset }) {
-    const rows = listProjectsForUser(auth.user.id).filter(row => row.status !== "geloescht" && (auth.token.projectIds === null || auth.token.projectIds.includes(row.id)));
+    const rows = require("./tenantService").listAccessibleProjects((auth.actorUser || auth.user).id).filter(row => row.status !== "geloescht" && (auth.token.projectIds === null || auth.token.projectIds.includes(row.id)));
     // Erst berechtigen und paginieren, danach die Inhalte lesen.
     const items = [];
     for (const row of rows.slice(offset, offset + limit)) {
@@ -52,7 +52,7 @@ function createIntegrationService(root) {
   async function section(auth, projectId, sectionName) {
     if (sectionName === "system-catalog") {
       project(auth, projectId);
-      return (await loadProjectWorkspace(root, auth.user.id, projectId)).systemConfig;
+      return (await loadProjectWorkspace(root, project(auth, projectId).userId, projectId)).systemConfig;
     }
     const name = sections[sectionName];
     if (!name) throw fault("Bereich wurde nicht gefunden.", 404, "NOT_FOUND");
@@ -65,9 +65,9 @@ function createIntegrationService(root) {
     const expected = `"${revision(auth, projectId)}"`;
     if (ifMatch !== expected) throw fault("Projekt wurde zwischenzeitlich geändert. Bitte neu lesen.", 412, "PRECONDITION_FAILED");
     return store.withProjectDataTransaction(async () => {
-      store.assertProjectRevision(root, auth.user.id, projectId, ifMatch.slice(1, -1));
-      const result = await work(dataFilesForProject(root, auth.user.id, projectId));
-      if (!skipUnchanged || result?.changed !== false) await upsertProjectFromData(root, auth.user.id, projectId);
+      store.assertProjectRevision(root, project(auth, projectId).userId, projectId, ifMatch.slice(1, -1));
+      const result = await work(dataFilesForProject(root, project(auth, projectId).userId, projectId));
+      if (!skipUnchanged || result?.changed !== false) await upsertProjectFromData(root, project(auth, projectId).userId, projectId);
       if (onCommit) store.onProjectDataCommit(() => onCommit(result));
       return result;
     });
@@ -91,9 +91,9 @@ function createIntegrationService(root) {
       const provenance = attachment?.assistantProvenance;
       if (!provenance) throw fault("Eine bereits manuell freigegebene Assistenten-Datei ist erforderlich.", 409, "APPROVED_DOCUMENT_REQUIRED");
       let document;
-      try { document = createDocumentAssistantService(root).get(auth.user.id, provenance.jobId).documents.find(item => item.id === provenance.proposalId && item.state === "approved" && item.attachmentId === attachment.id); }
+      try { document = createDocumentAssistantService(root).get(project(auth, projectId).userId, provenance.jobId).documents.find(item => item.id === provenance.proposalId && item.state === "approved" && item.attachmentId === attachment.id); }
       catch(error) { if(error.status!==404)throw error; }
-      if(!document){const archived=archivedApproval(connection(),auth.user.id,projectId,provenance.jobId,provenance.proposalId);if(archived?.attachment_id===attachment.id)document={...archived,attachmentId:archived.attachment_id};}
+      if(!document){const archived=archivedApproval(connection(),project(auth, projectId).userId,projectId,provenance.jobId,provenance.proposalId);if(archived?.attachment_id===attachment.id)document={...archived,attachmentId:archived.attachment_id};}
       if (!document) throw fault("Die manuelle Freigabe ist nicht nachweisbar.", 409, "APPROVED_DOCUMENT_REQUIRED");
       const file = await resolveAttachmentFile(root, files, attachment.relativePath), stat = await fs.stat(file);
       if (stat.size !== document.bytes || stat.size > 15 * 1024 * 1024 || crypto.createHash("sha256").update(await fs.readFile(file)).digest("hex") !== document.sha256) throw fault("Freigegebene Quelldatei wurde verändert.", 409, "FILE_CHANGED");
@@ -103,7 +103,7 @@ function createIntegrationService(root) {
       if(needsRecheck){
         const verifier=require('./productDocumentVerificationService').createProductDocumentVerificationService(root);
         if(!verifier.technical(attachment.category))throw fault('Geänderte Variante benötigt eine erneute Originalprüfung.',409,'PRODUCT_DOCUMENT_RECHECK_REQUIRED');
-        const checked=await verifier.check(auth.user.id,projectId,provenance.jobId,{category:attachment.category,manufacturerPageUrl:document.manufacturerPageUrl,sourceUrl:document.sourceUrl,deviceReferences:input.devices});
+        const checked=await verifier.check(project(auth, projectId).userId,projectId,provenance.jobId,{category:attachment.category,manufacturerPageUrl:document.manufacturerPageUrl,sourceUrl:document.sourceUrl,deviceReferences:input.devices});
         if(checked.report.state!=='matched')throw verifier.blocked(checked.report);
         if(checked.report.sha256!==document.sha256)throw fault('Aktuelles Hersteller-PDF unterscheidet sich vom freigegebenen Original. Neue Datei manuell prüfen lassen.',409,'APPROVED_SOURCE_CHANGED');
       }
@@ -125,7 +125,7 @@ function createIntegrationService(root) {
       const provenance = attachment.assistantProvenance;
       const projectText = provenance?.projectDocument;
       if (!projectText || projectText.scope === "documentation") throw fault("Über MCP dürfen nur interne Projekttext-Entwürfe entfernt werden.", 403, "INTERNAL_DOCUMENT_ONLY");
-      const proposal = createDocumentAssistantService(root).get(auth.user.id, provenance.jobId).documents.find(item => item.id === provenance.proposalId);
+      const proposal = createDocumentAssistantService(root).get(project(auth, projectId).userId, provenance.jobId).documents.find(item => item.id === provenance.proposalId);
       if (!proposal || proposal.state !== "approved" || proposal.attachmentId !== attachment.id) throw fault("Die manuelle Freigabe dieses internen Entwurfs ist nicht nachweisbar.", 409, "APPROVED_DOCUMENT_REQUIRED");
       const brandschutz = await read(auth, projectId, "brandschutz");
       await writeJson(files.anhaenge, attachments.filter(item => item.id !== attachmentId));
@@ -212,7 +212,7 @@ function createIntegrationService(root) {
     });
   }
   async function selectSystems(auth, projectId, ifMatch, body) {
-    return mutate(auth, projectId, ifMatch, async () => saveSystemSelections(await loadProjectWorkspace(root, auth.user.id, projectId), body));
+    return mutate(auth, projectId, ifMatch, async () => saveSystemSelections(await loadProjectWorkspace(root, project(auth, projectId).userId, projectId), body));
   }
 
   async function changePosition(auth, projectId, listId, position, ifMatch, body, options = {}) {
@@ -233,7 +233,7 @@ function createIntegrationService(root) {
         if (list.positionen.length >= 10000) throw fault("Geräteliste hat die maximale Größe erreicht.", 409, "LIST_LIMIT");
         const positions = list.positionen.map((entry, i) => Number(entry.pos || i + 1));
         const db=connection();
-        const reserved=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_item_deletions'").get()?db.prepare("SELECT COALESCE(MAX(json_extract(snapshot,'$.target.position')),0) AS position FROM project_item_deletions WHERE user_id=? AND project_id=? AND kind='device' AND json_extract(snapshot,'$.generation')=? AND json_extract(snapshot,'$.target.listId')=?").get(auth.user.id,projectId,projectResetGeneration(db,auth.user.id,projectId),listId).position:0;
+        const reserved=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_item_deletions'").get()?db.prepare("SELECT COALESCE(MAX(json_extract(snapshot,'$.target.position')),0) AS position FROM project_item_deletions WHERE user_id=? AND project_id=? AND kind='device' AND json_extract(snapshot,'$.generation')=? AND json_extract(snapshot,'$.target.listId')=?").get(project(auth, projectId).userId,projectId,projectResetGeneration(db,project(auth, projectId).userId,projectId),listId).position:0;
         const pos = Math.max(Number(list.positionSequence) || 0, 0, ...positions,reserved) + 1;
         if (!Number.isSafeInteger(pos)) throw fault("Positionsnummern müssen zuerst bereinigt werden.", 409, "INVALID_POSITIONS");
         result = { pos, ...patch };

@@ -1,0 +1,23 @@
+<% if(isSystemAdmin){ %>
+<form action="/einstellungen/system-policy" method="post" class="settings-panel system-policy-panel" data-system-policy-form>
+  <%- include("formSecurity") %><input type="hidden" name="_policyRevision" value="<%= policyRevision %>">
+  <header class="system-policy-heading"><div><h2>Sicherheit &amp; Updates</h2><p>Vorgaben bewusst auswählen und speichern.</p></div><span class="system-policy-status">Nur für Systemadmins</span></header>
+  <div class="system-policy-grid">
+    <section class="system-policy-group" aria-labelledby="system-security-title"><h3 id="system-security-title"><%- include("icon",{name:"shield"}) %> Anmeldung</h3>
+      <label class="switch-control"><input type="checkbox" name="strongPasswords" <%= runtimePolicy.security.strongPasswords?'checked':'' %>><span class="switch-track" aria-hidden="true"></span><span>Stärkere Passwörter fordern</span></label>
+      <p class="field-hint">Längere Passwörter und Sperre einiger offensichtlicher Kennwörter. Für neue oder geänderte Passwörter; bestehende bleiben gültig.</p>
+      <label><span>Erweiterte Mindestlänge</span><input type="number" name="minPasswordLength" min="15" max="64" value="<%= runtimePolicy.security.minPasswordLength %>" required><small>15–64 Zeichen bei aktiviertem Schutz. Sonst gelten weiterhin mindestens 12 Zeichen.</small></label>
+      <label><span>Gültigkeit neuer Anmeldungen</span><select name="sessionHours"><% [[1,'1 Stunde'],[8,'8 Stunden'],[24,'24 Stunden'],[168,'7 Tage'],[336,'14 Tage']].forEach(([value,label])=>{ %><option value="<%= value %>" <%= runtimePolicy.security.sessionHours===value?'selected':'' %>><%= label %></option><% }) %></select><small>Gilt ab der nächsten Anmeldung. Laufende Sitzungen werden nicht beendet.</small></label>
+    </section>
+    <section class="system-policy-group" aria-labelledby="system-updates-title"><h3 id="system-updates-title"><%- include("icon",{name:"download"}) %> Updates</h3>
+      <label class="switch-control"><input type="checkbox" name="autoCheck" <%= runtimePolicy.updates.autoCheck?'checked':'' %>><span class="switch-track" aria-hidden="true"></span><span>Automatisch nach Updates suchen</span></label>
+      <p class="field-hint">Prüft offizielle GitHub-Releaseinformationen. Es werden keine Projekte, Dateien oder Zugangsdaten übertragen.</p>
+      <label><span>Prüfintervall</span><select name="intervalHours"><% [[6,'Alle 6 Stunden'],[24,'Täglich'],[168,'Wöchentlich']].forEach(([value,label])=>{ %><option value="<%= value %>" <%= runtimePolicy.updates.intervalHours===value?'selected':'' %>><%= label %></option><% }) %></select></label>
+      <div class="system-policy-update-state" role="status" data-system-update-state><strong data-system-update-label><%= updateState.status==='available'?'Neue Version verfügbar':updateState.status==='current'?'Keine neuere Version gefunden':updateState.status==='error'?'Prüfung nicht möglich':'Noch nicht geprüft' %></strong><small data-system-update-time <%= updateState.checkedAt?'':'hidden' %>><%= updateState.checkedAt?'Letzte Prüfung: '+new Date(updateState.checkedAt).toLocaleString('de-DE',{timeZone:'Europe/Berlin'}):'' %></small></div>
+      <p class="field-hint">Die automatische Prüfung installiert nichts. Ein Versionswechsel erfolgt weiterhin nach Sicherung und Wiederherstellungsprobe.</p>
+      <a class="secondary compact-button" href="#updates">Version &amp; Updates öffnen →</a>
+    </section>
+  </div>
+  <footer class="system-policy-footer"><span>Dateifreigaben bleiben manuell und einzeln.</span><button type="submit" class="compact-button">Vorgaben speichern</button></footer>
+</form>
+<% } %>

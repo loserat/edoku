@@ -51,13 +51,17 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   // Projektwechsel erfolgen ausschließlich in der regulären Projektverwaltung.
   router.use((req, res, next) => {
     try {
-      const projectId = getCurrentProjectId(req.user.id);
-      const current = projectId && getProject(req.user.id, projectId);
+      const actor = req.actorUser || req.user;
+      const projectId = getCurrentProjectId(actor.id);
+      const current = projectId && require("../../services/tenantService").resolveProject(actor.id, projectId);
       if (!current || current.status === 'geloescht') {
-        const existing = connection().prepare("SELECT 1 FROM projects WHERE user_id=? AND status<>'geloescht' LIMIT 1").get(req.user.id);
+        const existing = require("../../services/tenantService").listAccessibleProjects(actor.id).some(project => project.status !== "geloescht");
         if (!existing && ['GET', 'HEAD'].includes(req.method) && !/application\/json/i.test(req.get('accept') || '')) return res.redirect('/projekte');
         throw fault('Bitte zuerst ein Projekt in der Projektverwaltung öffnen.', 409, 'ACTIVE_PROJECT_REQUIRED');
       }
+      req.actorUser = actor;
+      req.projectOwnerId = current.userId;
+      req.user = { ...actor, id: current.userId, currentProjectId: projectId };
       service.project(req.user.id, projectId);
       req.assistantProjectId = projectId;
       res.locals.currentProjectId = projectId;
@@ -247,7 +251,7 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   }));
   router.get("/auftraege/:jobId/dateien/:proposalId/inhalt", wrap(async (req, res) => {
     const { bytes, document } = await service.content(req.user.id, req.params.jobId, req.params.proposalId);
-    if (req.method !== "HEAD") service.viewed(req.user.id, req.params.jobId, req.params.proposalId, document.sha256);
+    if (req.method !== "HEAD") service.viewed(req.user.id, req.params.jobId, req.params.proposalId, document.sha256, req.actorUser.id);
     res.set({ "Content-Type": document.mimeType, "Content-Disposition": `inline; filename="${document.id}${document.mimeType === 'application/pdf' ? '.pdf' : '.bild'}"`,
       "Content-Security-Policy": "sandbox; default-src 'none'; frame-ancestors 'self'", "X-Content-Type-Options": "nosniff" });
     return res.send(bytes);
@@ -259,13 +263,13 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
       catch { throw fault("Die Gerätezuordnung ist ungültig. Bitte die Prüfseite neu öffnen.", 400, "VALIDATION_ERROR"); }
     }
     const attachmentId = await service.approve(req.user.id, req.params.jobId, req.params.proposalId, {
-      reviewed: req.body.reviewed, browserSourceReviewed:req.body.browserSourceReviewed, sha256: req.body.sha256, revision: req.body.revision,
+      actorId: req.actorUser.id, reviewed: req.body.reviewed, browserSourceReviewed:req.body.browserSourceReviewed, sha256: req.body.sha256, revision: req.body.revision,
       metadata: { ...(req.body.matrixDocumentId?{matrixDocumentId:req.body.matrixDocumentId}:{}),title: req.body.title, category: req.body.category, stockwerk: req.body.stockwerk || "", anlage: req.body.anlage || "", ...(deviceReferences === undefined ? {} : { deviceReferences }) }
     });
     return decisionResponse(req,res,'approved',attachmentId ? 'Datei nach deiner Freigabe übernommen. Weitere Dateien separat prüfen.' : 'Interner Projekttext freigegeben.');
   }));
   router.post("/auftraege/:jobId/dateien/:proposalId/ablehnen", auditAction("assistant.document.reject"), wrap((req, res) => {
-    service.reject(req.user.id, req.params.jobId, req.params.proposalId, req.body.reason);
+    service.reject(req.user.id, req.params.jobId, req.params.proposalId, req.body.reason, { actorId: req.actorUser.id });
     return decisionResponse(req,res,'rejected','Datei abgelehnt. Weitere Dateien separat prüfen.');
   }));
   router.post('/auftraege/:jobId/dateien/:proposalId/zurueckziehen', auditAction('assistant.document.withdraw'), wrap((req, res) => {
@@ -281,7 +285,7 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   }));
   router.post("/auftraege/:jobId/export", auditAction("documentation.background.request"), wrap(async (req, res) => {
     const job = service.get(req.user.id, req.params.jobId);
-    await operations.run({ userId: req.user.id, key: req.body.requestId, operation: "documentation.export.create", request: { projectId: job.projectId, assistantJobId: job.id } }, operationId => exportJobs.create(req.user.id, job.projectId, { assistantJobId: job.id }, { exportId: "exp_" + operationId.slice(3) }));
+    await operations.run({ userId: req.actorUser.id, key: req.body.requestId, operation: "documentation.export.create", request: { projectId: job.projectId, assistantJobId: job.id } }, operationId => exportJobs.create(req.user.id, job.projectId, { assistantJobId: job.id }, { exportId: "exp_" + operationId.slice(3), actorId: req.actorUser.id }));
     return res.redirect(jobLink(job.id) + "?success=" + encodeURIComponent("Export beauftragt. Er wartet bei Bedarf auf Angaben oder deine Dateifreigaben."));
   }));
   for (const [action, method] of [["abbrechen", "cancel"], ["erneut", "retry"]]) {
@@ -289,7 +293,7 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
       const job = service.get(req.user.id, req.params.jobId);
       const run = exportJobs.get(req.user.id, job.projectId, req.params.exportId);
       if (run.assistantJobId !== job.id) throw Object.assign(new Error("Exportauftrag wurde nicht gefunden."), { status: 404 });
-      exportJobs[method](req.user.id, job.projectId, run.id);
+      exportJobs[method](req.user.id, job.projectId, run.id, { actorId: req.actorUser.id });
       return res.redirect(jobLink(job.id));
     }));
   }

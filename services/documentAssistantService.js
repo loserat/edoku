@@ -374,15 +374,23 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     if (hash(bytes) !== row.sha256) throw fault("Die vorbereitete Datei hat sich verändert. Bitte neu einreichen.", 409, "FILE_CHANGED");
     return { bytes, document: publicProposal(row) };
   }
-  function viewed(userId, jobId, proposalId, sha256) {
-    const { row } = proposal(userId, jobId, proposalId);
-    if (row.sha256 !== sha256) throw fault("Datei wurde verändert.", 409, "FILE_CHANGED");
-    db.prepare("INSERT INTO document_review_views(proposal_id,user_id,sha256,viewed_at) VALUES(?,?,?,?) ON CONFLICT(proposal_id,user_id) DO UPDATE SET sha256=excluded.sha256,viewed_at=excluded.viewed_at").run(proposalId, userId, sha256, now());
+  function reviewActor(ownerId, projectId, actorId, { write = false } = {}) {
+    parse(id, actorId);
+    const actor = db.prepare('SELECT role,status FROM users WHERE id=?').get(actorId);
+    const accessible = require('./tenantService').resolveProject(actorId, projectId, { db });
+    if (!actor || actor.status !== 'active' || accessible.userId !== ownerId || (write && actor.role === 'viewer')) throw fault('Keine Berechtigung für diese Dateientscheidung.', 403, 'FORBIDDEN');
   }
-  async function approve(userId, jobId, proposalId, { reviewed, browserSourceReviewed, sha256, revision, metadata }) {
+  function viewed(userId, jobId, proposalId, sha256, actorId = userId) {
     const { parent, row } = proposal(userId, jobId, proposalId);
+    reviewActor(userId, parent.project_id, actorId);
+    if (row.sha256 !== sha256) throw fault('Datei wurde verändert.', 409, 'FILE_CHANGED');
+    db.prepare('INSERT INTO document_review_views(proposal_id,user_id,sha256,viewed_at) VALUES(?,?,?,?) ON CONFLICT(proposal_id,user_id) DO UPDATE SET sha256=excluded.sha256,viewed_at=excluded.viewed_at').run(proposalId, actorId, sha256, now());
+  }
+  async function approve(userId, jobId, proposalId, { reviewed, browserSourceReviewed, sha256, revision, metadata, actorId = userId }) {
+    const { parent, row } = proposal(userId, jobId, proposalId);
+    reviewActor(userId, parent.project_id, actorId, { write: true });
     if (publicProposal(row).state !== "pending") throw fault("Über diesen Vorschlag wurde bereits entschieden oder er wurde ersetzt.", 409, "ALREADY_DECIDED");
-    const view = db.prepare("SELECT sha256 FROM document_review_views WHERE proposal_id=? AND user_id=?").get(proposalId, userId);
+    const view = db.prepare("SELECT sha256 FROM document_review_views WHERE proposal_id=? AND user_id=?").get(proposalId, actorId);
     if (reviewed !== "on" || sha256 !== row.sha256 || view?.sha256 !== row.sha256) throw fault("Bitte zuerst die Datei öffnen, sichten und die Sichtung ausdrücklich bestätigen.", 409, "REVIEW_REQUIRED");
     const values = parse(approvalInput, metadata);
     values.deviceReferences ??= referencesForDocument(JSON.parse(row.metadata), get(userId, jobId).requirements);
@@ -437,13 +445,13 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
         const projectData = await readJson(files.projekt, {});
         if (internalOnly) {
           const internalKey = preparedContent.documentId || `internal-${proposalId}`;
-          projectData.interneDokumente = { ...(projectData.interneDokumente || {}), [internalKey]: { ...preparedContent, sha256: row.sha256, approvedAt: now(), approvedBy: userId } };
+          projectData.interneDokumente = { ...(projectData.interneDokumente || {}), [internalKey]: { ...preparedContent, sha256: row.sha256, approvedAt: now(), approvedBy: actorId } };
         } else {
           for (const previous of attachments.filter(item => item.matrixDocumentId === preparedContent.documentId && item.export !== false)) {
             previous.export = false;
             previous.replacedByAttachmentId = attachmentId;
           }
-          projectData.dokumentInhalte = { ...(projectData.dokumentInhalte || {}), [preparedContent.documentId]: { ...preparedContent, attachmentId, sha256: row.sha256, approvedAt: now(), approvedBy: userId } };
+          projectData.dokumentInhalte = { ...(projectData.dokumentInhalte || {}), [preparedContent.documentId]: { ...preparedContent, attachmentId, sha256: row.sha256, approvedAt: now(), approvedBy: actorId } };
         }
         await writeJson(files.projekt, projectData);
       }
@@ -452,13 +460,14 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
           ...(preparedContent ? { matrixDocumentId: preparedContent.documentId } : {}),
           relativePath: path.relative(root, target).split(path.sep).join("/"), mimeType: row.mime_type,
           size: row.bytes, kapitel: defaults.kapitel || "", sortierung: defaults.sortierung ?? null, export: true, uploadedAt: now(),
-          assistantProvenance: { jobId, proposalId, sha256: row.sha256, ...JSON.parse(row.metadata), ...(reviewProductVerification?{reviewProductVerification}:{}), ...(savedMetadata.browserSource?{browserSourceReview:{by:userId,at:now(),receipt:savedMetadata.productVerification?.source?.receipt}}:{}), approvedBy: userId, approvedAt: now() } });
+          assistantProvenance: { jobId, proposalId, sha256: row.sha256, ...JSON.parse(row.metadata), ...(reviewProductVerification?{reviewProductVerification}:{}), ...(savedMetadata.browserSource?{browserSourceReview:{by:actorId,at:now(),receipt:savedMetadata.productVerification?.source?.receipt}}:{}), approvedBy: actorId, approvedAt: now() } });
         await writeJson(files.anhaenge, attachments);
       }
       await upsertProjectFromData(root, userId, parent.project_id);
       store.onProjectDataCommit(() => {
+        reviewActor(userId, parent.project_id, actorId, { write: true });
         if (publicProposal(proposal(userId, jobId, proposalId).row).state !== 'pending') throw fault('Vorschlag ist nicht mehr offen.', 409, 'ALREADY_DECIDED');
-        if (!db.prepare("UPDATE document_proposals SET state='approved',decided_at=?,decided_by=?,attachment_id=? WHERE id=? AND state='pending'").run(now(), userId, attachmentId, proposalId).changes) throw fault("Über diesen Vorschlag wurde bereits entschieden.", 409, "ALREADY_DECIDED");
+        if (!db.prepare("UPDATE document_proposals SET state='approved',decided_at=?,decided_by=?,attachment_id=? WHERE id=? AND state='pending'").run(now(), actorId, attachmentId, proposalId).changes) throw fault("Über diesen Vorschlag wurde bereits entschieden.", 409, "ALREADY_DECIDED");
         db.prepare("UPDATE documentation_jobs SET updated_at=? WHERE id=?").run(now(), jobId);
       });
     });
@@ -475,8 +484,9 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
       db.prepare('UPDATE documentation_jobs SET instruction=?,updated_at=? WHERE id=?').run(instruction, now(), jobId);
     })();
   }
-  function reject(userId, jobId, proposalId, reason) {
+  function reject(userId, jobId, proposalId, reason, { actorId = userId } = {}) {
     if (reason !== undefined) reason = parse(z.string().trim().min(3).max(1000), reason);
+    reviewActor(userId, job(userId, jobId).project_id, actorId, { write: true });
     db.transaction(() => {
       if (publicProposal(proposal(userId, jobId, proposalId).row).state !== "pending") throw fault("Vorschlag ist nicht mehr offen.", 409, "ALREADY_DECIDED");
       if (reason) {
@@ -484,7 +494,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
         const metadata = { ...JSON.parse(row.metadata), rejectionReason: reason };
         db.prepare('UPDATE document_proposals SET metadata=? WHERE id=?').run(JSON.stringify(metadata), proposalId);
       }
-      if (!db.prepare("UPDATE document_proposals SET state='rejected',decided_at=?,decided_by=? WHERE id=? AND state='pending'").run(now(), userId, proposalId).changes) throw fault("Über diesen Vorschlag wurde bereits entschieden.", 409, "ALREADY_DECIDED");
+      if (!db.prepare("UPDATE document_proposals SET state='rejected',decided_at=?,decided_by=? WHERE id=? AND state='pending'").run(now(), actorId, proposalId).changes) throw fault("Über diesen Vorschlag wurde bereits entschieden.", 409, "ALREADY_DECIDED");
       db.prepare("UPDATE documentation_jobs SET updated_at=? WHERE id=?").run(now(), jobId);
     })();
   }

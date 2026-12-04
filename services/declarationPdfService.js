@@ -1,6 +1,6 @@
 // Projektbezogene Erklärungen: gespeicherte Aussagen bleiben von Unterzeichnung
 // und tatsächlich geführten Prüf-/Messnachweisen getrennt.
-function writeDeclaration(doc, { project, template, title, areas, norms, statements, drawLogo }) {
+function writeDeclaration(doc, { project, template, title, areas, norms, statements, drawLogo, drawSignature = () => {}, signatureName = '' }) {
   const left = doc.page.margins.left, width = doc.page.width - left - doc.page.margins.right;
   const bodySize = template.fontSizeBody || 10;
   const bottom = 86;
@@ -83,6 +83,8 @@ function writeDeclaration(doc, { project, template, title, areas, norms, stateme
     doc.moveTo(left + half + gap, y + 20).lineTo(left + width, y + 20).stroke();
     doc.font('Helvetica').fontSize(8).fillColor('#64748b').text('Ort, Datum', left, y + 25, { width: half });
     doc.text('Name / Funktion der verantwortlichen Person', left + half + gap, y + 25, { width: half });
+    if (signatureName) doc.font('Helvetica').fontSize(9).fillColor('#172033').text(signatureName, left + half + gap, y + 5, { width: half, height: 12, ellipsis: true, lineBreak: false });
+    drawSignature({ x: left, y: y + 36, width: Math.min(width, 230), height: 20 });
     doc.moveTo(left, y + 58).lineTo(left + width, y + 58).stroke();
     doc.text(template.signatureLabel || 'Firmenstempel / Unterschrift:', left, y + 63, { width });
   }

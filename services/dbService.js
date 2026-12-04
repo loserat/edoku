@@ -64,6 +64,8 @@ function initDatabase(storageDir) {
     connection().prepare("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'").run();
   }
 
+  require('./tenantService').schema(db, path.dirname(storageDir));
+
   return db;
 }
 
@@ -83,10 +85,14 @@ function getUserById(userId) {
 }
 
 function createUser(user) {
+  return connection().transaction(() => {
   connection().prepare(`
     INSERT INTO users (id, email, name, role, status, password_hash, password_salt, current_project_id, created_at, updated_at)
     VALUES (@id, @email, @name, @role, @status, @passwordHash, @passwordSalt, @currentProjectId, @createdAt, @updatedAt)
   `).run({ ...user, role: normalizeUserRole(user.role), status: normalizeUserStatus(user.status) });
+  const tenants = require('./tenantService');
+  tenants.ensureUserTenant(user.id, { db: connection(), ...(user.tenantId !== undefined ? { tenantId: user.tenantId } : {}) });
+  })();
 }
 
 function createSession(token, userId, expiresAt) {
@@ -200,6 +206,7 @@ function getProject(userId, projectId) {
 
 // * INFO: Fügt ein Projektregister hinzu oder aktualisiert vorhandene Metadaten.
 function upsertProject(project) {
+  return connection().transaction(() => {
   const existing = getProject(project.userId, project.id);
   if (existing) {
     connection().prepare(`
@@ -215,6 +222,7 @@ function upsertProject(project) {
       updatedAt: project.updatedAt || nowIso(),
       originalProjectId: project.originalProjectId || existing.originalProjectId
     });
+    require('./tenantService').enrollProject(project.userId, project.id, { db: connection() });
     return;
   }
 
@@ -230,6 +238,8 @@ function upsertProject(project) {
     updatedAt: project.updatedAt || timestamp,
     originalProjectId: project.originalProjectId || null
   });
+  require('./tenantService').enrollProject(project.userId, project.id, { db: connection() });
+  })();
 }
 
 function updateProjectStatus(userId, projectId, status) {

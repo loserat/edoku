@@ -14,13 +14,30 @@ document.addEventListener('DOMContentLoaded', () => {
     if (value) copy(value, target);
   });
   function openPane(name) {
+    if (!panel.querySelector(`[data-integration-pane="${name}"]`)) return;
+    panel.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
     panel.querySelectorAll('[data-integration-pane]').forEach(pane => { pane.hidden = pane.dataset.integrationPane !== name; });
-    panel.querySelectorAll('[data-integration-tab]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.integrationTab === name)));
+    panel.querySelectorAll('[data-integration-tab]').forEach(button => { const selected=button.dataset.integrationTab===name;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1; });
     if (name === 'tools' && !toolsLoaded) loadTools();
   }
   panel.addEventListener('click', event => {
     const button = event.target.closest('[data-integration-tab],[data-integration-go]');
     if (button) openPane(button.dataset.integrationTab || button.dataset.integrationGo);
+  });
+  const tabs=[...panel.querySelectorAll('[data-integration-tab]')];
+  tabs.forEach((tab,index)=>tab.addEventListener('keydown',event=>{
+    let next;if(event.key==='ArrowRight')next=(index+1)%tabs.length;else if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=tabs.length-1;else return;
+    event.preventDefault();openPane(tabs[next].dataset.integrationTab);tabs[next].focus();
+  }));
+  const dialogs=[...panel.querySelectorAll('[data-integration-dialog]')];
+  panel.addEventListener('click',event=>{
+    const trigger=event.target.closest('[data-integration-dialog-open]');
+    if(trigger){const dialog=dialogs.find(item=>item.dataset.integrationDialog===trigger.dataset.integrationDialogOpen);if(dialog){dialog.showModal();document.body.classList.add('integration-modal-open');}return;}
+    const close=event.target.closest('[data-integration-dialog-close]');if(close)close.closest('dialog').close();
+  });
+  dialogs.forEach(dialog=>{
+    dialog.addEventListener('close',()=>{if(!dialogs.some(item=>item.open))document.body.classList.remove('integration-modal-open');});
+    dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();});
   });
   const keyForm = panel.querySelector('[data-api-key-form]');
   if (keyForm) {
@@ -28,8 +45,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const validate = () => {
       const selected = keyForm.querySelector('input[name="projectMode"]:checked')?.value === 'selected';
       projects.hidden = !selected; choices.forEach(choice => { choice.disabled = !selected; });
-      keyForm.querySelector('[name="projectMode"][value="selected"]').setCustomValidity(selected && !choices.some(choice => choice.checked) ? 'Bitte mindestens ein Projekt auswählen oder alle eigenen Projekte freigeben.' : '');
+      keyForm.querySelector('[name="projectMode"][value="selected"]').setCustomValidity(selected && !choices.some(choice => choice.checked) ? 'Bitte mindestens ein Projekt auswählen oder alle zugänglichen Projekte freigeben.' : '');
       keyForm.querySelector('[name="scopes"]').setCustomValidity(keyForm.querySelector('[name="scopes"]:checked') ? '' : 'Bitte mindestens ein Recht auswählen.');
+      keyForm.querySelectorAll('[data-assistant-key-preset]').forEach(button => {
+        const preset = button.dataset.assistantKeyPreset;
+        const writes = preset === 'full' ? ['assistant:write','projects:write','devices:write','exports:write'] : preset === 'read' ? [] : ['assistant:write'];
+        const matches = [...keyForm.querySelectorAll('[name="scopes"]')].every(input => input.checked === (input.value.endsWith(':read') || writes.includes(input.value)));
+        button.setAttribute('aria-pressed',String(matches));
+      });
     };
     keyForm.addEventListener('change', validate);
     keyForm.querySelectorAll('[data-assistant-key-preset]').forEach(button => button.addEventListener('click', () => {
@@ -130,7 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const result = await response.json(); if (sequence !== tokenSequence) return;
       if (!response.ok || !result.success) throw Error(response.status === 401 ? 'Schlüssel ungültig, abgelaufen oder widerrufen.' : response.status === 503 ? 'API ist ausgeschaltet oder nicht verfügbar.' : 'Zugang konnte nicht geprüft werden.');
       const wantsWrites = field('writes').checked, writes = result.data.scopes.some(scope=>scope.endsWith(':write'));
-      status.textContent = wantsWrites && !writes ? 'Schlüssel gültig, aber ohne Schreibrechte. Serverfreigaben unter „Verbindung“ prüfen.' : 'Schlüssel gültig. Externen MCP-Client anschließend separat verbinden und prüfen.';
+      status.textContent = wantsWrites && !writes ? 'Schlüssel gültig, aber ohne Schreibrechte. Serverfreigaben unter „Erweitert“ prüfen.' : 'Schlüssel gültig. Externen MCP-Client anschließend separat verbinden und prüfen.';
     } catch(error) { if (sequence === tokenSequence) status.textContent = ['Schlüssel ungültig, abgelaufen oder widerrufen.','API ist ausgeschaltet oder nicht verfügbar.','Zugang konnte nicht geprüft werden.'].includes(error.message) ? error.message : 'Keine Prüfantwort. Serveradresse und Verbindung prüfen.'; }
     finally { clearTimeout(timeout); }
   });
@@ -156,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const response=await fetch('/integrationen/werkzeuge?'+params,{credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)}), value=await response.json();
       if(sequence!==toolsSequence)return;if(!response.ok)throw Error(); toolsLoaded=true;toolList.replaceChildren();
-      value.items.forEach(tool=>{const row=document.createElement('li'),details=document.createElement('details'),heading=document.createElement('summary'),name=document.createElement('code'),badge=document.createElement('span'),text=document.createElement('p');name.textContent=tool.name;badge.textContent=tool.sensitive?'Löschen / Wiederherstellen':tool.readOnly?'Lesen':'Ändern';heading.append(name,badge);text.textContent=tool.description;details.append(heading,text);row.append(details);toolList.append(row);});
+      value.items.forEach(tool=>{const row=document.createElement('li'),heading=document.createElement('div'),name=document.createElement('code'),badge=document.createElement('span'),text=document.createElement('p');heading.className='integration-tool-heading';name.textContent=tool.name;badge.textContent=tool.sensitive?'Geschützte Aktion':tool.readOnly?'Lesen':'Ändern';if(tool.sensitive)badge.dataset.sensitive='true';heading.append(name,badge);text.textContent=tool.description;row.append(heading,text);toolList.append(row);});
       toolStatus.textContent=value.total ? (offset+1)+'–'+(offset+value.items.length)+' von '+value.total+' Werkzeugen' : 'Keine passenden Werkzeuge.';
       prev.disabled=offset===0;following.disabled=offset+value.limit>=value.total;
     } catch { if(sequence===toolsSequence){toolsLoaded=false;toolList.replaceChildren();toolStatus.textContent='Werkzeugliste nicht verfügbar. Bereich erneut öffnen.';} }

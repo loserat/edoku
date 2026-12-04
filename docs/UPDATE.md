@@ -1,5 +1,47 @@
 # Update und Datenerhalt
 
+## Theme-Editor 0.6.2
+
+Keine Datenmigration und kein automatisches Umstellen gespeicherter Themes. Änderungen wirken zunächst ausschließlich in der Vorschau; erst bewusstes Speichern übernimmt das Theme systemweit. Die persönliche Hell-/Dunkel-Auswahl dieses Browsers bleibt separat. Vor lokaler Aktivierung vollständige Sicherung und getrennte Wiederherstellungsprobe durchführen.
+
+## Leistungsbereiche 0.6.1
+
+Keine Datenmigration: bestehende Auswahl, globale Formulartexte und Freigaben bleiben erhalten. Der neue Editor speichert nur den bewusst bearbeiteten Bereich und die veränderten Formularfelder. Bei zwischenzeitlich geändertem Projekt-/Vorlagenstand den aktuellen Stand neu laden; ein fehlgeschlagenes Speichern erhält den Eingabetext im Fenster. Bereichsübergreifende Texteffekte werden sichtbar benannt. Vor lokaler Aktivierung vollständige Sicherung und getrennte Wiederherstellungsprobe durchführen.
+
+## Systemvorgaben 0.6.0
+
+Neue optionale Vorgaben unter System bleiben zunächst beim bisherigen Verhalten: Basispasswortregel, 14 Tage für neue Anmeldungen, automatische Releaseprüfung aus. Konfiguration wird erst beim bewussten Speichern als config/systemPolicy.json angelegt; ein Prüfstatus erst nach einer ausgelösten Prüfung unter storage/system/update-status.json. Beide gehören zur vollständigen Installationssicherung. Keine SQL-Migration und kein Neuschreiben bestehender Konten/Schlüssel.
+
+Hintergrundprüfung liest nur stabile GitHub-Releaseinformationen. Sie ist kein Installer. Vor einem Versionswechsel vollständige Sicherung und getrennte Wiederherstellungsprobe durchführen. Bei aktivierter Hintergrundprüfung ist der Prüfstatus regulär veränderliche Betriebsmetadaten; dies bei einer bytegenauen Wiederherstellungs-/Betriebsprüfung berücksichtigen, ohne Abweichungen an Projektdaten oder Freigaben zuzulassen. Unlesbare neue Richtlinien werden nicht still durch Defaults ersetzt.
+
+## Log-Ausbau 0.5.3
+
+Log erhält Filter über den gesamten geprüften Verlauf und begrenzte Seiten. Originaldateien und bestehende Archivsegmente werden nicht umgeschrieben. Keine Datenmigration oder Rechteänderung. Vor lokaler Aktivierung vollständige Sicherung und getrennte Wiederherstellungsprobe; bestehende Protokolle müssen unverändert lesbar bleiben.
+
+## Ablagefeld 0.5.2
+
+Anhänge erhalten ein breites Drag-and-drop-Zielfeld. Der bestehende ausdrücklich bestätigte Uploadweg bleibt unverändert. Keine Datenmigration oder neue automatische Dateiübernahme. Lokale Aktivierung weiterhin erst nach vollständiger Sicherung und getrennter Wiederherstellungsprobe.
+
+## Oberfläche 0.5.1
+
+Die API-/MCP-Einstellungen erhalten eine kompakte Übersicht und zentrierte Diagnose-/Zugangsfenster. Keine Datenmigration, keine Neuanlage oder Änderung bestehender Schlüssel allein durch das Update. Schnittstellen und manuelle Dateifreigabe bleiben unverändert. Lokale Aktivierung benötigt wie bisher eine vollständige Sicherung und getrennte Wiederherstellungsprobe; Veröffentlichung und Online-Aktivierung sind eigene Schritte.
+
+## Mandanten und persönliche Profile ab 0.5.0
+
+Vor dem Wechsel eine vollständige Sicherung einschließlich SQLite, Originalen, Erstellerlogo, aktiver Umgebung und passendem Abbild erstellen und getrennt wiederherstellen. Der neue Stand ergänzt Mandanten-/Mitgliedschafts-/Projektzuordnungen und Belege tatsächlicher Exportanforderer. Vorhandene Konto-/Projektzeilen, Originalpfade, Dateientscheidungen und Zugänge bleiben erhalten. Bestehende Konten werden nicht automatisch zusammengelegt.
+
+Die bisherigen Firmenwerte werden je bestehendem Konto in dessen zunächst getrennten Mandanten übernommen; persönliche Altangaben bleiben im persönlichen Profil verfügbar. Globale Originalkonfiguration und Bilder bleiben erhalten. Neue Konten starten mit leerer eigener Firma oder werden bei der Anlage bewusst einem vorhandenen Mandanten zugeordnet. Persönliche Signaturen bleiben optional und sind bei der PDF-Erstellung zunächst ausgeschaltet. API/MCP verwenden weiterhin bestehende Schlüssel, nun innerhalb der mandantisch zugänglichen Projekte und bisherigen Rechte. API 3.31.0, MCP 3.32.0; keine zusätzliche Dateifreigabefunktion.
+
+Nach Aktivierung Anmeldung, Firma/Ersteller, Projekte, Freigaben und Versionsanzeige prüfen. Ein Update führt keinen Reset aus; Rückkehr zum vorherigen Stand ausschließlich mit geprüftem Wiederherstellungsplan. Veröffentlichung und Online-Aktivierung bleiben eigene Schritte.
+
+## Lokale Oberflächenpflege 0.4.10
+
+Die Benutzerverwaltung erhält Suche, Statusfilter und einen zentrierten Anlagedialog. Konten und Berechtigungen werden unverändert weiterverwendet; keine Datenmigration. Vor lokaler Aktivierung vollständig sichern und getrennt wiederherstellen, anschließend Anmeldung und Kontenanzeige prüfen.
+
+## Lokaler Ausbau 0.4.9
+
+„Projekte“ öffnet jetzt die Gesamtübersicht eigener Projekte. Einzelne Projektdaten bleiben über die Auswahl links oder „Öffnen“ erreichbar; Neuanlage führt weiterhin ausdrücklich in den Projekteditor. Statusabrufe ändern die Projektauswahl nicht. Keine neue Datenmigration, keine Änderung der bisherigen Fortschrittsregeln oder der API-/MCP-Versionen. Konten, Projektdaten, Originale, Verlauf und manuelle Einzeldateifreigaben erhalten. Lokale Aktivierung und öffentlicher Release bleiben getrennt.
+
 ## Version 0.4.7
 
 0.4.7 bündelt die verständlichere Mitwirkung im Doku-Assistenten, das bedienbare Gerätelisten-Werkzeugmenü und die direkte Symbolauswahl für Ordneretiketten. Gegenüber 0.4.5 keine neue Datenmigration oder Abhängigkeit. HTTP-API 3.30.0 und MCP 3.31.0 mit 61 Werkzeugen bleiben unverändert; eine neue Schlüsselanlage ist für dieses Update nicht erforderlich. Bei älteren Installationen zusätzlich die nachstehenden versionsbezogenen Hinweise beachten.

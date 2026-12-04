@@ -26,7 +26,9 @@ function createApiTokenService(db, { now = Date.now } = {}) {
     const value = parsed.data, user = db.prepare("SELECT * FROM users WHERE id=?").get(userId);
     if (!user || user.status !== "active") throw invalid("Kein aktives Benutzerkonto.", 403);
     if (user.role === "viewer" && value.scopes.some(scope => scope.endsWith(":write"))) throw invalid("Viewer dürfen keine Schreibrechte vergeben.", 403);
-    if (value.projectIds?.some(project => !db.prepare("SELECT 1 FROM projects WHERE user_id=? AND id=? AND status<>'geloescht'").get(userId, project))) throw invalid("Projekt wurde nicht gefunden.", 404);
+    for (const projectId of value.projectIds || []) {
+      require('./tenantService').resolveProject(userId, projectId, { db });
+    }
     const id = crypto.randomBytes(12).toString("hex");
     const token = `edoku_${id}.${crypto.randomBytes(32).toString("hex")}`;
     schema();

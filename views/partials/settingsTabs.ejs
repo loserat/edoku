@@ -2,6 +2,7 @@
   const sections = [
     { key: "system", panel: "system", label: "System", icon: "system" },
     { key: "theme", panel: "theme-editor", label: "Theme", icon: "sun" },
+    { key: "mandant", panel: "mandant", label: "Firma", icon: "project" },
     { key: "ersteller", panel: "ersteller", label: "Ersteller", icon: "project" },
     { key: "ordnerstruktur", panel: "ordnerstruktur", label: "Projektordner", icon: "folder-tree" },
     { key: "leistungsbereiche", panel: "leistungsbereiche-admin", label: "Leistungsbereiche", icon: "grid", alias: "formulare" },
@@ -20,6 +21,6 @@
     <% } %>
   <% } %>
   <% if (isSystemAdmin) { %>
-    <a href="/einstellungen/protokoll"<% if (auditActive) { %> aria-current="page"<% } %>><%- include("icon", { name: "shield" }) %><span>Sicherheitsprotokoll</span></a>
+    <a href="/einstellungen/log"<% if (auditActive) { %> aria-current="page"<% } %>><%- include("icon", { name: "shield" }) %><span>Log</span></a>
   <% } %>
 </nav>

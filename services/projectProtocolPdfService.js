@@ -1,5 +1,5 @@
 // Eigenständiges Drucklayout für vorbereitete Protokolle, ohne erfundene Ausführungsdaten.
-function writeProjectProtocol(doc,{kind,project={},settings={},entry={},template={},areas=[],drawLogo=()=>{}}){
+function writeProjectProtocol(doc,{kind,project={},settings={},entry={},template={},areas=[],drawLogo=()=>{},drawSignature=()=>{}}){
   const x=48,w=doc.page.width-96,bottom=doc.page.height-78;
   const isAcceptance=kind==='abnahme',title=isAcceptance?'VOB-Abnahmeprotokoll':'Einweisungsprotokoll';
   let page=0;
@@ -10,7 +10,7 @@ function writeProjectProtocol(doc,{kind,project={},settings={},entry={},template
   function field(label,value='',height=48,placeholder=true){room(height);const top=doc.y;doc.rect(x,top,w,height).lineWidth(.5).strokeColor('#ccd4df').stroke();text(label,x+9,top+7,w-18,7);if(value)text(value,x+9,top+20,w-18,9,false,height-23);else if(placeholder)text('Offen',x+9,top+20,w-18,8);doc.y=top+height;}
   function paragraph(value){if(!value)return;doc.font('Helvetica').fontSize(8);const h=Math.min(75,doc.heightOfString(value,{width:w}));room(h+22);const top=doc.y+8;doc.fillColor('#526174').text(value,x,top,{width:w,height:h,ellipsis:true});doc.y=top+h+12;}
   function options(values){for(const value of values){room(23);const top=doc.y;doc.rect(x+8,top+2,8,8).lineWidth(.7).strokeColor('#526174').stroke();text(value,x+25,top,w-32,8);doc.y=top+20;}}
-  function signatures(){heading('Unterschriften nach tatsächlicher Durchführung');field(isAcceptance?'Für den Auftraggeber · Name / Funktion / Unterschrift':'Eingewiesene Person(en) · Name / Funktion / Unterschrift','',58,false);field(isAcceptance?'Für den Auftragnehmer · Name / Funktion / Unterschrift':'Einweisende Person · Name / Funktion / Unterschrift','',58,false);}
+  function signatures(){heading('Unterschriften nach tatsächlicher Durchführung');field(isAcceptance?'Für den Auftraggeber · Name / Funktion / Unterschrift':'Eingewiesene Person(en) · Name / Funktion / Unterschrift','',58,false);room(58);const ownTop=doc.y;field(isAcceptance?'Für den Auftragnehmer · Name / Funktion / Unterschrift':'Einweisende Person · Name / Funktion / Unterschrift','',58,false);drawSignature({x:x+9,y:ownTop+22,width:180,height:28});}
   header();heading('Projekt und Leistungsumfang');
   field('Projekt / Projektnummer',[project.projektname,project.projektnummer].filter(Boolean).join(' · '));
   field('Liegenschaft / Baustelle',[project.liegenschaft,project.baustellenadresse||project.adresse].filter(Boolean).join(' · '));

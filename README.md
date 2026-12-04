@@ -4,11 +4,13 @@
 
 edoku verbindet Projektstammdaten, Gerätelisten, Brandschutz und technische Unterlagen zu einer geordneten PDF-/ZIP-Dokumentation. Du arbeitest in der Weboberfläche oder verbindest einen Agenten wie Codex über den integrierten **MCP-Server**. edoku gibt den Projektaufbau und die nächsten Aufgaben vor; der Agent ergänzt belegte Informationen und schlägt passende Herstellerunterlagen vor.
 
-**Version `0.4.7`** · HTTP-API `3.30.0` / MCP `3.31.0` · **61 MCP-Werkzeuge** · Docker und SQLite.
+**Version `0.6.2`** · HTTP-API `3.31.0` / MCP `3.32.0` · **61 MCP-Werkzeuge** · Docker und SQLite.
 
 [![Prüfung für main](https://github.com/loserat/edoku/actions/workflows/local-beta.yml/badge.svg?branch=main)](https://github.com/loserat/edoku/actions/workflows/local-beta.yml)
 
 > Jede neue Datei bleibt ein Vorschlag, bis du sie in der GUI einzeln angesehen und manuell freigegeben hast. Ein Agent kann diese Freigabe nicht übernehmen. Softwaretests ersetzen keine fachliche Anlagenabnahme.
+
+Die Firma bildet einen Mandanten mit gemeinsamen Projekten, Firmendaten und Logo. Erstellerdaten und optionale Unterschrift gehören zur jeweiligen Person; die Unterschrift wird nur nach ausdrücklicher Auswahl in eigene Formulare eingefügt. Neue Benutzer lassen sich gezielt einer Firma zuordnen. Bestehende Konten und Projekte werden nicht ungefragt zusammengelegt.
 
 ## Mit einem Agenten über MCP arbeiten
 
@@ -36,6 +38,7 @@ Der MCP-Adapter verwendet dieselbe geschützte HTTP-API wie andere Integrationen
 
 ## Aktueller Funktionsumfang
 
+- **Projektübersicht:** Alle eigenen Projekte mit Dokumentationsstand, fehlenden Angaben/Unterlagen, Rückfragen und wartenden Einzelprüfungen. Suche, Aktiv-/Archivfilter und direkte Einstiege; unbekannter Umfang bleibt ohne Prozentwert.
 - **Aufgabensteuerung:** Materialquelle, eindeutige Artikel, gespeicherte Antworten und Ausschlüsse berücksichtigen. Konkrete nächste Aktionen und technische Blocker getrennt liefern; Angaben, freigegebene Originale und PDF-Ausgabe getrennt zählen.
 - **Artikel- und Dokumentauswahl:** Aktuelle Projektangabe und bis zu drei belegte Alternativen direkt vergleichen; Quellen und Originalbelege sind erreichbar. Nach einer gespeicherten Entscheidung folgt die nächste offene Auswahl. „Keiner passt“ und „Weiß ich nicht“ bleiben gespeichert. Artikelzuordnung, tatsächlicher Einbau, technische PDF-Prüfung und manuelle Dateifreigabe bleiben getrennt.
 - **Herstellerunterlagen:** Produktseite, Original-PDF, Artikelnummer und Variante prüfen. Bereits gespeicherte geprüfte Originale bei der manuellen Freigabe berücksichtigen; eine Quellenregistrierung allein bestätigt keinen Artikel.

@@ -6,12 +6,13 @@ document.addEventListener('DOMContentLoaded', () => {
   let sheet=0,mode=form.elements.anzahlModus.value,manualCount=countInput.value;
   let zoom=null,currentScale=1,previewPlan=null,previewKey='';
   const stage=form.querySelector('.binder-paper-stage'),canvas=form.querySelector('[data-binder-canvas]');
-  const initialManualCount=countInput.defaultValue;
+  let initialManualCount=countInput.defaultValue,submitting=false;
   let logoReady=false;const logo=new Image();
   const measure=document.createElement('canvas').getContext('2d');
   const skipped=new Set();let selectedFormat=form.elements.format.value;
   const create=(name,attrs,text)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',name);Object.entries(attrs).forEach(([key,value])=>node.setAttribute(key,String(value)));if(text!==undefined)node.textContent=text;return node;};
   function resizePreview(){
+    if(submitting)return;
     if(!previewPlan||stage.clientWidth<1||stage.clientHeight<1)return;
     const width=Math.max(1,stage.clientWidth-16),height=Math.max(1,stage.clientHeight-16);
     currentScale=typeof zoom==='number'?zoom:Math.min(2,Math.max(0.1,Math.min(width/previewPlan.width,height/previewPlan.height)));
@@ -21,6 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
     form.querySelector('[data-binder-zoom-in]').disabled=currentScale>=4;
   }
   function update() {
+    if(submitting)return;
     const nextMode=form.elements.anzahlModus.value;
     if (nextMode!==mode) { if(nextMode==='manuell')countInput.value=manualCount;else manualCount=countInput.value;mode=nextMode; }
     countInput.readOnly=mode==='auto';capacity.disabled=mode!=='auto';form.querySelector('[data-binder-capacity]').hidden=mode!=='auto';
@@ -103,6 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
     resizePreview();
   }
   function toggleField(event){
+    if(submitting)return;
     const field=event.target.closest('[data-binder-slot]');if(!field)return;
     const slot=Number(field.dataset.binderSlot);
     if(skipped.has(slot))skipped.delete(slot);else if(skipped.size<999&&slot<=1997)skipped.add(slot);else {form.querySelector('[data-binder-selection]').textContent='Maximal 999 Felder je Druckauftrag auslassen.';return;}
@@ -121,6 +124,44 @@ document.addEventListener('DOMContentLoaded', () => {
   form.querySelector('[data-binder-previous]').addEventListener('click',()=>{sheet--;update();});
   form.querySelector('[data-binder-next]').addEventListener('click',()=>{sheet++;update();});
   form.addEventListener('reset',()=>setTimeout(()=>{skipped.clear();sheet=0;zoom=null;stage.scrollTo(0,0);mode=form.elements.anzahlModus.value;manualCount=initialManualCount;update();},0));
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(submitting||!form.reportValidity())return;
+    const body=new URLSearchParams(new FormData(form));
+    const projectKey=form.elements._projectRevision?.value.split(':')[0];
+    const focused=document.activeElement;
+    const controls=[...form.querySelectorAll('input,button')].map(control=>({control,disabled:control.disabled}));
+    const result=form.querySelector('[data-binder-result]'),button=form.querySelector('button[type=submit]');
+    submitting=true;form.setAttribute('aria-busy','true');
+    controls.forEach(({control})=>{control.disabled=true;});
+    button.textContent='PDF wird erzeugt…';result.hidden=false;result.textContent='PDF wird erzeugt…';result.classList.remove('binder-validation');
+    try{
+      const response=await fetch(form.action,{method:'POST',credentials:'same-origin',redirect:'error',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body});
+      const payload=await response.json();
+      if(!response.ok||payload.ok!==true)throw new Error(payload.error||'PDF konnte nicht erzeugt werden.');
+      if(!projectKey||payload.projectDataRevision?.split(':')[0]!==projectKey)throw new Error('Projektkontext hat sich geändert. Bitte die Seite neu laden.');
+      const pdf=new URL(payload.pdfUrl,location.origin);
+      if(pdf.origin!==location.origin||pdf.pathname!=='/export/pdf-preview'||!pdf.searchParams.get('file'))throw new Error('Der PDF-Link konnte nicht bestätigt werden.');
+      pdf.searchParams.set('v',String(Date.now()));pdf.hash='toolbar=1';
+      const open=form.querySelector('[data-binder-open-pdf]');open.dataset.pdfSrc=pdf.pathname+pdf.search+pdf.hash;open.hidden=false;
+      const meta=document.querySelector('meta[name="edoku-project-revision"]');if(meta)meta.content=payload.projectDataRevision;
+      document.querySelectorAll('input[name="_projectRevision"]').forEach(input=>{input.value=payload.projectDataRevision;});
+      controls.forEach(({control})=>{
+        if(control.tagName!=='INPUT')return;
+        if(['radio','checkbox'].includes(control.type))control.defaultChecked=control.checked;
+        else control.defaultValue=control.value;
+      });
+      initialManualCount=countInput.value;
+      result.textContent=payload.message||'PDF wurde erzeugt. Du kannst es jetzt öffnen.';
+    }catch(error){
+      result.classList.add('binder-validation');
+      result.textContent=error.message==='Failed to fetch'?'Erstellung nicht bestätigt. Bitte vor erneutem Erzeugen die vorhandene Datei prüfen.':error.message||'Erstellung nicht bestätigt. Deine Auswahl bleibt erhalten.';
+    }finally{
+      controls.forEach(({control,disabled})=>{control.disabled=disabled;});
+      submitting=false;form.removeAttribute('aria-busy');button.textContent='PDF erzeugen';update();
+      if(form.contains(focused)&&!focused.disabled)focused.focus({preventScroll:true});
+    }
+  });
   if(form.dataset.logoUrl){logo.onload=()=>{logoReady=true;update();};logo.onerror=()=>{form.querySelector('[data-binder-logo-status]').hidden=false;};logo.src=form.dataset.logoUrl;}
   update();
   new ResizeObserver(resizePreview).observe(stage);

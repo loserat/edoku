@@ -32,11 +32,14 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
       origin_token_id TEXT, state TEXT NOT NULL CHECK(state IN('queued','waiting_input','waiting_review','running','succeeded','incomplete','failed','cancelled','stale')),
       attempt INTEGER NOT NULL DEFAULT 0, input_revision TEXT, checkpoint TEXT, result TEXT CHECK(result IS NULL OR json_valid(result)),
       error_code TEXT, lease_owner TEXT, lease_until INTEGER NOT NULL DEFAULT 0, next_check_at INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, FOREIGN KEY(project_id,user_id) REFERENCES projects(id,user_id));`);
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, FOREIGN KEY(project_id,user_id) REFERENCES projects(id,user_id));
+      CREATE TABLE IF NOT EXISTS documentation_export_actors (
+        export_id TEXT PRIMARY KEY REFERENCES documentation_exports(id) ON DELETE CASCADE,
+        actor_id TEXT NOT NULL REFERENCES users(id));`);
   }
   function authorize(userId, projectId) {
     const user = getUserById(userId), project = getProject(userId, projectId);
-    if (!user || user.status !== "active" || !project || project.status === "geloescht") throw fault("Projekt wurde nicht gefunden.", 404, "NOT_FOUND");
+    if (!user || !project || project.status === "geloescht") throw fault("Projekt wurde nicht gefunden.", 404, "NOT_FOUND");
     return user;
   }
   function rowFor(userId, projectId, exportId) {
@@ -58,8 +61,9 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
     authorize(userId, projectId);
     return exists() ? db.prepare("SELECT * FROM documentation_exports WHERE user_id=? AND project_id=? ORDER BY created_at DESC,id LIMIT 100").all(userId, projectId).map(publicRow) : [];
   }
-  function create(userId, projectId, input, { exportId, tokenId = null } = {}) {
-    const user = authorize(userId, projectId), parsed = parse(exportJobInput, input);
+  function create(userId, projectId, input, { exportId, tokenId = null, actorId = userId } = {}) {
+    authorize(userId, projectId);
+    const user = actionActor({user_id:userId,project_id:projectId}, {tokenId,actorId}), parsed = parse(exportJobInput, input);
     if (user.role === "viewer") throw fault("Lesekonten dürfen keine Exporte starten.", 403, "FORBIDDEN");
     if (!store.projectDataRevision(root, userId, projectId)) throw fault("Hintergrundexporte benötigen den aktivierten SQLite-Projektspeicher.", 409, "STORAGE_REQUIRED");
     if (parsed.assistantJobId && assistant.get(userId, parsed.assistantJobId).projectId !== projectId) throw fault("Auftrag wurde nicht gefunden.", 404, "NOT_FOUND");
@@ -73,23 +77,28 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
       if (db.prepare("SELECT count(*) n FROM documentation_exports WHERE user_id=? AND state IN('queued','waiting_input','waiting_review','running')").get(userId).n >= 20) throw fault("Höchstens 20 offene Exportaufträge pro Konto.", 409, "EXPORT_JOB_LIMIT");
       const stamp = new Date(now()).toISOString();
       db.prepare("INSERT INTO documentation_exports(id,user_id,project_id,assistant_job_id,origin_token_id,state,created_at,updated_at) VALUES(?,?,?,?,?,'queued',?,?)").run(identifier, userId, projectId, parsed.assistantJobId || null, tokenId, stamp, stamp);
+      db.prepare("INSERT INTO documentation_export_actors(export_id,actor_id) VALUES(?,?)").run(identifier,user.id);
       return db.prepare("SELECT * FROM documentation_exports WHERE id=?").get(identifier);
     })();
     wake();
     return publicRow(result);
   }
-  function cancel(userId, projectId, exportId) {
+  function cancel(userId, projectId, exportId, { tokenId = null, actorId = userId } = {}) {
     const row = rowFor(userId, projectId, exportId);
-    if (getUserById(userId).role === "viewer") throw fault("Lesekonten dürfen keine Exporte ändern.", 403, "FORBIDDEN");
+    actionActor(row, {tokenId,actorId});
     if (!activeStates.includes(row.state)) throw fault("Dieser Exportauftrag läuft nicht mehr.", 409, "EXPORT_TERMINAL");
     db.prepare("UPDATE documentation_exports SET state='cancelled',lease_owner=NULL,lease_until=0,updated_at=? WHERE id=?").run(new Date(now()).toISOString(), row.id);
     return get(userId, projectId, exportId);
   }
-  function retry(userId, projectId, exportId, { tokenId = null } = {}) {
+  function retry(userId, projectId, exportId, { tokenId = null, actorId = userId } = {}) {
     const row = rowFor(userId, projectId, exportId);
-    if (getUserById(userId).role === "viewer") throw fault("Lesekonten dürfen keine Exporte ändern.", 403, "FORBIDDEN");
+    const actor = actionActor(row, {tokenId,actorId});
     if (!["failed", "incomplete", "stale", "cancelled"].includes(row.state)) return publicRow(row);
-    db.prepare("UPDATE documentation_exports SET state='queued',origin_token_id=?,error_code=NULL,result=NULL,checkpoint=NULL,next_check_at=0,lease_owner=NULL,lease_until=0,updated_at=? WHERE id=? AND state IN('failed','incomplete','stale','cancelled')").run(tokenId, new Date(now()).toISOString(), row.id);
+    schema();
+    db.transaction(() => {
+      db.prepare("UPDATE documentation_exports SET state='queued',origin_token_id=?,error_code=NULL,result=NULL,checkpoint=NULL,next_check_at=0,lease_owner=NULL,lease_until=0,updated_at=? WHERE id=? AND state IN('failed','incomplete','stale','cancelled')").run(tokenId, new Date(now()).toISOString(), row.id);
+      db.prepare('INSERT INTO documentation_export_actors(export_id,actor_id) VALUES(?,?) ON CONFLICT(export_id) DO UPDATE SET actor_id=excluded.actor_id').run(row.id,actor.id);
+    })();
     wake(); return get(userId, projectId, exportId);
   }
   function fingerprint(row) {
@@ -97,13 +106,40 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
     const jobs = row.assistant_job_id ? [assistant.get(row.user_id, row.assistant_job_id)] : assistant.list(row.user_id, row.project_id).filter(job => job.status !== "closed").map(job => assistant.get(row.user_id, job.id));
     return crypto.createHash("sha256").update(JSON.stringify([revision, jobs.map(job => [job.id, job.questions, job.requirements, job.documents.map(document => [document.id, document.state, document.attachmentId, document.sha256])])])).digest("hex");
   }
+  function requestActorId(row) {
+    if (!row.origin_token_id) {
+      const actorTable=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='documentation_export_actors'").get();
+      return (actorTable && db.prepare('SELECT actor_id FROM documentation_export_actors WHERE export_id=?').get(row.id)?.actor_id) || row.user_id;
+    }
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='api_tokens'").get()) return null;
+    return db.prepare('SELECT user_id FROM api_tokens WHERE id=?').get(row.origin_token_id)?.user_id || null;
+  }
+  function tokenActor(row) {
+    const actorId = requestActorId(row);
+    const actor = actorId && getUserById(actorId);
+    let accessible;
+    try { accessible = actor && require('./tenantService').resolveProject(actorId, row.project_id, { db }); }
+    catch { /* An absent membership/project must revoke a previously queued request too. */ }
+    if (!actor || actor.status !== 'active' || actor.role === 'viewer' || accessible?.userId !== row.user_id
+      || !tokens.authorizeId(row.origin_token_id, actorId, 'exports:write', row.project_id)) throw fault('API-Zugang oder Mandantenzugriff wurde entzogen.', 403, 'ACCESS_REVOKED');
+    return actor;
+  }
+  function actionActor(row, { tokenId = null, actorId = row.user_id } = {}) {
+    if (tokenId) return tokenActor({ ...row, origin_token_id:tokenId });
+    const actor = getUserById(actorId);
+    let accessible;
+    try { accessible = actor && require('./tenantService').resolveProject(actorId,row.project_id,{db}); } catch {}
+    if (!actor || actor.status !== 'active' || actor.role === 'viewer' || accessible?.userId !== row.user_id) throw fault('Berechtigung wurde entzogen.',403,'ACCESS_REVOKED');
+    return actor;
+  }
   async function checkAccess(row) {
-    const user = authorize(row.user_id, row.project_id);
-    if (user.role === "viewer") throw fault("Berechtigung wurde entzogen.", 403, "ACCESS_REVOKED");
+    const user = row.origin_token_id ? tokenActor(row) : actionActor(row,{actorId:requestActorId(row)});
+    if (user.role === 'viewer') throw fault('Berechtigung wurde entzogen.', 403, 'ACCESS_REVOKED');
     if (row.origin_token_id) {
       const policy = await settings.read();
-      if (!policy.apiEnabled || !policy.allowWrites || !tokens.authorizeId(row.origin_token_id, row.user_id, "exports:write", row.project_id)) throw fault("API-Zugang wurde gesperrt oder ist abgelaufen.", 403, "ACCESS_REVOKED");
+      if (!policy.apiEnabled || !policy.allowWrites) throw fault('API-Zugang wurde gesperrt.', 403, 'ACCESS_REVOKED');
     }
+    return user;
   }
   function ownedUpdate(row, state, { result = null, errorCode = null, checkpoint = null, revision = null, nextCheck = 0 } = {}) {
     return db.prepare("UPDATE documentation_exports SET state=?,result=?,error_code=?,checkpoint=?,input_revision=COALESCE(?,input_revision),next_check_at=?,lease_owner=NULL,lease_until=0,updated_at=? WHERE id=? AND lease_owner=? AND state='running'").run(state, result === null ? null : JSON.stringify(result), errorCode, checkpoint, revision, nextCheck, new Date(now()).toISOString(), row.id, owner).changes;
@@ -124,12 +160,13 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
     return result;
   }
   async function process(row) {
+    const actingId = requestActorId(row);
     const heartbeat = setInterval(() => {
       try { db.prepare("UPDATE documentation_exports SET lease_until=? WHERE id=? AND lease_owner=? AND state='running'").run(now() + leaseMs, row.id, owner); } catch { /* Abschluss benötigt unveränderten Besitz. */ }
     }, Math.max(100, Math.floor(leaseMs / 3)));
     heartbeat.unref();
     try {
-      await checkAccess(row);
+      const actor = await checkAccess(row);
       const checkpoint = fingerprint(row);
       const status = await readiness.inspect(row.user_id, row.project_id, { assistantJobId: row.assistant_job_id });
       if (!status.canGenerate) {
@@ -140,10 +177,11 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
       db.prepare("UPDATE documentation_exports SET attempt=attempt+1 WHERE id=? AND state='running' AND lease_owner=?").run(row.id, owner);
       row.attempt++;
       await checkStorage(row.user_id);
-      if (audit) await audit.append({ event: "documentation.background.export", phase: "attempt", requestId: row.id, actorId: row.user_id, actorRole: getUserById(row.user_id).role, projectId: row.project_id, outcome: "attempt" });
+      if (audit) await audit.append({ event: "documentation.background.export", phase: "attempt", requestId: row.id, actorId: actingId, actorRole: getUserById(actingId)?.role, projectId: row.project_id, outcome: "attempt" });
       const revision = status.revision;
       const output = await store.withProjectDataTransaction(async () => {
         const data = await loadProjectWorkspace(root, row.user_id, row.project_id);
+        data.systemSettings = await require("./creatorProfileService").userCreatorSettings(root, actor.id, data.systemSettings);
         store.assertProjectRevision(root, row.user_id, row.project_id, revision);
         bindProjectScope(data.projekt, row.user_id, row.project_id, { outputRunId: `${row.id}_a${row.attempt}` });
         const paths = getProjectPaths(root, data.projekt);
@@ -164,7 +202,7 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
       await checkAccess(row);
       if (fingerprint(row) !== checkpoint) throw fault("Der Projekt- oder Freigabestand wurde während des Exports verändert.", 409, "SOURCE_CHANGED");
       if (!output.generated.summary.complete || output.generated.missingFiles.length || output.generated.unassignedFiles.length) {
-        if (audit) await audit.append({ event: "documentation.background.export", phase: "result", requestId: row.id, actorId: row.user_id, projectId: row.project_id, outcome: "warning", status: 409 });
+        if (audit) await audit.append({ event: "documentation.background.export", phase: "result", requestId: row.id, actorId: actingId, projectId: row.project_id, outcome: "warning", status: 409 });
         ownedUpdate(row, "incomplete", { revision, result: { summary: output.generated.summary, missingOutputs: output.generated.missingFiles.map(item => ({ id: item.id, title: item.titel, status: item.status })), unassignedFiles: output.generated.unassignedFiles.length, files: [] }, errorCode: "EXPORT_INCOMPLETE" });
         return;
       }
@@ -175,7 +213,7 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
         if (stat.size > maxArtifactBytes) throw fault("Die Exportdatei überschreitet das Ausgabelimit.", 413, "EXPORT_ARTIFACT_LIMIT");
         files.push({ kind, name: path.basename(file), bytes: stat.size, sha256: await sha256File(file, stat.size, { maxBytes: maxArtifactBytes }) });
       }
-      if (audit) await audit.append({ event: "documentation.background.export", phase: "result", requestId: row.id, actorId: row.user_id, actorRole: getUserById(row.user_id).role, projectId: row.project_id, outcome: "success", status: 200 });
+      if (audit) await audit.append({ event: "documentation.background.export", phase: "result", requestId: row.id, actorId: actingId, actorRole: getUserById(actingId)?.role, projectId: row.project_id, outcome: "success", status: 200 });
       await checkAccess(row);
       db.transaction(() => {
         store.assertProjectRevision(root, row.user_id, row.project_id, revision);
@@ -186,7 +224,7 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
     } catch (error) {
       const code = error.apiCode || (error.status === 409 ? "SOURCE_CHANGED" : "EXPORT_FAILED");
       ownedUpdate(row, ["SOURCE_CHANGED", "FILE_CHANGED"].includes(code) ? "stale" : "failed", { errorCode: code });
-      if (audit) await audit.append({ event: "documentation.background.export", phase: "result", requestId: row.id, actorId: row.user_id, projectId: row.project_id, outcome: "failure", status: error.status || 500 }).catch(() => {});
+      if (audit) await audit.append({ event: "documentation.background.export", phase: "result", requestId: row.id, actorId: actingId, projectId: row.project_id, outcome: "failure", status: error.status || 500 }).catch(() => {});
     } finally { clearInterval(heartbeat); }
   }
   async function tick() {

@@ -63,14 +63,16 @@ Der Assistent zeigt offene Punkte des aktuell geöffneten Projekts. Material und
 
 ## 2. Projekt auswählen oder anlegen
 
-1. **Projekte** öffnen. Die Projektliste zeigt deine verfügbaren Projekte; der aktive Eintrag ist gekennzeichnet.
-2. Zum Wechsel den gewünschten Projektnamen auswählen.
+1. **Projekte** öffnet **Alle Projekte** mit dem Dokumentationsstand deiner eigenen Projekte. Suche sowie Aktiv-/Archivfilter grenzen die Liste ein. Der aktuell geöffnete Eintrag ist gekennzeichnet.
+2. **Öffnen** oder einen Projektnamen links wählen, um Stammdaten und Leistungsbereiche zu bearbeiten. **Doku-Assistent** führt direkt zu den Aufgaben; bei wartenden Dateien führt **Dateien prüfen** unmittelbar zur manuellen Einzelprüfung. Statusabrufe selbst wechseln kein Projekt.
 3. Für ein neues Projekt das **Plus** mit der Bezeichnung **Neues Projekt anlegen** wählen. Zunächst öffnet sich die Namenseingabe. Erst „Projekt anlegen“ erstellt das Projekt.
 4. Den vorgegebenen Namen durch einen eindeutigen Projektnamen ersetzen und eine Projektnummer eintragen.
 5. Nach dem Speichern den Projektkopf kontrollieren.
 
 
 Das Umbenennen eines Projekts wählt kein anderes Projekt aus. Für parallele Arbeiten nach Möglichkeit jeweils klar prüfen, welches Projekt im Browser geöffnet ist.
+
+Die Gesamtübersicht verwendet die bestehende Fortschrittsberechnung. Bei neuen Projekten ohne festgelegten Umfang erscheint **Umfang noch offen**, kein Prozentwert. Fehlende Angaben/Unterlagen, Rückfragen und wartende Einzelprüfungen bleiben getrennt sichtbar. „Unterlagen vollständig“ bestätigt keine fachliche Abnahme. Statuswerte laden nur für die sichtbaren Zeilen, höchstens zwei gleichzeitig; **Aktualisieren** liest sie erneut. Eine nicht erreichbare Statusprüfung erscheint als nicht verfügbar, niemals als abgeschlossen. Lange Listen sind seitenweise und innerhalb der Tabelle scrollbar; gelöschte Projekte bleiben im bisherigen Archivbereich erhalten.
 
 ## 3. Stammdaten erfassen
 
@@ -235,9 +237,9 @@ Die vorhandenen Profile sind selbstklebende A4-Ordneretiketten, keine Einstecksc
 4. **Manuell** oder **Automatisch** wählen. Bei automatischer Berechnung den Wert **Seiten je Ordner** passend zur tatsächlichen Ablage setzen; Standard ist 80.
 5. Unter **Beschriftung** die gewünschten Angaben auswählen. Links aktualisieren sich Layoutschema, Ordnerzahl und benötigte A4-Bögen direkt. Die Vorschau zeigt sofort den **gesamten Blattbogen mit allen Etiketten**; ein Ansichtswechsel ist nicht erforderlich. Je nach physischer Etikettenlage und Beschriftungsrichtung wird ausschließlich die Bogenansicht automatisch zur Leserichtung gedreht. **+ / −** vergrößern oder verkleinern die Ansicht, **Einpassen** zeigt den Bogen vollständig im verfügbaren Platz. Beim Ändern der Druckrichtung oder des Formats passt sich die Vorschau neu an; die tatsächliche PDF-Ausrichtung bleibt erhalten.
 6. Im Blattbogen bereits verbrauchte Etiketten **anklicken und abwählen**. Graue Felder mit „Leer lassen“ bleiben im PDF vollständig leer. Die Ordnernummern verteilen sich fortlaufend auf die übrigen Felder und bei Bedarf auf den nächsten Bogen. Mit **Alle Felder nutzen** die Auswahl zurücksetzen. Felder lassen sich auch mit Tab und Leertaste/Enter bedienen.
-7. **PDF erzeugen** wählen und anschließend über **Erzeugtes PDF öffnen** die tatsächliche Druckdatei prüfen. Etiketten mit 100 % / tatsächlicher Größe drucken und einen Probeausdruck prüfen.
+7. **PDF erzeugen** wählen. Die Ansicht bleibt mit Zoom, aktuellem Bogen und abgewählten Etiketten stehen; die Rückmeldung erscheint direkt daneben. Anschließend über **Erzeugtes PDF öffnen** die tatsächliche Druckdatei prüfen. Etiketten mit 100 % / tatsächlicher Größe drucken und einen Probeausdruck prüfen.
 
-**Änderungen verwerfen** stellt die zuletzt gespeicherten Werte wieder her und gibt alle Druckfelder frei. Die Feldauswahl gilt nur für den aktuellen Druckauftrag; nach dem Erzeugen und beim Formatwechsel sind alle Felder wieder nutzbar. Andere Bögen lassen sich über die Pfeile einstellen. Vollständig abgewählte Bögen bleiben im PDF als leere Seiten enthalten. Änderungen an den Feldern erzeugen und verändern noch kein PDF; Einstellungen werden weiterhin beim Erzeugen gespeichert. Die Layoutvorschau zeigt Bogenpositionen und Beschriftung vereinfacht, keine verbindliche Typografie des Druck-PDFs. Auf kleinen Bildschirmen stehen Vorschau und Einstellungen untereinander. Vergrößerte Etiketten lassen sich innerhalb der Vorschau scrollen; die übrige Seite wird dadurch nicht breiter.
+**Änderungen verwerfen** stellt die zuletzt gespeicherten Werte wieder her und gibt alle Druckfelder frei. Die Feldauswahl gilt nur für den aktuellen Druckauftrag; innerhalb der geöffneten Ansicht bleibt sie nach „PDF erzeugen“ erhalten. Beim Formatwechsel oder vollständigen Neuladen sind alle Felder wieder nutzbar. Andere Bögen lassen sich über die Pfeile einstellen. Vollständig abgewählte Bögen bleiben im PDF als leere Seiten enthalten. Änderungen an den Feldern erzeugen und verändern noch kein PDF; Einstellungen werden weiterhin beim Erzeugen gespeichert. Die Layoutvorschau zeigt Bogenpositionen und Beschriftung vereinfacht, keine verbindliche Typografie des Druck-PDFs. Auf kleinen Bildschirmen stehen Vorschau und Einstellungen untereinander. Vergrößerte Etiketten lassen sich innerhalb der Vorschau scrollen; die übrige Seite wird dadurch nicht breiter.
 
 
 Die automatische Anzahl berücksichtigt vorhandene PDF-Seiten. Fehlende Dateien werden nicht geschätzt. Papier, ein-/beidseitiger Druck und tatsächliche Ordnerkapazität können die benötigte Anzahl verändern. Trennstreifen und Ordnerrücken sind eigenständige Druckhilfen.
@@ -381,12 +383,50 @@ Nach Werkseinstellungen oder einer neuen Installation ist die Projektauswahl lee
 
 Systemadmins verwalten Konten, Rollen und Integrationsschlüssel unter Einstellungen. Jedes Konto hat eigene Projekte; ein API-/MCP-Schlüssel erhält nur die ausgewählten Rechte und Projekte. Viewer dürfen lesen. Dateien eines Agenten werden weiterhin ausschließlich in der GUI einzeln geprüft und freigegeben. [Zugriffsschutz](SICHERHEIT.md).
 
+Unter **Einstellungen → Benutzer** zeigt die Kontenliste Name, Login, Rolle, Firma und Status. Mit Suche und Alle/Aktiv/Gesperrt filtern. **Benutzer hinzufügen** öffnet einen zentrierten Dialog: Login, Name, Passwort, Mandant und Rolle wählen. Ein zugeordnetes Konto sieht die Projekte dieser Firma. Nur lesen erlaubt anzusehen; Benutzer dürfen bearbeiten; Systemadmins zusätzlich Konten und globale Systemeinstellungen verwalten. Die frühere Rolle Admin behält Benutzerrechte.
+
+Unter **Einstellungen → Firma** werden Firmenname, Anschrift, Kontakt und Logo des Mandanten gepflegt. Der Verwalter einer eigenen Firma benötigt dafür keine globalen Systemadminrechte. Neu zugeordnete Mitglieder verwenden die Firmendaten gemeinsam; Lesekonten ändern sie nicht. Bestehende Konten erhalten zunächst getrennte Mandanten, damit bisherige Projekte nicht ungefragt geteilt werden. Die spätere Übertragung bereits verwendeter Konten oder Projekte ist eine eigene Entscheidung, kein automatischer Wechsel.
+
+Unter **Einstellungen → Ersteller** oder im Benutzermenü über **Meine Erstellerdaten** persönliche Angaben und eine eigene PNG-/JPG-Unterschrift hinterlegen. Im eigenen Profil erscheinen keine persönlichen Angaben oder Unterschriften eines Kollegen. Das Firmenlogo stammt aus dem Mandanten. Beim Erzeugen eigener Formulare im Export kann **Meine Unterschrift in Formulare einfügen** ausdrücklich gewählt werden. Standard ist aus; Herstellerunterlagen und hochgeladene Originale werden nicht unterschrieben oder verändert. Eine nicht lesbare Unterschrift führt zu einer Fehlermeldung. Ein Unterschriftsbild ersetzt keine fachliche Prüfung oder dokumentierte Durchführung.
+
+**Bearbeiten** öffnet Rolle, Passwort und Kontostatus. Das eigene Systemadmin-Konto kann dort weder gesperrt noch herabgestuft werden. Ein neues Passwort beendet bestehende Anmeldungen dieses Kontos. Beim Schließen werden eingegebene Passwörter aus dem Dialog entfernt. Selbstregistrierung bleibt eine gesonderte Einstellung: Schalter ändern und **Speichern**. Suche und Filter ändern keine Konten. Unter **Log** nach Aktion/Benutzer suchen und nach Ergebnis filtern; ein Detailfenster zeigt die technischen Kennungen, ohne Logeinträge zu verändern.
+
+Unter **Anhänge** befindet sich über der Dateiliste ein breites Feld **Dateien hier ablegen**. Zuerst Kategorie und Projekt beachten; das Feld zeigt die Zielkategorie, erlaubte Dateiformate und das gemeinsame Größenlimit. Dateien auf dieses Feld ziehen oder über die Dateiauswahl wählen. **Auswahl prüfen** zeigt die Auswahl im Importdialog. Erst **Import speichern** lädt die Dateien hoch. Falsche Formate, leere Dateien und zu große Auswahlen bleiben mit einer Meldung in der Auswahl. Agentenvorschläge benötigen weiterhin die manuelle Einzelprüfung unter Dateien prüfen.
+
+## API und MCP verbinden
+
+Unter **Einstellungen → API & MCP → Verbindung** stehen Serverversionen, Werkzeuganzahl und die Zahl eigener aktiver Zugänge. Die Remote-Adresse lässt sich direkt kopieren; der Status daneben zeigt nur die serverseitige Aktivierung. **Verbindung einrichten** führt durch Betriebsart, Zugang und Konfiguration. Die eigentliche Verbindung startet anschließend im externen MCP-Client.
+
+**Diagnose öffnen** zeigt ein zentriertes Fenster. Ohne Zugangsauswahl wird nur der Server geprüft; mit eigenem Zugang zusätzlich dessen Rechte, auf Wunsch für ein ausgewähltes Projekt. **Prüfung starten** verändert keine Daten und legt keinen Schlüssel an. Das Ergebnis ersetzt keinen Verbindungstest im externen Client.
+
+Unter **Zugänge** zeigt **Details ansehen** die erlaubten Projekte und Rechte. **Zugang hinzufügen** öffnet die bewusste Anlage; bestehende Schlüssel werden nicht verändert. Neue Schlüssel einmal kopieren und privat aufbewahren. Widerrufen benötigt weiterhin eine ausdrückliche Bestätigung. **Werkzeuge** bietet Suche und Filter mit direkt lesbaren Beschreibungen. **Erweitert** enthält die bisherigen Serverfreigaben für Systemadmins. Dateien bleiben ausschließlich unter **Dateien prüfen** manuell einzeln freizugeben.
+
+## Sicherheit und Update-Prüfung
+
+Unter **Einstellungen → System → Sicherheit & Updates** wählen Systemadmins die neuen Vorgaben und anschließend **Vorgaben speichern**. Diese Felder verwenden bewusst kein Auto-Save. Die bisherigen allgemeinen Vorgaben bleiben separat. Meldet edoku einen inzwischen geänderten Stand, Seite neu laden und die gewünschte Auswahl erneut treffen.
+
+**Stärkere Passwörter fordern** gilt nur beim Anlegen oder Ändern eines Passworts. Eine erweiterte Mindestlänge von 15 bis 64 Zeichen wählen. Eine kleine lokale Liste sperrt einige offensichtliche vollständige Kennwörter. Es gibt keine Online-Abfrage des Passworts oder erzwungene Mischung aus Sonderzeichen/Ziffern. Bestehende Passwörter bleiben gültig; ohne erweiterten Modus gilt weiter mindestens 12 Zeichen. Eine Längenprüfung ist kein umfassender Nachweis, dass ein Passwort unbekannt oder nicht kompromittiert ist.
+
+**Gültigkeit neuer Anmeldungen** bietet eine Stunde, acht Stunden, 24 Stunden, sieben oder 14 Tage. Dies ist die gesamte Gültigkeitsdauer ab Anmeldung, kein Inaktivitätszeitgeber. Laufende Sitzungen behalten ihre bisherige Ablaufzeit. API-/MCP-Schlüssel haben weiterhin ihre eigenen Rechte und Laufzeiten unter API & MCP.
+
+**Automatisch nach Updates suchen** kann für sechs Stunden, täglich oder wöchentlich eingeschaltet werden. Die Prüfung läuft auf dem gestarteten edoku-Server; bei ausgeschalteter Anwendung läuft kein Zeitplan. **Version & Updates öffnen** führt zu manueller Prüfung und Release Notes. Die Statusanzeige unterscheidet unbekannten Stand, keine neuere Release, neue Version und Prüfungsfehler. Ein Fehler ist keine Bestätigung, dass der Server aktuell ist.
+
+Diese Funktion liest offizielle GitHub-Releaseinformationen, lädt oder installiert keine Software. Ein Versionswechsel bleibt ein getrennter Schritt mit vollständiger Sicherung und Wiederherstellungsprobe. Projektdateien und Zugangsdaten werden bei der Prüfung nicht übertragen. Hintergrundprüfung ist anfangs ausgeschaltet; ihre Aktivierung ändert keine Dateifreigabe.
+
+## Log
+
+**Einstellungen → Log** ist für Systemadmins verfügbar und zeigt sicherheitsrelevante Aktivitäten mit Zeitpunkt, Benutzer und Ergebnis. Die Suche erfasst den gesamten geprüften Verlauf, einschließlich älterer archivierter Einträge. Zeitraum, Bereich und Benutzer auswählen und **Anwenden** wählen; Enter im Suchfeld funktioniert ebenfalls. Die Ergebnisbuttons wenden die aktuelle Auswahl direkt an. **Zurücksetzen** entfernt die Filter.
+
+Jeweils 50 Einträge erscheinen mit **Ältere** und **Neuere**; vorhandene Filter bleiben erhalten. **Neueste** oder **Aktualisieren** lädt die aktuellen Treffer ab Anfang. **Details** öffnet ein zentriertes Fenster. **Zugehörige Einträge anzeigen** sucht Versuch und Ergebnis derselben Anfrage über deren Kennung. Versuche und Ergebnisse bleiben getrennte Originaleinträge; ein Versuch allein bestätigt keinen Erfolg.
+
+Das Log wird beim Lesen vollständig auf seine Verkettung geprüft. Eine Lesestörung erscheint ausdrücklich und wird nicht als leeres Protokoll dargestellt. Suchen, Filtern und Aktualisieren verändern keine Einträge. Es gibt keine automatische Hintergrundaktualisierung und keine Löschfunktion in dieser Ansicht. Formularinhalte und Zugangsdaten gehören nicht zu den gespeicherten Logmetadaten.
+
 <a id="oberflaeche-und-darstellung"></a>
 ## Oberfläche und Darstellung
 
 Unter Einstellungen lassen sich helle/dunkle Darstellung, Farben und Abstände anpassen. Die Systemseite zeigt App-, MCP- und API-Version getrennt. „Werkseinstellungen“ ist als roter Verwaltungsbutton gekennzeichnet und führt zuerst zur geschützten Resetansicht; der Button allein löscht keine Daten.
 
-Unter Projekte steht links ausschließlich die Projektauswahl. Nach dem Öffnen sind rechts die Stammdaten, Stockwerke und Leistungsbereiche direkt bearbeitbar. „+“ öffnet eine bewusste Neuanlage mit Namen. Das Anklicken des Links oder erneutes Laden erzeugt kein Projekt.
+Unter Projekte führt **Alle Projekte** links zur Gesamtübersicht. Nach Auswahl eines einzelnen Projekts sind rechts die Stammdaten, Stockwerke und Leistungsbereiche direkt bearbeitbar. „+“ öffnet eine bewusste Neuanlage mit Namen. Das Anklicken des Links oder erneutes Laden erzeugt kein Projekt.
 
 <a id="fotos-und-brandschottungsfotos"></a>
 ## Fotos und Brandschottungsfotos
@@ -397,3 +437,17 @@ Unter Anhänge normale Fotos und Brandschottungsfotos getrennt zuordnen. Eine Ka
 ## Projektpakete und Archive
 
 Unter Import / Pakete ein vorhandenes Paket zunächst prüfen und anschließend bewusst importieren. Projektpaket und vollständige Installationssicherung erfüllen unterschiedliche Zwecke. Archivierte Projekte bleiben erhalten. Vor Aktualisierung oder Reset eine vollständige Sicherung mit getrennter Wiederherstellungsprobe durchführen. [Update und Sicherung](UPDATE.md).
+
+## Leistungsbereiche in den Einstellungen verwalten
+
+Unter **Einstellungen → Leistungsbereiche** durchsucht und filtert die Liste die Bereiche des geöffneten Projekts. **Bearbeiten** öffnet ein zentriertes Fenster. Oben werden Bezeichnung und aktive Projektauswahl bearbeitet; darunter stehen Abnahme, Einweisung, Konformität, CE, DGUV und Errichter als direkte Formularreiter bereit.
+
+**Änderungen speichern** übernimmt die Eingaben ausdrücklich; **Abbrechen** schließt ohne Speicherung. Formularauswahl und Texte gelten je Bereich für alle Projekte dieses Systems. Die aktive Bereichsauswahl gehört nur zum geöffneten Projekt. Ein leerer individueller Text verwendet wieder den Standard. Unveränderte Texte werden nicht neu geschrieben und bereits erzeugte PDFs bleiben erhalten; neue Texte werden erst bei erneuter bewusster Formularerzeugung verwendet.
+
+**Bereich hinzufügen** legt einen eigenen Bereich an. **Standardbereiche ergänzen** fügt nur fehlende Vorgaben hinzu. Ein bereits in Listen, Matrix oder Systemzuordnungen verwendeter Bereich lässt sich zum Schutz der Bezüge nicht umbenennen. **Bereich entfernen** fragt ausdrücklich nach und entfernt die Bereichsauswahl nur aus diesem Projekt; globale Formulartexte und vorhandene Dateien bleiben erhalten. Die Verwaltung ist Systemadmins vorbehalten, andere Benutzer können die Ansicht lesend öffnen. Wird ein älterer Stand beim Speichern zurückgewiesen, den aktuellen Stand neu laden und die gewünschte Änderung erneut prüfen.
+
+## Theme-Editor
+
+Unter **Einstellungen → Theme** zeigt das Design Studio Vorlagenkarten und die Reiter **Vorlagen**, **Farben**, **Form & Abstände** und **Schrift**. Alle bisherigen Vorlagen einschließlich Kontrast- und alternativer Statusfarben bleiben verfügbar. Farbwerte lassen sich mit Farbauswahl oder Hex-Eingabe ändern; Formen, Schatten, Abstände und Schrift über Zahlenfelder.
+
+Die separate Live-Vorschau verwendet ausschließlich Beispieldaten. Ihre Schalter **Hell/Dunkel** dienen nur dem Vergleich und ändern weder die gespeicherte Standarddarstellung noch die persönliche Browserauswahl. **Standarddarstellung** legt die systemweite Vorgabe beim Speichern fest. Der Schalter in der Topbar bleibt die persönliche Browserauswahl. **Verwerfen** stellt die beim Öffnen geladenen Werte wieder her. Erst **Theme speichern** übernimmt die Einstellungen systemweit; Projekte und Dateifreigaben bleiben unverändert. Systemadmins bearbeiten das Theme, andere Konten öffnen die Ansicht lesend.

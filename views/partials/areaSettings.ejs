@@ -1,0 +1,24 @@
+<section id="leistungsbereiche-admin" class="settings-panel area-settings" data-settings-panel="leistungsbereiche" data-area-settings hidden>
+ <header class="area-settings-heading"><div><h2>Leistungsbereiche</h2><p>Bereiche verwalten und Formulartexte gezielt bearbeiten.</p></div><% if(isSystemAdmin && areaEditorState.hasProject){ %><button type="button" class="compact-button" data-area-add>＋ Bereich hinzufügen</button><% } %></header>
+ <div class="area-settings-context"><span>Projekt: <strong><%= areaEditorState.projectName %></strong></span><span>Formularauswahl und Texte gelten systemweit je Bereich.</span></div>
+ <% if(!areaEditorState.hasProject){ %><p class="notice">Zum Bearbeiten zuerst ein Projekt auswählen oder anlegen.</p><% } %>
+ <div class="area-settings-toolbar"><div class="area-settings-filters" role="group" aria-label="Leistungsbereiche filtern"><% [['all','Alle'],['active','Aktiv'],['inactive','Inaktiv']].forEach(([key,label])=>{ %><button type="button" class="secondary" data-area-filter="<%= key %>" aria-pressed="<%= key==='all' %>"><%= label %></button><% }) %></div><label class="area-settings-search"><span class="sr-only">Leistungsbereiche suchen</span><input type="search" placeholder="Bereich suchen …" maxlength="160" data-area-search></label></div>
+ <ul class="area-settings-list" data-area-list aria-label="Leistungsbereiche"></ul>
+ <p class="area-settings-empty" data-area-empty hidden>Keine passenden Leistungsbereiche.</p>
+ <footer class="area-settings-footer"><span data-area-count aria-live="polite"></span><% if(isSystemAdmin && areaEditorState.hasProject){ %><button type="button" class="secondary compact-button" data-area-defaults>Standardbereiche ergänzen</button><% } %></footer>
+ <p class="area-settings-status" data-area-status role="status"></p>
+ <noscript><p>Die Bearbeitung benötigt JavaScript.</p></noscript>
+ <dialog class="area-editor" data-area-dialog aria-labelledby="area-editor-title">
+  <header class="area-editor-heading"><div><h2 id="area-editor-title">Leistungsbereich bearbeiten</h2><p><%= areaEditorState.projectName %></p></div><button type="button" class="secondary area-editor-close" data-area-close aria-label="Schließen">×</button></header>
+  <form method="post" action="/einstellungen/leistungsbereich-editor" data-area-form>
+   <%- include("formSecurity") %>
+   <div class="area-editor-basics"><label><span>Bezeichnung</span><input name="name" type="text" maxlength="160" required data-area-name></label><label class="switch-control"><input type="checkbox" name="active" data-area-active><span class="switch-track" aria-hidden="true"></span><span>Im Projekt aktiv</span></label></div>
+   <section class="area-editor-forms" aria-labelledby="area-form-title"><div class="area-editor-scope"><h3 id="area-form-title">Formulare</h3><span>Auswahl und Texte gelten für diesen Bereich in allen Projekten.</span></div>
+    <div class="area-editor-workspace"><nav class="area-editor-templates" data-area-template-tabs aria-label="Formular auswählen" role="tablist"></nav><div class="area-editor-texts" data-area-template-panels></div></div>
+   </section>
+   <p class="area-editor-error" data-area-error role="alert" hidden></p>
+   <footer class="area-editor-footer"><div><% if(isSystemAdmin && areaEditorState.hasProject){ %><button type="button" class="secondary danger compact-button" data-area-remove>Bereich entfernen …</button><% } %></div><div><button type="button" class="secondary compact-button" data-area-close>Abbrechen</button><% if(isSystemAdmin && areaEditorState.hasProject){ %><button type="submit" class="compact-button" data-area-save>Änderungen speichern</button><% } %></div></footer>
+  </form>
+ </dialog>
+ <script type="application/json" data-area-model><%- jsonForHtml(areaEditorState) %></script>
+</section>

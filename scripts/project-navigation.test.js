@@ -39,14 +39,14 @@ test('Projektverwaltung vereint Stammdaten und Leistungsbereiche und schützt Pr
   try {
     const b = new Browser(f.base); await b.login('alice', f.password);
     await t.test('Gemeinsame Bearbeitung und schlanke Projektauswahl; alte Direktlinks bleiben nutzbar', async () => {
-      for (const route of ['/projekte', '/projekt', '/leistungsbereiche']) {
+      for (const route of ['/projekte?ansicht=projekt', '/projekt', '/leistungsbereiche']) {
         const page = await b.request(route); assert.equal(page.status, 200, route);
         const sidebar = page.html.match(/<nav class="section-tabs project-selection-tabs"[\s\S]*?<\/nav>/)?.[0];
         assert.ok(sidebar, route + ': Projektauswahl fehlt');
         assert.equal(forms(sidebar).length, 2);
         for (const id of ['same', 'second']) assert.match(sidebar, new RegExp('action="/projekte/' + id + '/oeffnen"'));
         assert.match(sidebar, /href="\/projekte\?neu=1"/);
-        assert.match(sidebar, /href="\/projekte#projekt-archiv"/);
+        assert.match(sidebar, /href="\/projekte\?ansicht=projekt#projekt-archiv"/);
         assert.match(sidebar, /href="\/projektarchiv"/);
         assert.doesNotMatch(sidebar, /href="\/(?:projekt|leistungsbereiche|systemauswahl)"/);
         const token = revision(page.html); assert.match(token, /^same:\d+$/);
@@ -54,7 +54,7 @@ test('Projektverwaltung vereint Stammdaten und Leistungsbereiche und schützt Pr
           assert.match(form, new RegExp('name="_csrf" value="' + b.csrf + '"'));
           assert.match(form, new RegExp('name="_projectRevision" value="' + token + '"'));
         }
-        if (route === '/projekte') {
+        if (route === '/projekte?ansicht=projekt') {
           const master = forms(page.html).find(form => /action="\/projekt"/.test(form));
           const areas = forms(page.html).find(form => /action="\/leistungsbereiche"/.test(form));
           assert.match(master, /data-autosave/); assert.match(master, /name="projektname" value="alice same"/);
@@ -94,7 +94,7 @@ test('Projektverwaltung vereint Stammdaten und Leistungsbereiche und schützt Pr
       page = await b.request('/projekte'); const oldRevision = revision(page.html);
       const switchResult = await b.request('/projekte/second/oeffnen', { _projectRevision: oldRevision });
       assert.equal(switchResult.status, 302); assert.ok(!switchResult.location.includes('error='));
-      const switched = await b.request('/projekte'); assert.match(revision(switched.html), /^second:\d+$/);
+      const switched = await b.request('/projekte?ansicht=projekt'); assert.match(revision(switched.html), /^second:\d+$/);
       assert.match(switched.html, /name="projektname" value="alice second"/);
       const switchedBefore = projectSnapshot(f);
       assert.equal((await b.request('/projekt', { _projectRevision: oldRevision, projektname: 'DARF NICHT GESPEICHERT WERDEN' })).status, 409);

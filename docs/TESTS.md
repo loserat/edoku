@@ -1,5 +1,31 @@
 # Tests
 
+## Theme-Editor ab 0.6.2
+
+`theme-editor-gui.test.js` prüft den echten HTTP-Speicherweg mit getrennten künstlichen Daten: lesendes Öffnen, vorhandene Designfelder, erhaltene übrige Einstellungen/Konten/Schlüssel/Dateientscheidungen, Nullwerte und Rollen/CSRF. `theme-settings.test.js` prüft zusätzlich korrekt gerenderte Nullwerte. Tatsächlicher Browserlauf: Vorlagen und vier Reiter, isolierte Hell-/Dunkel-Vorschau ohne Änderung von globalen Styles oder Browserauswahl, Hex-Synchronisierung, ungültige Felder, Verwerfen, genau ein bewusster Speichern-POST und schmale Ansichten. Keine echten Theme-Einstellungen zu Testzwecken speichern.
+
+## Leistungsbereichseditor ab 0.6.1
+
+`area-settings.test.js` prüft gezielte Patches, unveränderte effektive Vorgaben, Roh-/Legacy-Metadaten, Textleerung, Addieren/Entfernen, ergänzende Standards, Namenskonflikte und geschützte Umbenennungen. `area-settings-gui.test.js` prüft den echten HTTP-Weg mit getrennten künstlichen Daten: lesende Ansicht, gezielte Änderungen, erhaltene fremde Zuordnungen, Rollen, CSRF sowie veraltete Projekt-/Vorlagenstände. Tatsächliche Browserbedienung zusätzlich bei breiter und schmaler Ansicht prüfen: Filter, zentriertes Fenster, Reiter, Speichern, Fehler und Abbrechen. Keine echten Projektformulare zu Testzwecken absenden.
+
+## Systemvorgaben ab 0.6.0
+
+Neue getrennte Tests prüfen Passwort-Basisverhalten, optionale Länge/Unicode/Vollwert-Sperrliste, unveränderte Altlogins und konsistente neue Sitzungsabläufe. Richtlinientests prüfen fehlende Dateien ohne Schreibzugriff, veraltete Parallelformulare, ungültige und beschädigte Konfiguration. Updateprüfungen verwenden Fake-GitHubantworten und steuerbare Timer für Quellenbindung, Stable/Beta-Vergleich, Cache/Singleflight, Fehlerzustände, Intervall und Shutdown-Abbruch; keine echten Hersteller-/GitHubabfragen. HTTP-/Browserprüfungen verwenden ausschließlich künstliche Konten und bestätigen ausdrücklich gespeicherte Vorgaben sowie erhaltene Konten/Sitzungen/Dateientscheidungen.
+
+## Log-Verlauf ab 0.5.3
+
+`scripts/audit-paging.test.js` prüft echte Segmentrotation, mehr als 200 Originale, exklusive Seitenbezüge, neue Einträge zwischen Seiten, kombinierte Filter, unbekannte Cursor, Manipulation und unveränderte Dateien bei Lesezugriffen. Bestehende Auditprüfungen bleiben erhalten. `scripts/audit-log-query.test.js` prüft Eingabegrenzen, Berliner Tagesgrenze, vergangene Zeitfenster und filtererhaltende Links. Render- und getrennte Browserprüfungen umfassen ausschließlich lesende GET-Filter, Zugriffsschutz, verwandte Einträge und schmale Darstellung.
+
+## API-/MCP-Oberfläche ab 0.5.1
+
+`scripts/mcp-settings-gui.test.js` ergänzt die bestehenden Integrationsprüfungen: zentrierte Diagnose-/Zugangsdialoge, nur eigene Schlüsselmetadaten, einmalige Schlüsselanzeige, unveränderter Bestand nach lesenden Diagnose-/Katalogabrufen sowie weiterhin gesperrte Schreibaktionen für Lesekonten. Die vorhandenen Server-, Rechte-, Remote- und Einrichtungsprüfungen gelten weiter. Ein getrennter Browserlauf mit künstlichen Daten prüft Bereichswechsel, Tastatur, Dialogbedienung und schmale Darstellung. Die UI-Diagnose meldet keine ungeprüfte externe Clientverbindung.
+
+## Projektübergreifende Statusübersicht ab 0.4.9
+
+`scripts/projects-overview.test.js` prüft offenen Umfang ohne Prozentwert, wartende Einzelprüfungen und vollständige Unterlagen ohne erfundene fachliche Abnahme. Eine angemeldete HTTP-Prüfung mit mehreren künstlichen Konten verifiziert ausschließlich eigene Projekte, fremde/fehlende Projektkennungen, Statusabrufe ohne Projektwechsel und den unveränderten Stand von Projekten, Revisionen und Dateivorschlägen. Direkte Einstiege zur Dateiprüfung verwenden feste erlaubte Ziele, keine beliebigen Weiterleitungsadressen.
+
+`scripts/project-navigation.test.js` erhält die bisherigen Bearbeitungs-/Versionsschutzprüfungen über den ausdrücklichen Projekteditor. Ersteinrichtung ohne automatische Projektanlage bleibt in `project-onboarding.test.js` geprüft. Ein getrennter Chromium-Lauf umfasst Suche, Archivfilter, Seitenwechsel, höchstens zwei gleichzeitige Abrufe für zwölf sichtbare Zeilen, Rückfragen/Dateizähler, Verbindungsfehler ohne falschen Fortschritt und schmale Darstellung bei 320/390 Pixeln. Statusabrufe erzeugen keine PDFs und geben keine Dateien frei.
+
 ## Release-Prüfstand 0.4.7 – 03.12.2026
 
 Im fertigen, bereinigten Docker-Abbild mit künstlichen Daten: **542 Anwendungstests, 541 bestanden, ein optionaler Herstellerabruf übersprungen, null Fehler**. Zusätzlich je acht Sicherungs-/MCP-Startertests, zwei Vertrags-/Dokumentationsprüfungen und fünf native macOS-Wartungstests erfolgreich. Unter Linux werden ausschließlich die macOS-spezifischen Wartungsprüfungen erwartungsgemäß übersprungen. Quellprüfung und erzeugter API-/MCP-Vertrag aktuell.
@@ -236,3 +262,7 @@ Die Langformat-Tests prüfen zusätzlich tatsächliche Text- und Logo-Mittelpunk
 ## Projektauswahl und öffentliche Startdateien
 
 `scripts/project-navigation.test.js` prüft die gemeinsame Bearbeitungsansicht, Projektwechsel und Schutz alter Formulare, eine reine GET-Neuanlage ohne Seiteneffekt sowie den ausschließlich für Systemadmins sichtbaren Reset-Link. Die Integration-Fixture generiert `data/`, `config/` und `templates/` aus den Code-Defaults; lokale ignorierte Originale sind keine Testdaten. Die vollständige Veröffentlichung wird zusätzlich aus einem bereinigten Git-Baum geprüft.
+
+## Mandanten und persönliche Unterschriften
+
+`tenant-core.test.js`, `tenant-sharing.test.js` und `creator-profile.test.js` prüfen getrennte Altübernahme, gezielte Firmenzuordnung, gemeinsame Originalprojekte, Fremdmandanten-/Viewer-/Tokenbegrenzung sowie persönliche Daten und Dateisichtungen. Hintergrundexporte prüfen Anforderer und Rechteentzug erneut. `signature-pdf.test.js` prüft optionale echte Rasterbilder und unveränderte externe Originale. `audit-log-gui.test.js` und `attachment-drop.test.js` decken Logdarstellung, unveränderte Ereignisse und den bewusst bestätigten geschützten Dateiimport ab. Alle fachlichen Tests verwenden künstliche Daten. Browsernachweise und Betriebs-/Wiederherstellungsproben separat dokumentieren.

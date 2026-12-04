@@ -74,3 +74,12 @@ test("Schaltflächen bleiben bei Standard- und eigenen Farben auch beim Überfah
   const colors = THEME_PRESETS["github-light"].colors;
   for (const [ink, background] of [["text", "surface"], ["textMuted", "bgLight"], ["textDark", "surfaceDark"], ["textMutedDark", "bgDark"]]) assert.ok(contrast(colors[ink], colors[background]) >= 4.5);
 });
+
+
+test("Nullwerte für Radien, Konturen und Schatten bleiben auch nach dem Speichern sichtbar", () => {
+  const html = ejs.render(fs.readFileSync(path.join(__dirname, "../views/partials/themeVariables.ejs"), "utf8"), {
+    cspNonce: "synthetic-theme-nonce", systemSettings: { theme: mergeThemeSettings({ shape: {globalRadius:0, cardRadius:0, buttonRadius:0, inputRadius:0, borderWidth:0}, shadow:{strength:0,softness:0}, spacing:{page:0} }) }
+  });
+  for (const token of ['--radius-sm','--radius-md','--radius-lg','--radius-xl','--radius-button','--border-width','--shadow-softness','--page-spacing']) assert.match(html,new RegExp(token+': 0px;'));
+  assert.match(html,/--shadow-strength: 0;/);
+});

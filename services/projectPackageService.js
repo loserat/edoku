@@ -56,20 +56,26 @@ async function resolveImportDirectory(rootDir, userId, name) {
 }
 
 async function resolveArchiveDownload(rootDir, userId, relativePath) {
-  const base = path.join(rootDir, "storage", "exports", sanitizeId(userId));
-  const target = safeJoin(rootDir, portablePath(relativePath));
+  const relative = portablePath(relativePath);
+  const segments = relative.split('/');
+  if (segments.length < 6 || segments[0] !== 'storage' || segments[1] !== 'exports') throw accessError();
+  const ownerId = segments[2], projectId = segments[3];
+  const project = require('./tenantService').resolveProject(userId, projectId);
+  if (project.userId !== ownerId || sanitizeId(ownerId, '') !== ownerId) throw accessError();
+  const base = path.join(rootDir, 'storage', 'exports', ownerId);
+  const target = safeJoin(rootDir, relative);
   const inside = slash(path.relative(base, target));
   portablePath(inside);
-  const parts = inside.split("/");
-  if (parts.length < 3 || parts.some(part => part.startsWith("."))) throw accessError();
-  projectAccess(userId, parts[0]);
+  const parts = inside.split('/');
+  if (parts.length < 3 || parts.some(part => part.startsWith('.'))) throw accessError();
   const extension = path.extname(target).toLowerCase();
-  if (!(extension === ".zip" && parts.length === 3) && !(parts.length === 4 && parts[2] === "projekt_export" && parts[3] === "manifest.json")) throw accessError();
-  return assertSafePath(rootDir, target, { type: "file" });
+  if (!(extension === '.zip' && parts.length === 3) && !(parts.length === 4 && parts[2] === 'projekt_export' && parts[3] === 'manifest.json')) throw accessError();
+  return assertSafePath(rootDir, target, { type: 'file' });
 }
 
 async function exportProject(rootDir, projectId, userId, options = {}) {
-  return projectStore.withProjectDataTransaction(() => exportProjectSnapshot(rootDir,projectId,userId,options));
+  const ownerId = require("./tenantService").resolveProject(userId, projectId).userId;
+  return projectStore.withProjectDataTransaction(() => exportProjectSnapshot(rootDir,projectId,ownerId,options));
 }
 async function exportProjectSnapshot(rootDir, projectId, userId, options = {}) {
   projectAccess(userId, projectId);
@@ -265,6 +271,7 @@ async function importProject(rootDir, name, userId) {
 }
 
 async function listExports(rootDir,userId,projectId){
+  userId = require("./tenantService").resolveProject(userId, projectId).userId;
   projectAccess(userId,projectId);
   const base=path.join(rootDir,"storage/exports",sanitizeId(userId),sanitizeId(projectId));
   if(!(await exists(base)))return[];

@@ -59,7 +59,7 @@ test("Lokale Beta Ende-zu-Ende: Anmeldung, Projekt, Gerät, Anhänge, Gesamt-PDF
     for(const entry of packageEntries){assert.ok(entry.name.startsWith("projekt_export/")&&!entry.name.split("/").includes(".."));const file=path.join(incoming,entry.name.slice("projekt_export/".length));await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,entry.bytes);}
     const before=await fingerprint(owner);await post("/projektarchiv/importieren",{importOrdner:"e2e"});assert.deepEqual(await fingerprint(owner),before);
     assert.equal(db.prepare("SELECT count(*) count FROM projects WHERE user_id='user_demo'").get().count,2); // Bewusste Anlage plus ausdrücklicher Archivimport.
-    const auditPage=await page("/einstellungen/protokoll");assert.match(auditPage,/Sicherheitsprotokoll/);const auditEvents=await createAuditService(root).read();
+    const auditPage=await page("/einstellungen/protokoll");assert.match(auditPage,/<h1>Log[\s<]/);const auditEvents=await createAuditService(root).read();
     for(const event of ["login","project.create","documentation.export","archive.export","archive.import"])assert.ok(auditEvents.some(e=>e.event===event&&e.outcome==="success"),event);
     const auditText=JSON.stringify(auditEvents);assert.ok(!auditText.includes(cookies.get("dm_session")));assert.ok(!auditText.includes(token));
     await fs.mkdir(path.join(source,"test-results"),{recursive:true});await fs.writeFile(path.join(source,"test-results/local-beta-e2e.json"),JSON.stringify({passed:true,syntheticData:true,pdfPages:plannedPages,pdfFiles:entries.filter(e=>e.requiresFile!==false).length,zipEntries:documentationZip.length,archiveEntries:packageEntries.length,auditEvents:auditEvents.length,sourceProjectPreserved:true},null,2));

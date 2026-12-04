@@ -80,7 +80,7 @@ async function ensureProjectRegistry(rootDir) {
 async function ensureCurrentProject(rootDir, dataDir, userId) {
   if (!userId) throw new Error("Kein Benutzer angemeldet.");
   let projectId = sanitizeId(dbGetCurrentProjectId(userId), "");
-  const projects = listProjectsForUser(userId).filter((project) => project.status !== "geloescht");
+  const projects = require("./tenantService").listAccessibleProjects(userId).filter((project) => project.status !== "geloescht");
   if (!projects.length) return null;
   await ensureProjectRegistry(rootDir);
   if (!projectId || !projects.some((project) => project.id === projectId)) {
@@ -88,7 +88,9 @@ async function ensureCurrentProject(rootDir, dataDir, userId) {
     setCurrentProjectId(userId, projectId);
   }
 
-  const targetDataDir = projectDataDir(rootDir, userId, projectId);
+  const project = require("./tenantService").resolveProject(userId, projectId);
+  const ownerId = project.userId;
+  const targetDataDir = projectDataDir(rootDir, ownerId, projectId);
   await assertSafePath(rootDir, targetDataDir, { allowMissing: true });
   await fs.mkdir(targetDataDir, { recursive: true });
 
@@ -106,9 +108,8 @@ async function ensureCurrentProject(rootDir, dataDir, userId) {
   }
 
   // Reine Seitenaufrufe dürfen bestehende Projektmetadaten nicht verändern.
-  if (!getProject(userId, projectId)) await upsertProjectFromData(rootDir, userId, projectId);
-  projectStore.enrollProject(rootDir, userId, projectId);
-  return { projectId, dataDir: targetDataDir };
+  projectStore.enrollProject(rootDir, ownerId, projectId);
+  return { projectId, userId: ownerId, tenantId: project.tenantId, dataDir: targetDataDir };
 }
 
 // * INFO: Liefert alle relevanten JSON-Pfade für ein bestimmtes Projekt.
@@ -139,16 +140,16 @@ async function getCurrentProjectId(rootDir, dataDir) {
 async function getCurrentDataFiles(rootDir, dataDir, userId) {
   const current = await ensureCurrentProject(rootDir, dataDir, userId);
   if (!current) throw Object.assign(new Error('Bitte zuerst ein Projekt anlegen oder öffnen.'), { status: 409, code: 'ACTIVE_PROJECT_REQUIRED' });
-  return dataFilesForProject(rootDir, userId, current.projectId);
+  return dataFilesForProject(rootDir, current.userId, current.projectId);
 }
 
 // * INFO: Liest Projektregister aus SQLite und ergänzt sichtbare Stammdaten aus projekt.json.
 async function listProjects(rootDir, userId) {
-  const registry = listProjectsForUser(userId);
+  const registry = require("./tenantService").listAccessibleProjects(userId);
   const projects = [];
 
   for (const project of registry) {
-    const files = dataFilesForProject(rootDir, userId, project.id);
+    const files = dataFilesForProject(rootDir, project.userId, project.id);
     const projekt = await readJson(files.projekt, {});
     projects.push({
       ...project,
@@ -165,14 +166,17 @@ async function listProjects(rootDir, userId) {
 // * INFO: Statusänderungen bleiben im SQLite-Projektregister, nicht in projekt.json.
 async function updateProjectStatus(rootDir, userId, projectId, status) {
   const sanitizedProjectId = sanitizeId(projectId, "projekt_demo");
-  if (!getProject(userId, sanitizedProjectId) || !["aktiv", "archiviert", "geloescht"].includes(status)) throw accessError("Kein Zugriff auf dieses Projekt.");
-  if(!projectStore.writeProjectMetadata(rootDir,userId,sanitizedProjectId,{status,updatedAt:new Date().toISOString()}))dbUpdateProjectStatus(userId, sanitizedProjectId, status);
+  let project;
+  try { project = require('./tenantService').resolveProject(userId, sanitizedProjectId, { includeDeleted: true }); }
+  catch (error) { if (error.status === 404) throw accessError('Kein Zugriff auf dieses Projekt.'); throw error; }
+  if (!["aktiv", "archiviert", "geloescht"].includes(status)) throw accessError("Kein Zugriff auf dieses Projekt.");
+  if(!projectStore.writeProjectMetadata(rootDir,project.userId,sanitizedProjectId,{status,updatedAt:new Date().toISOString()}))dbUpdateProjectStatus(project.userId, sanitizedProjectId, status);
 }
 
 // * INFO: Wechselt das aktive Projekt des Benutzers und verhindert Zugriff auf gelöschte/fremde Projekte.
 async function setCurrentProject(rootDir, dataDir, userId, projectId) {
   const sanitizedProjectId = sanitizeId(projectId, "projekt_demo");
-  const project = getProject(userId, sanitizedProjectId);
+  const project = require("./tenantService").resolveProject(userId, sanitizedProjectId);
   if (!project || project.status === "geloescht") {
     throw new Error("Projekt wurde nicht gefunden oder ist geloescht.");
   }
@@ -183,7 +187,7 @@ async function uniqueProjectId(rootDir, userId, requestedId) {
   const base=sanitizeId(requestedId,"projekt");
   for(let count=0;;count++){
     const id=count?`${base.slice(0,70)}_${count+1}`:base;
-    if(!getProject(userId,id) && !(await exists(projectRootDir(rootDir,userId,id))))return id;
+    if(!require("./tenantService").listAccessibleProjects(userId).some(project => project.id === id) && !(await exists(projectRootDir(rootDir,userId,id))))return id;
   }
 }
 
@@ -197,6 +201,7 @@ async function createProject(rootDir, dataDir, userId, input = {}, { projectId: 
     if (sanitizeId(fixedId, "") !== fixedId) throw accessError("Ungültige Projektkennung.");
     projectId = fixedId;
     if (getProject(userId, projectId)) return { projectId, dataDir: dataFilesForProject(rootDir, userId, projectId).dataDir };
+    if (require("./tenantService").listAccessibleProjects(userId).some(project => project.id === projectId)) throw Object.assign(new Error("Diese Projektkennung ist im Mandanten bereits vergeben."), { status: 409 });
     const target = await assertSafePath(rootDir, projectRootDir(rootDir, userId, projectId), { allowMissing: true });
     await fs.mkdir(target, { recursive: true });
   } else for (;;) {

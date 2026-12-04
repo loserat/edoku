@@ -5,6 +5,7 @@
     <link rel="stylesheet" href="/css/components/binder-printing.css">
     <link rel="stylesheet" href="/css/components/separator-printing.css">
     <link rel="stylesheet" href="/css/components/pdf-workspace.css">
+    <link rel="stylesheet" href="/css/components/export-signature.css">
   </head>
   <body>
     <%# Exportansicht: bündelt PDF-Vorschau, Exportstruktur, Aktionen und finale Exportliste. %>
@@ -116,9 +117,11 @@
             </div>
           </div>
 
+          <%- include("partials/exportSignature") %>
           <section class="export-actions export-actions-compact" aria-label="PDFs erzeugen">
-            <form class="export-action-primary" action="/export/dokumentation" method="post">
+            <form class="export-action-primary" action="/export/dokumentation" method="post" data-signature-generation>
             <%- include("partials/formSecurity") %>
+              <input type="hidden" name="includeSignature" value="">
               <button type="submit" title="Inhaltsverzeichnis, Deckblätter, Formulare, Listen und Brandschutz neu erzeugen"><span>Alles erzeugen</span>
               </button>
             </form>
@@ -127,8 +130,9 @@
               <button class="secondary" type="submit" title="Inhaltsverzeichnis neu erzeugen"><span>Inhaltsverzeichnis</span>
               </button>
             </form>
-            <form action="/export/formulare" method="post">
+            <form action="/export/formulare" method="post" data-signature-generation>
             <%- include("partials/formSecurity") %>
+              <input type="hidden" name="includeSignature" value="">
               <button class="secondary" type="submit" title="Konformität, CE, DGUV und Errichterbestätigung"><span>Formulare</span>
               </button>
             </form>
@@ -327,9 +331,11 @@
             </article>
           </section>
 
+          <%- include("partials/exportSignature") %>
           <section class="export-actions export-actions-compact">
-            <form class="export-action-primary" action="/export/final" method="post">
+            <form class="export-action-primary" action="/export/final" method="post" data-signature-generation>
             <%- include("partials/formSecurity") %>
+              <input type="hidden" name="includeSignature" value="">
               <button type="submit">
                 <span>Finalen Export vorbereiten</span>
                 <small>Aktuelle Dokumentation erzeugen, Seiten zählen und Gesamt-PDF / ZIP erstellen</small>
@@ -496,5 +502,6 @@
     <script src="/js/separator-printing.js"></script>
     <script src="/js/binder-label-layout.js"></script>
     <script src="/js/binder-printing.js"></script>
+    <script src="/js/export-signature.js"></script>
   </body>
 </html>

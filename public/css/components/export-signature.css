@@ -1,0 +1,6 @@
+.export-signature-choice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 14px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-muted); }
+.export-signature-choice[hidden] { display: none; }
+.export-signature-choice label { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 500; margin: 0; }
+.export-signature-choice input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; accent-color: var(--accent); }
+.export-signature-choice :is(small, a) { font-size: 12px; color: var(--muted); }
+.export-signature-choice a:hover { color: var(--accent); }

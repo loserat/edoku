@@ -16,14 +16,14 @@ const store = require("./projectDataStoreService");
 const { assertSafePath } = require("./pathService");
 
 // Globale Einrichtung und MCP-Zugänge benötigen noch kein Projekt.
-async function loadSettingsWorkspace(rootDir) {
+async function loadSettingsWorkspace(rootDir, userId) {
   const [settings, folders, forms, catalog] = await Promise.all([
     readJson(path.join(rootDir, 'config/systemEinstellungen.json'), DEFAULT_SYSTEM_SETTINGS),
     readJson(path.join(rootDir, 'config/ordnerstruktur.json'), {}),
     readJson(path.join(rootDir, 'config/formularTemplates.json'), {}),
     readJson(path.join(rootDir, 'data/systeme.json'), { leistungsbereiche: [] })
   ]);
-  return { systemSettings: mergeSystemSettings(settings), ordnerstruktur: folders,
+  return { systemSettings: userId ? await require("./creatorProfileService").userCreatorSettings(rootDir,userId,settings) : mergeSystemSettings(settings), ordnerstruktur: folders,
     templates: mergeFormTemplates(forms), systemConfig: projectSystemCatalog(catalog, {}),
     leistungsbereiche: { optionen: DEFAULT_LEISTUNGSBEREICHE, aktiv: [], systemAuswahl: {} } };
 }
@@ -83,7 +83,7 @@ async function loadProjectWorkspace(rootDir, userId, projectId) {
     exportliste: Array.isArray(exportliste) ? exportliste : [],
     ordnerstruktur,
     templates: mergeFormTemplates(formTemplatesRaw),
-    systemSettings: mergeSystemSettings(systemSettingsRaw)
+    systemSettings: await require("./creatorProfileService").userCreatorSettings(rootDir,userId,systemSettingsRaw)
   };
 }
 
