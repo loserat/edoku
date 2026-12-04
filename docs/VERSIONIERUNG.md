@@ -2,7 +2,7 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.0` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.1` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.31.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.32.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |

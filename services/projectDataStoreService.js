@@ -182,6 +182,13 @@ async function withProjectDataTransaction(work) {
   return requests.run({snapshots:new Map(),finished:false},async()=>{const result=await work();commit(requests.getStore());return result;});
 }
 function projectDataCommitSucceeded() { return requests.getStore()?.committed===true; }
+// Side effects outside SQLite must be restored by the caller before an error
+// response can leave the process. Do not defer this commit until res.json.
+function commitProjectData() {
+  const context=requests.getStore();
+  if(!context)throw failure('Keine aktive Projektspeichertransaktion.');
+  commit(context);
+}
 function onProjectDataCommit(action) {
   const context=requests.getStore();
   if(!context || context.finished || typeof action!=="function")throw failure("Keine aktive Projektspeichertransaktion.");
@@ -199,4 +206,4 @@ function projectDataRequest(rootDir, { includeResponseRevision = true } = {}) {
     next();
   });
 }
-module.exports={PROJECT_DOCUMENTS,migrateProjectData,configureProjectDataStore,disconnectProjectDataStore,enrollProject,readProjectDocument,readProjectDocumentSync,writeProjectDocument,writeProjectMetadata,initialProjectDocument,projectDataRevision,assertProjectRevision,withProjectDataTransaction,onProjectDataCommit,projectDataCommitSucceeded,projectDataRequest};
+module.exports={PROJECT_DOCUMENTS,migrateProjectData,configureProjectDataStore,disconnectProjectDataStore,enrollProject,readProjectDocument,readProjectDocumentSync,writeProjectDocument,writeProjectMetadata,initialProjectDocument,projectDataRevision,assertProjectRevision,withProjectDataTransaction,onProjectDataCommit,projectDataCommitSucceeded,commitProjectData,projectDataRequest};

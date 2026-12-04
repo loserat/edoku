@@ -1,5 +1,9 @@
 # Update und Datenerhalt
 
+## Konfliktschutz 0.8.1
+
+Keine Migration. Vorbereitete globale Formulartexte werden bei einem abgewiesenen Projektcommit bereits vor der Antwort zurückgesetzt. Vollständige Sicherung und getrennte Wiederherstellungsprobe bleiben vor der lokalen Aktivierung erforderlich.
+
 ## Listen und Abschluss 0.8.0
 
 Keine Datenbankmigration und keine Schlüsseländerung. Vor Aktivierung weiterhin vollständige Sicherung und getrennte Wiederherstellungsprobe durchführen. Offene Bearbeitungsformulare vorher abschließen; neue große Listen speichern Positionen einzeln und weisen veraltete Stände zurück.

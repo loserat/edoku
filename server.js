@@ -1386,10 +1386,12 @@ app.post('/einstellungen/leistungsbereich-editor',requireSystemAdmin,async(req,r
    if(projectChanged)await writeJson(files.leistungsbereiche,plan.areas);
    if(projectChanged||plan.templatesChanged){projectStore.writeProjectMetadata(ROOT_DIR,owner,project,{updatedAt:new Date().toISOString()});await syncProjectDerivedData(files);}
    const state=require('./services/areaSettingsPresentation').areaEditorView({areas:plan.areas,rawTemplates:plan.templates,projectName:res.locals.currentProjectName,hasProject:true});
+   // A refused SQL commit must restore global template bytes before the error
+   // response is sent, including when the client is running in another process.
+   projectStore.commitProjectData();
+   if(rollbackFile && !retainRollback)await fsp.unlink(rollbackFile).catch(()=>{});
    res.json({ok:true,message:plan.message,editor:state});
-   // Project commit runs synchronously in res.json; roll back the file if the SQL commit was refused.
-   if(publishedBytes && !projectStore.projectDataCommitSucceeded())restoreTemplates();
-  }catch(error){restoreTemplates();throw error;}
+  }catch(error){if(!projectStore.projectDataCommitSucceeded())restoreTemplates();throw error;}
   finally{if(rollbackFile && !retainRollback)await fsp.unlink(rollbackFile).catch(()=>{});}
  });
  try{await operation;}catch(error){fail(req,res,'/einstellungen#leistungsbereiche',error);}

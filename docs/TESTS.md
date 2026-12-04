@@ -1,5 +1,9 @@
 # Tests
 
+## Konfliktrücksetzung ab 0.8.1
+
+`area-settings-gui.test.js` provoziert einen echten konkurrierenden SQLite-Commit und prüft unmittelbar vor dem Senden der 409-JSON-Antwort, dass die globalen Formularbytes bereits wiederhergestellt sind. Fremde Projektänderungen, ursprüngliche Formatierung und Rohmetadaten bleiben erhalten; keine Wartezeit zur Kaschierung einer verspäteten Rücksetzung.
+
 ## Listen und Abschluss ab 0.8.0
 
 `device-editor.test.js` prüft die begrenzte Seitenausgabe mit 1.000 künstlichen Positionen, Suche außerhalb der sichtbaren Seite, gezieltes Speichern, erhaltene Fremdpositionen/Metadaten/Nullwerte/Dokumentbezüge sowie abgewiesene Altstände. `readiness-gui.test.js` prüft offene und ungültige Sicherungsnachweise, Abschlussdarstellung ohne Änderung der Fortschrittslogik, belegte Vergleichsbezüge und geschützte echte GUI-Wege ohne Dateifreigabe. `test_backup_status.py` prüft die Ableitung eines minimalen Nachweises aus zusammenpassenden Sicherungs-/Wiederherstellungsbelegen und das Abweisen unvollständiger Proben.

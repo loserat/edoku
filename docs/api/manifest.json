@@ -82,7 +82,7 @@
     "services/datasheetCoverageService.js": "50634693c2c40b17ada93b4790b5ffeee969136c782d5c51ccae7f229bf10608",
     "services/deviceDocumentService.js": "fb4d66149700067ed88de982850cc58abbd975418b789256cbe5589365ff76c2",
     "services/requirementScopeService.js": "93a6f548b171b1e4fe5beb3d4833081db8a89b3bce89c9601597a3b7fb22d530",
-    "services/projectDataStoreService.js": "f577f13d9a224cb50a635009133ec4e0f6ffd9c22b69a29ca180475c8780fdd2",
+    "services/projectDataStoreService.js": "73fc183da809e821c6752a815d039f8e2b431c6c6848d19092e8ad5d6eb5a571",
     "services/apiTokenService.js": "4896a5e25167d580f7cebb18854893a229e42d22f0eb9c9e7955bdd07307620e",
     "scripts/edoku-mcp.js": "66d662dc61f69bac0aec22767a43ba95c88c28deff3219133e8bbbe0a97c20f5",
     "scripts/edoku-mcp-docker.py": "aba6add0eb7409274bde8544a8a4a065c803cd70940b9e19795f3a0c6888f289"

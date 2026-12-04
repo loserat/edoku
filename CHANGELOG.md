@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 – Konfliktrücksetzung vor der Antwort
+
+Beim Leistungsbereichseditor wird die SQLite-Transaktion vor der HTTP-Antwort ausdrücklich abgeschlossen. Scheitert sie an einer zwischenzeitlichen Projektänderung, werden vorbereitete globale Formulartexte vor der Fehlerantwort wiederhergestellt. Damit sieht auch ein Client in einem anderen Prozess nach einem 409 bereits den zurückgesetzten Stand. Konkurrierende Projektdaten und bestehende Freigaben bleiben erhalten.
+
+Der Regressionstest prüft die ursprünglichen Dateibytes direkt an der Antwortgrenze statt erst nach Rückkehr des Aufrufs. Fachlogik, API/MCP und Datenbankschema unverändert.
+
 ## 0.8.0 – Große Listen und klarer Dokumentationsabschluss
 
 Große Gerätelisten laden höchstens 50 Positionen je Seite. Die Suche erfasst die gesamte gewählte Liste. Jede Position lässt sich gezielt speichern; andere Seiten, Zusatzfelder, Mengen und Dokumentbezüge bleiben erhalten. Veraltete Projektstände oder geänderte Positionen werden abgewiesen. Ungespeicherte Eingaben bleiben bei Fehlern sichtbar; Navigation warnt vor dem Verwerfen.
