@@ -198,7 +198,9 @@ test('Mandant: persönliche Einstellungen bleiben für Benutzer offen, Firmendat
     assert.equal((await profile.userCreatorSettings(f.root,'colleague')).personalProfile.signaturePfad,'');
     for(const route of ['/einstellungen/system','/einstellungen/theme','/einstellungen/benutzer'])assert.equal((await member(route,{name:'Nicht erlaubt'},{Accept:'application/json'})).response.status,403);
     await member('/projekte/same/oeffnen',{});
-    assert.equal((await member('/projekte/second/archivieren',{})).response.status,302);
+    const overview=await member('/projekte');const archiveForm=overview.text.match(/<form action="\/projekte\/second\/archivieren"[\s\S]*?<\/form>/)[0];
+    const archiveFields=Object.fromEntries([...archiveForm.matchAll(/<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g)].map(match=>[match[1],match[2]]));
+    assert.equal((await member('/projekte/second/archivieren',archiveFields)).response.status,302);
     await f.stop();
     const events=(await fs.readFile(path.join(f.root,'storage/audit/events.jsonl'),'utf8')).trim().split('\n').map(JSON.parse);
     const archival=events.filter(event=>event.event==='project.archive'&&event.phase==='result').at(-1);

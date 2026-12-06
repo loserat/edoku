@@ -2,7 +2,7 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.1` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.2` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.31.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.32.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
@@ -18,6 +18,10 @@
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v2` | `services/documentationMaterialPolicy.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
+
+## Projektarchiv 0.8.2
+
+GUI-Aktionen und Zielrevisionsschutz erhöhen die Anwendungsversion. Öffentliche API/MCP, Dateiprüfregeln und Datenbankschema unverändert. Kein ungefragtes Archivieren vorhandener Projekte bei der Aktivierung.
 
 ## Listen und Abschluss 0.8.0
 

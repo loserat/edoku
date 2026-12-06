@@ -1,0 +1,16 @@
+.project-lifecycle-form { display:inline-flex; margin:0; }
+.project-lifecycle-button { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+.project-lifecycle-button .icon { width:16px; height:16px; }
+.project-lifecycle-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.project-lifecycle-dialog { position:fixed; inset:0; margin:auto; width:min(460px,calc(100vw - 28px)); max-width:none; max-height:calc(100dvh - 28px); overflow:auto; padding:24px; color:var(--text); background:var(--surface-solid); border:1px solid var(--line); border-radius:var(--ui-dialog-radius,18px); box-shadow:0 24px 80px #00000030; overscroll-behavior:contain; }
+.project-lifecycle-dialog::backdrop { background:#10182b66; backdrop-filter:blur(4px); }
+.project-lifecycle-dialog h2 { font-size:19px; letter-spacing:-.02em; margin:14px 0 8px; }
+.project-lifecycle-dialog p { line-height:1.55; font-size:13px; }
+.project-lifecycle-symbol { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; color:var(--primary); background:color-mix(in srgb,var(--primary) 10%,transparent); }
+.project-lifecycle-symbol .icon { width:23px; height:23px; }
+.project-lifecycle-name { font-weight:600; overflow-wrap:anywhere; }
+.project-lifecycle-preserve { color:var(--muted); }
+.project-lifecycle-footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:22px; }
+.project-lifecycle-dialog [hidden] { display:none !important; }
+.project-lifecycle-footer button { margin:0; }
+@media(max-width:480px){ .project-lifecycle-dialog { padding:18px; }.project-lifecycle-footer>button { flex:1 1 auto; } }

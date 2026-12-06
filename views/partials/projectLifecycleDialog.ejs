@@ -1,0 +1,13 @@
+<% if(user.role !== 'viewer'){ %>
+<dialog class="project-lifecycle-dialog" data-project-lifecycle-dialog aria-labelledby="project-lifecycle-title" aria-describedby="project-lifecycle-description">
+  <div class="project-lifecycle-symbol" aria-hidden="true"><%- include('icon',{name:'archive'}) %></div>
+  <h2 id="project-lifecycle-title" data-lifecycle-title>Projekt archivieren?</h2>
+  <p class="project-lifecycle-name" data-lifecycle-name></p>
+  <p id="project-lifecycle-description" data-lifecycle-description></p>
+  <p class="project-lifecycle-preserve">Projektdaten, Dateien, Historie und Freigaben bleiben erhalten.</p>
+  <p class="notice error" role="alert" data-lifecycle-error hidden></p>
+  <a class="button-link secondary" href="/projekte" data-lifecycle-reload hidden>Projektliste neu laden</a>
+  <div class="project-lifecycle-footer"><button type="button" class="secondary" data-lifecycle-cancel autofocus>Abbrechen</button><button type="button" data-lifecycle-confirm>Archivieren</button></div>
+</dialog>
+
+<% } %>

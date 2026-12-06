@@ -2,14 +2,14 @@
 <html lang="de">
   <head>
     <%- include('partials/head',{pageTitle:'Alle Projekte'}) %>
-    <link rel="stylesheet" href="/css/components/projects-overview.css">
+    <link rel="stylesheet" href="/css/components/projects-overview.css"><link rel="stylesheet" href="/css/components/project-lifecycle.css">
   </head>
   <body>
     <%- include('partials/header',{active}) %>
     <main id="main-content" tabindex="-1" class="page wide project-manager-page compact-work-page">
       <%- include('partials/sectionTabs',{active}) %>
       <% const rows=projects.filter(project=>project.status!=='geloescht').sort((a,b)=>String(b.geaendertAm||'').localeCompare(String(a.geaendertAm||''))); %>
-      <section class="projects-overview" data-projects-overview aria-labelledby="projects-overview-title">
+      <section class="projects-overview" data-projects-overview data-project-initial-filter="<%= typeof initialProjectFilter !== 'undefined' ? initialProjectFilter : 'all' %>" aria-labelledby="projects-overview-title">
         <header class="projects-overview-heading">
           <div><p class="eyebrow">Projekte</p><h1 id="projects-overview-title">Alle Projekte</h1><p>Dokumentationsstand und offene Prüfungen auf einen Blick.</p></div>
           <% if(user.role!=='viewer'){ %><a class="button-link" href="/projekte?neu=1">+ Projekt anlegen</a><% } %>
@@ -17,20 +17,20 @@
         <%- include('partials/flash',{flash}) %>
         <div class="projects-overview-tools">
           <div class="projects-overview-filters" role="group" aria-label="Projekte filtern">
-            <% [['all','Alle',rows.length],['aktiv','Aktiv',rows.filter(p=>p.status==='aktiv').length],['archiviert','Archiviert',rows.filter(p=>p.status==='archiviert').length]].forEach(([value,label,count])=>{ %><button type="button" class="secondary" data-project-filter="<%= value %>" aria-pressed="<%= value==='all' %>"><%= label %> <span><%= count %></span></button><% }); %>
+            <% [['all','Alle',rows.length],['aktiv','Aktiv',rows.filter(p=>p.status==='aktiv').length],['archiviert','Archiviert',rows.filter(p=>p.status==='archiviert').length]].forEach(([value,label,count])=>{ %><button type="button" class="secondary" data-project-filter="<%= value %>" aria-pressed="<%= value===(typeof initialProjectFilter !== 'undefined'?initialProjectFilter:'all') %>"><%= label %> <span><%= count %></span></button><% }); %>
           </div>
           <label class="projects-overview-search"><span class="sr-only">Projekt suchen</span><input type="search" placeholder="Projekt, Nummer oder Auftraggeber suchen …" data-project-search></label>
           <button type="button" class="secondary" data-project-refresh>Aktualisieren</button>
         </div>
         <div class="projects-overview-table" role="region" aria-label="Projektstatus" tabindex="0">
-          <table><thead><tr><th>Projekt</th><th>Dokumentation</th><th>Offen</th><th>Geändert</th><th><span class="sr-only">Projekt öffnen</span></th></tr></thead><tbody>
+          <table><thead><tr><th>Projekt</th><th>Dokumentation</th><th>Offen</th><th>Geändert</th><th><span class="sr-only">Projektaktionen</span></th></tr></thead><tbody>
             <% rows.forEach(project=>{ %>
             <tr data-project-row data-project-id="<%= project.id %>" data-project-state="<%= project.status %>" data-project-search-text="<%= [project.projektname,project.projektnummer,project.auftraggeber,project.liegenschaft].filter(Boolean).join(' ').toLocaleLowerCase('de') %>" aria-busy="true">
               <td class="projects-overview-name"><strong><%= project.projektname || 'Unbenanntes Projekt' %></strong><span><%= [project.projektnummer,project.auftraggeber].filter(Boolean).join(' · ') || 'Noch keine Projektdetails' %></span><div class="projects-overview-tags"><% if(project.id===currentProjectId){ %><span>Geöffnet</span><% } %><% if(project.status==='archiviert'){ %><span class="is-archived">Archiviert</span><% } %></div></td>
               <td><div class="projects-overview-progress" data-project-status><span data-project-status-label>Wird ermittelt …</span><div class="projects-overview-meter" role="progressbar" aria-label="Dokumentationsfortschritt" aria-valuemin="0" aria-valuemax="100" data-project-meter hidden><span data-project-fill></span></div></div></td>
               <td class="projects-overview-open"><span data-project-open>—</span><span data-project-review></span><span data-project-questions></span></td>
               <td class="projects-overview-date"><% const date=new Date(project.geaendertAm); %><%= Number.isFinite(date.getTime()) ? date.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}) : '—' %></td>
-              <td><form action="/projekte/<%= project.id %>/oeffnen" method="post" class="projects-overview-actions"><%- include('partials/formSecurity') %><button class="secondary" type="submit" name="ziel" value="projekt">Öffnen →</button><button class="secondary" type="submit" name="ziel" value="assistent" data-project-assistant>Doku-Assistent</button></form></td>
+              <td><div class="project-lifecycle-actions"><form action="/projekte/<%= project.id %>/oeffnen" method="post" class="projects-overview-actions"><%- include('partials/formSecurity') %><button class="secondary" type="submit" name="ziel" value="projekt">Öffnen →</button><button class="secondary" type="submit" name="ziel" value="assistent" data-project-assistant>Doku-Assistent</button></form><%- include('partials/projectLifecycleAction',{project}) %></div></td>
             </tr>
             <% }); %>
             <tr data-project-empty hidden><td colspan="5">Keine Projekte für diese Auswahl.</td></tr>
@@ -41,8 +41,9 @@
         <noscript><p>JavaScript aktivieren, um den Dokumentationsstand zu laden. Projekte lassen sich weiterhin direkt öffnen.</p></noscript>
       </section>
     </main>
+    <%- include('partials/projectLifecycleDialog') %>
     <%- include('partials/footer') %>
     <script src="/js/app.js"></script>
-    <script src="/js/projects-overview.js"></script>
+    <script src="/js/projects-overview.js"></script><script src="/js/project-lifecycle.js"></script>
   </body>
 </html>

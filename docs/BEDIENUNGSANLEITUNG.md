@@ -276,6 +276,12 @@ Bei bereits vorhandener Projektkennung entsteht eine neue Kennung; vorhandene Pr
 
 ### Archivstatus
 
+Unter **Projekte → Alle Projekte** findest du bei jedem aktiven Projekt **Archivieren**. Du kannst dieselbe Aktion auch oben bei den geöffneten Projektdaten wählen. Prüfe den Projektnamen im Bestätigungsfenster und bestätige bewusst. Danach erscheint das Projekt unter **Archiviert** beziehungsweise **Projekte → Archiv**.
+
+Mit **Wieder aktivieren** in der Übersicht oder im Archiv holst du das Projekt zurück in die aktive Liste. Dabei wird nicht automatisch ein anderes Projekt geöffnet. Archivieren ändert nur den Status: Daten, Dateien und Freigaben bleiben erhalten. Archivierte Projekte lassen sich weiterhin öffnen. Als gelöscht markierte Projekte können über diese Aktion nicht wieder aktiviert werden.
+
+Bei einem inzwischen geänderten Projektstand bleibt die Aktion gesperrt: **Projektliste neu laden**, aktuellen Status prüfen und erneut bewusst entscheiden. Lesekonten haben keine Archivaktionen.
+
 Unter **Projekte → Archiv** findest du archivierte beziehungsweise als gelöscht markierte Projekte. Dieser Status ist von einem exportierten Projektpaket zu unterscheiden. Die Anwendung beschreibt gelöschte Projekte als Statusmarkierung; für die Datensicherung trotzdem ein geeignetes Paket beziehungsweise eine Vollsicherung verwenden.
 
 ## 13. Darstellung und Einstellungen

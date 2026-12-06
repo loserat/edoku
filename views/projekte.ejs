@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
   <head>
-    <%- include("partials/head", { pageTitle: "Projekte" }) %>
+    <%- include("partials/head", { pageTitle: "Projekte" }) %><link rel="stylesheet" href="/css/components/project-lifecycle.css">
   </head>
   <body>
     <%# Projektmanager: aktuelles Projekt anzeigen, aktive Projekte öffnen und Archivstatus verwalten. %>
@@ -26,7 +26,7 @@
         <%# * INFO: Die Projektübersicht zeigt nur das aktuell geöffnete Projekt. Die Auswahl liegt links im Projektmanager. %>
         <section class="project-manager-layout" id="projekt-auswahl">
           <div class="project-dashboard">
-            <header class="project-editor-heading"><div><p class="eyebrow">Aktuelles Projekt</p><h2><%= currentProject ? (currentProject.projektname || currentProject.id) : "Projekt auswählen" %></h2></div><a class="button-link secondary" href="/dashboard">Übersicht →</a></header>
+            <header class="project-editor-heading"><div><p class="eyebrow">Aktuelles Projekt</p><h2><%= currentProject ? (currentProject.projektname || currentProject.id) : "Projekt auswählen" %></h2></div><div class="project-lifecycle-actions"><% if(currentProject){ %><%- include("partials/projectLifecycleAction",{project:currentProject}) %><% } %><a class="button-link secondary" href="/dashboard">Übersicht →</a></div></header>
             <% if (currentProject) { %><%- include("partials/projectMasterForm") %><%- include("partials/projectAreasForm") %><% } %>
           </div>
         </section>
@@ -61,7 +61,7 @@
                     <td><span class="badge off"><%= project.status %></span></td>
                     <td><%= project.erstelltAm || "-" %></td>
                     <td><%= project.geaendertAm || "-" %></td>
-                    <td class="actions-cell">
+                    <td class="actions-cell"><%- include("partials/projectLifecycleAction",{project}) %>
                       <% if (project.status !== "geloescht") { %>
                         <form action="/projekte/<%= project.id %>/oeffnen" method="post">
             <%- include("partials/formSecurity") %><button type="submit">Öffnen</button></form>
@@ -77,7 +77,8 @@
         </section>
       </div>
     </main>
+    <%- include("partials/projectLifecycleDialog") %>
     <%- include("partials/footer") %>
-    <script src="/js/app.js"></script>
+    <script src="/js/app.js"></script><script src="/js/project-lifecycle.js"></script>
   </body>
 </html>

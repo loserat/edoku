@@ -657,10 +657,10 @@ app.get("/dashboard", requireAuth, async (req, res, next) => {
 app.get("/projekte", requireAuth, async (req, res, next) => {
   try {
     if (!res.locals.currentProjectId || req.query.neu === '1') return res.render('projectStart', { active: 'projekte', additionalProject: Boolean(res.locals.currentProjectId) });
-    const projects=await listProjects(ROOT_DIR,req.user.id);
+    const projects=require('./services/projectLifecycleService').withStatusControls(ROOT_DIR,await listProjects(ROOT_DIR,req.user.id));
     if(req.query.ansicht!=='projekt') {
       res.set('Cache-Control','no-store');
-      return res.render('projectsOverview',{active:'projekte',projects,projectOverviewActive:true});
+      return res.render('projectsOverview',{active:'projekte',projects,projectOverviewActive:true,initialProjectFilter:['aktiv','archiviert'].includes(req.query.status)?req.query.status:'all'});
     }
     const data = await loadCurrent(req);
     res.render("projekte", {
@@ -706,10 +706,17 @@ app.post("/projekte/:projectId/oeffnen", requireAuth, async (req, res) => {
   }
 });
 
-app.post("/projekte/:projectId/archivieren", requireAuth, async (req, res) => {
-  await updateProjectStatus(ROOT_DIR, req.user.id, req.params.projectId, "archiviert");
-  redirectWithFlash(res, "/projekte", "success", "Projekt wurde archiviert.");
-});
+for (const operation of ['archivieren','reaktivieren']) {
+  app.post('/projekte/:projectId/'+operation, requireAuth, async (req,res,next) => {
+    try {
+      const result=await require('./services/projectLifecycleService').changeStatus(ROOT_DIR,req.user.id,req.params.projectId,operation,req.body);
+      const message=operation==='archivieren'?'Projekt wurde archiviert. Daten und Freigaben bleiben erhalten.':'Projekt wurde wieder aktiviert.';
+      const redirect='/projekte?'+new URLSearchParams({status:result.status,success:message});
+      if(req.get('Accept')?.includes('application/json'))return res.json({ok:true,...result,message,redirect});
+      return res.redirect(redirect);
+    } catch(error) { next(error); }
+  });
+}
 
 app.post("/projekte/:projectId/loeschen", requireAuth, async (req, res) => {
   await updateProjectStatus(ROOT_DIR, req.user.id, req.params.projectId, "geloescht");

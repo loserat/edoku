@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.8.2 – Projektarchiv direkt bedienen
+
+Projektübersicht und geöffnete Projektdaten bieten „Archivieren“ beziehungsweise „Wieder aktivieren“ mit einer zentrierten Bestätigung und eindeutigem Projektnamen. Im Archiv steht die Wiederaktivierung ebenfalls direkt bereit. Nach der Aktion ist der passende Aktiv-/Archivfilter ausgewählt; das aktuell geöffnete Projekt wird nicht automatisch gewechselt.
+
+Die Statusänderung prüft Rechte, Mandant, Besitzer und die Revision des konkreten Zielprojekts. Veraltete Formulare, mehrdeutige Projektkennungen und gelöschte Projekte werden abgewiesen. Nur der Status und die zugehörigen Metadaten ändern sich; Geräte, Quellen, Dateien, Historie und Einzeldateifreigaben bleiben erhalten. Beide Aktionen werden protokolliert. Keine Änderung des API-/MCP-Vertrags oder Datenbankschemas.
+
 ## 0.8.1 – Konfliktrücksetzung vor der Antwort
 
 Beim Leistungsbereichseditor wird die SQLite-Transaktion vor der HTTP-Antwort ausdrücklich abgeschlossen. Scheitert sie an einer zwischenzeitlichen Projektänderung, werden vorbereitete globale Formulartexte vor der Fehlerantwort wiederhergestellt. Damit sieht auch ein Client in einem anderen Prozess nach einem 409 bereits den zurückgesetzten Stand. Konkurrierende Projektdaten und bestehende Freigaben bleiben erhalten.

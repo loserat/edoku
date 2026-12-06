@@ -1,5 +1,11 @@
 # Tests
 
+## Projektarchiv ab 0.8.2
+
+`project-lifecycle.test.js` testet die echten GUI-Wege für ein fremd zum aktuell geöffneten ausgewähltes eigenes Projekt und das aktuell geöffnete Projekt: Archivieren/Wiederaktivieren, korrekter Filter, unveränderte Projektauswahl, Originaldatei-Hashes, alle übrigen Datenbanktabellen einschließlich Geräte/Vorschläge/Freigaben/Zugänge, Mandanten-/Besitzerbindung, CSRF, Viewer, veraltete Revisionen, Wiederholungen und Ausschluss gelöschter Projekte. Die vorhandene Mandantenprüfung verwendet die tatsächlich gerenderten projektbezogenen Aktionsfelder; beide Aktionen müssen im Audit erscheinen.
+
+Im Browser zusätzlich: zentrierte Bestätigung mit Projektname, Abbrechen/Escape ohne POST, bewusste Aktion, Archivfilter, Wiederaktivierung aus dem Archiv, paralleles zweites Fenster mit sichtbarem Konflikt und breite/schmale Hell-/Dunkel-Ansichten. Produktionsdaten nicht als Testbestand verwenden.
+
 ## Konfliktrücksetzung ab 0.8.1
 
 `area-settings-gui.test.js` provoziert einen echten konkurrierenden SQLite-Commit und prüft unmittelbar vor dem Senden der 409-JSON-Antwort, dass die globalen Formularbytes bereits wiederhergestellt sind. Fremde Projektänderungen, ursprüngliche Formatierung und Rohmetadaten bleiben erhalten; keine Wartezeit zur Kaschierung einer verspäteten Rücksetzung.

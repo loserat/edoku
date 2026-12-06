@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const root=document.querySelector('[data-projects-overview]');if(!root)return;
   if(location.hash==='#projekt-archiv'){location.replace('/projekte?ansicht=projekt#projekt-archiv');return;}
   const rows=[...root.querySelectorAll('[data-project-row]')],filters=[...root.querySelectorAll('[data-project-filter]')];
-  const search=root.querySelector('[data-project-search]'),states=new Map();let filter='all',page=0,queue=[],active=0;
+  const search=root.querySelector('[data-project-search]'),states=new Map();let filter=['aktiv','archiviert'].includes(root.dataset.projectInitialFilter)?root.dataset.projectInitialFilter:'all',page=0,queue=[],active=0;
   function apply(row,value){
     const status=row.querySelector('[data-project-status]'),meter=row.querySelector('[data-project-meter]');
     status.dataset.state=value.state;

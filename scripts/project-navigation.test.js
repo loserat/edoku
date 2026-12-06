@@ -52,7 +52,15 @@ test('Projektverwaltung vereint Stammdaten und Leistungsbereiche und schützt Pr
         const token = revision(page.html); assert.match(token, /^same:\d+$/);
         for (const form of forms(page.html).filter(form => /method="post"/.test(form))) {
           assert.match(form, new RegExp('name="_csrf" value="' + b.csrf + '"'));
-          assert.match(form, new RegExp('name="_projectRevision" value="' + token + '"'));
+          if (/data-project-lifecycle[ >]/.test(form)) {
+            const target = form.match(/action="\/projekte\/([^/]+)\/(?:archivieren|reaktivieren)"/)[1];
+            const version = f.db.prepare("SELECT version FROM project_data_revisions WHERE user_id='alice' AND project_id=?").get(target).version;
+            assert.match(form, new RegExp('name="_targetRevision" value="' + target + ':' + version + '"'));
+            assert.match(form, /name="_projectOwnerId" value="alice"/);
+            assert.match(form, /name="_projectTenantId" value="tenant_[a-f0-9]+"/);
+          } else {
+            assert.match(form, new RegExp('name="_projectRevision" value="' + token + '"'));
+          }
         }
         if (route === '/projekte?ansicht=projekt') {
           const master = forms(page.html).find(form => /action="\/projekt"/.test(form));

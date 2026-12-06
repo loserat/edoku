@@ -1,0 +1,6 @@
+<% if(typeof user !== 'undefined' && user.role !== 'viewer' && project.statusRevision && ['aktiv','archiviert'].includes(project.status)){ const archive = project.status === 'aktiv'; %>
+<form action="/projekte/<%= project.id %>/<%= archive ? 'archivieren' : 'reaktivieren' %>" method="post" class="project-lifecycle-form" data-project-lifecycle data-project-title="<%= project.projektname || project.id %>" data-project-operation="<%= archive ? 'archive' : 'reactivate' %>">
+  <%- include('formSecurity',{projectDataRevision:''}) %>
+  <input type="hidden" name="_projectOwnerId" value="<%= project.userId %>"><input type="hidden" name="_projectTenantId" value="<%= project.tenantId %>"><input type="hidden" name="_targetRevision" value="<%= project.statusRevision %>">
+  <button type="submit" class="secondary project-lifecycle-button"><%- include('icon',{name:archive ? 'archive' : 'project'}) %><span><%= archive ? 'Archivieren' : 'Wieder aktivieren' %></span></button>
+</form><% } %>

@@ -1,5 +1,9 @@
 # Update und Datenerhalt
 
+## Projektarchiv 0.8.2
+
+Keine Datenmigration und kein automatischer Statuswechsel. Archivieren und Wiederaktivieren erfolgen nur durch die bewusste GUI-Aktion. Alte ungebundene Statusformulare werden abgewiesen; Projektliste neu laden. Vor lokaler Aktivierung weiterhin vollständige Sicherung und getrennte Wiederherstellungsprobe durchführen.
+
 ## Konfliktschutz 0.8.1
 
 Keine Migration. Vorbereitete globale Formulartexte werden bei einem abgewiesenen Projektcommit bereits vor der Antwort zurückgesetzt. Vollständige Sicherung und getrennte Wiederherstellungsprobe bleiben vor der lokalen Aktivierung erforderlich.

@@ -21,8 +21,8 @@ function actionFor(req) {
   if (ACTIONS.has(req.path)) return ACTIONS.get(req.path);
   const account = req.path.match(/^\/einstellungen\/benutzer\/[^/]+\/(rolle|status|passwort)$/);
   if (account) return { rolle: "account.role", status: "account.status", passwort: "account.password" }[account[1]];
-  const project = req.path.match(/^\/projekte\/[^/]+\/(oeffnen|archivieren|loeschen|exportieren)$/);
-  if (project) return { oeffnen: "project.open", archivieren: "project.archive", loeschen: "project.delete", exportieren: "archive.export" }[project[1]];
+  const project = req.path.match(/^\/projekte\/[^/]+\/(oeffnen|archivieren|reaktivieren|loeschen|exportieren)$/);
+  if (project) return { oeffnen: "project.open", archivieren: "project.archive", reaktivieren: "project.reactivate", loeschen: "project.delete", exportieren: "archive.export" }[project[1]];
   if (req.path.startsWith("/einstellungen/")) return "settings.change";
   if (/^\/anhaenge\/[^/]+\/loeschen$/.test(req.path)) return "attachment.delete";
   return "";
