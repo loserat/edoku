@@ -1,5 +1,17 @@
 # Release Notes
 
+## 0.8.4 – Ruhigeres Fenster zur Dateiprüfung
+
+Das zentrierte Prüffenster nutzt einen kompakten Dateikopf, eine größere PDF-Fläche und eine klar abgegrenzte Seitenleiste. Reiter für Datei, Zuordnung, Quelle und Vergleich sowie der feste Entscheidungsbereich bleiben am Desktop erreichbar. Allgemeine Hinweise werden kurz bei der Einzelentscheidung angezeigt; unklare Browserquellen und technische Prüfsperren bleiben ausdrücklich hervorgehoben.
+
+Die PDF-Vorschau startet mit einer vollständig eingepassten Seite. „Einpassen“, „Breite“ und der Original-Link sind direkt erreichbar. Die Vorschau folgt Größenänderungen; beim Seitenwechsel beginnt die Ansicht oben. Die Entscheidung bleibt manuell pro Datei, mit unverändertem serverseitigem Quellen-/Artikel-, Versions- und Freigabeschutz. Keine Änderung von API/MCP, Projektdaten oder bereits erzeugten PDFs.
+
+## 0.8.3 – Firmenanschrift mit Vorschau
+
+Unter Einstellungen → Firma lassen sich Straße, Hausnummer, Adresszusatz, Postleitzahl, Ort und optionales Land einzeln eingeben. Die Vorschau zeigt sofort den formatierten Adressblock. Für Postfach- und internationale Sonderanschriften bleibt die freie Eingabe verfügbar. Bestehende Anschriften werden nicht automatisch zerlegt oder verändert.
+
+Firmendaten werden bewusst gemeinsam gespeichert; Verwerfen setzt den letzten gespeicherten Stand zurück. Zwischenzeitliche Firmen- oder Mandantenänderungen werden erkannt, ohne den Entwurf zu überschreiben. Die vorhandene Anschrift bleibt die Quelle für neu erzeugte PDFs; vorhandene Dokumente, Logos, persönliche Profile, Daten und Dateifreigaben bleiben erhalten. Keine Änderung des API-/MCP-Vertrags oder Datenbankschemas.
+
 ## 0.8.2 – Projektarchiv direkt bedienen
 
 Projektübersicht und geöffnete Projektdaten bieten „Archivieren“ beziehungsweise „Wieder aktivieren“ mit einer zentrierten Bestätigung und eindeutigem Projektnamen. Im Archiv steht die Wiederaktivierung ebenfalls direkt bereit. Nach der Aktion ist der passende Aktiv-/Archivfilter ausgewählt; das aktuell geöffnete Projekt wird nicht automatisch gewechselt.

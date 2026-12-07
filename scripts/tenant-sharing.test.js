@@ -184,7 +184,9 @@ test('Mandant: persönliche Einstellungen bleiben für Benutzer offen, Firmendat
     assert.equal((await member('/einstellungen/mandant',{firma:'Nicht erlaubt'},{Accept:'application/json'})).response.status,403);
     assert.deepEqual(company.tenantForUser('colleague').company,beforeCompany);
     assert.equal(company.tenantForUser('founder').canManageCompany,true);
-    assert.equal((await manager('/einstellungen/mandant',{firma:'Künstliche Firmenverwaltung'},{Accept:'application/json'})).response.status,200);
+    const companyPage=(await manager('/einstellungen')).text;
+    const companyFields=Object.fromEntries(['_companyRevision','_companyTenantId'].map(key=>[key,companyPage.match(new RegExp('name="'+key+'" value="([^"]+)"'))[1]]));
+    assert.equal((await manager('/einstellungen/mandant',{...companyFields,adressModus:'frei',anschrift:'',firma:'Künstliche Firmenverwaltung'},{Accept:'application/json'})).response.status,200);
     assert.equal(company.tenantForUser('founder').company.firma,'Künstliche Firmenverwaltung');
     const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf5kAAAAASUVORK5CYII=','base64');
     const upload=(field='logo')=>{const body=new FormData();body.set(field,new Blob([png],{type:'image/png'}),'synthetic.png');return body;};

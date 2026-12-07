@@ -161,6 +161,7 @@ if (!existingDatabase) {
 }
 projectStore.configureProjectDataStore(ROOT_DIR, connection());
 const tenantAccess = require("./services/tenantService");
+const companyAddresses = require("./services/companyAddressService");
 const creatorProfiles = require("./services/creatorProfileService");
 creatorProfiles.initializeLegacyCreators(ROOT_DIR, listUsers().map(account => account.id));
 
@@ -1016,6 +1017,7 @@ async function renderSettings(req, res, { createdToken = null, integrationError 
       }
     })) : [];
     const policySnapshot=await systemPolicy.snapshot();
+    const currentTenant = tenantAccess.tenantForUser(req.user.id);
     res.render("einstellungen", {
       active: "einstellungen",
       systemSettings: data.systemSettings,
@@ -1035,7 +1037,8 @@ async function renderSettings(req, res, { createdToken = null, integrationError 
       availableProjects: (await listProjects(ROOT_DIR, req.user.id)).filter(project => project.status !== "geloescht"),
       integrationOrigin: process.env.APP_ORIGIN || `${req.protocol}://${req.get("host")}`,
       users: managedProfiles,
-      currentTenant: tenantAccess.tenantForUser(req.user.id),
+      currentTenant,
+      companyAddress: companyAddresses.view(currentTenant),
       tenants: isSystemAdmin ? tenantAccess.listTenants() : [],
       personalProfile: data.systemSettings.personalProfile,
       personalProfileRevision: creatorProfiles.revisionForProfile(data.systemSettings.personalProfile),
@@ -1309,7 +1312,14 @@ function requireCompanyManager(req,res,next) {
   next();
 }
 app.post('/einstellungen/mandant', requireAuth, (req,res) => {
-  try { tenantAccess.updateCompany(req.user.id,Object.fromEntries(['firma','anschrift','telefon','email','webseite'].map(key=>[key,String(req.body[key]||'').trim()])));okOrRedirect(req,res,'/einstellungen#mandant','Firmendaten gespeichert.'); }
+  try {
+    const saved = companyAddresses.save(req.user.id, req.body);
+    if (req.get('Accept')?.includes('application/json')) {
+      return res.json({ ok:true, companyRevision:saved.revision, anschrift:saved.anschrift,
+        message:saved.changed ? 'Firmendaten gespeichert.' : 'Keine Änderungen.' });
+    }
+    okOrRedirect(req,res,'/einstellungen#mandant','Firmendaten gespeichert.');
+  }
   catch(error) {fail(req,res,'/einstellungen#mandant',error);}
 });
 app.get('/einstellungen/ersteller-logo', requireAuth, async (req,res,next) => {

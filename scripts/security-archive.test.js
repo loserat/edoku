@@ -277,7 +277,9 @@ test("HTTP: CSRF, Rollen, Cookies und Speicherfehler greifen im echten Server",a
     const dir=path.join(scopedProjectRoot(f.root,"alice","same"),"data/geraetelisten.json");await fs.rename(dir,dir+".original");await fs.mkdir(dir);
     const failed=await post("/geraetelisten",a,{_csrf:a.csrf});assert.ok([403,500].includes(failed.status));assert.equal((await failed.json()).ok,false);
     assert.equal(await fs.readFile(dir+".original","utf8"),"[]\n");
-    const admin=await post("/einstellungen/mandant",b,{_csrf:b.csrf,firma:"Neutrale Testfirma"});assert.equal(admin.status,200);
+    const companyHtml=await (await fetch(app.base+"/einstellungen",{headers:{Cookie:b.cookie}})).text();
+    const companyFields=Object.fromEntries(["_companyRevision","_companyTenantId"].map(key=>[key,companyHtml.match(new RegExp('name="'+key+'" value="([^"]+)"'))[1]]));
+    const admin=await post("/einstellungen/mandant",b,{...companyFields,_csrf:b.csrf,adressModus:"frei",anschrift:"",firma:"Neutrale Testfirma"});assert.equal(admin.status,200);
     const malformed=await fetch(app.base+"/login",{headers:{Cookie:"kaputt=%XX"}});assert.equal(malformed.status,200);
     const archive=await fetch(app.base+"/projektarchiv/download?pfad=storage/app.db",{headers:{Cookie:a.cookie,Accept:"application/json"}});assert.ok([400,403].includes(archive.status));
     // Alle serverseitig gerenderten POST-Formulare tragen den Token, einschließlich Multipart.

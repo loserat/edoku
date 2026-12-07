@@ -2,7 +2,7 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.2` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.4` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.31.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.32.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
@@ -18,6 +18,14 @@
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v2` | `services/documentationMaterialPolicy.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
+
+## Dateiprüfung 0.8.4
+
+Neues GUI-Layout und anpassbare PDF-Vorschau erhöhen nur die Anwendungsversion. Quellen-/Artikelprüfung, manuelle Einzelentscheidung, HTTP-API 3.31.0, MCP 3.32.0 und Datenbankschema unverändert. Keine Änderung vorhandener Originale oder PDFs.
+
+## Firmenanschrift 0.8.3
+
+Strukturierte Adresseingabe mit Vorschau und revisionsgeschütztem gemeinsamem GUI-Speicherweg erhöht nur die Anwendungsversion. Die formatierte Anschrift wird im vorhandenen Firmenobjekt weitergeführt; strukturierte Felder sind additive Metadaten ohne Schemamigration. Öffentliche API/MCP und Dateifreigaben unverändert.
 
 ## Projektarchiv 0.8.2
 
