@@ -87,9 +87,19 @@ test('Audit schreibt inkrementell, rotiert verlustfrei und erkennt Änderungen h
 });
 
 const { spawn } = require('node:child_process');
-async function programFixture(t) {
+async function programFixture(t, { auditBarrier = false } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'edoku-hardening-http-'));
   for (const name of ['server.js','package.json','services','src','views','public','data','config','templates','docs']) await fs.cp(path.join(source,name),path.join(root,name),{recursive:true});
+  if (auditBarrier) {
+    // Nur in der getrennten Testkopie: der HTTP-Response ist bereits beim Client,
+    // während der asynchrone Audit-Abschluss noch schreibt. Im Schreiberprozess
+    // auf dessen Queue warten; Integritätsfehler werden beim anschließenden Lesen
+    // weiterhin uneingeschränkt geprüft. Keine Route in der echten Anwendung.
+    const file = path.join(root, 'server.js'), text = await fs.readFile(file, 'utf8');
+    const marker = 'app.use((req, res) => {\n  res.status(404)';
+    assert.ok(text.includes(marker));
+    await fs.writeFile(file, text.replace(marker, "app.get('/__test_audit_flush', async (_req, res) => { await audit.flush(); res.status(204).end(); });\n" + marker));
+  }
   await fs.symlink(path.join(source,'node_modules'),path.join(root,'node_modules'),'dir');
   t.after(() => fs.rm(root,{recursive:true,force:true})); return root;
 }
@@ -116,7 +126,7 @@ test('Produktionsserver ohne eigene Erstzugänge stoppt vor Anlage einer Datenba
 });
 
 test('Echte HTTP-Kette schützt gespeicherte Anhangstitel, begrenzt Bodies und protokolliert keine CSRF-Flut', async t => {
-  const root=await programFixture(t),password='Synthetic-hardening-owner-2026';
+  const root=await programFixture(t,{auditBarrier:true}),password='Synthetic-hardening-owner-2026';
   const app=await launch(root,{EDOKU_INITIAL_ADMIN_LOGIN:'security-test',EDOKU_INITIAL_ADMIN_PASSWORD:password});
   assert.equal(app.failed,undefined,app.logs);
   const audit=createAuditService(root),cookieJar=new Map();
@@ -147,6 +157,7 @@ test('Echte HTTP-Kette schützt gespeicherte Anhangstitel, begrenzt Bodies und p
     }
     const bypass=await fetch(app.base+'/LOGIN/',{method:'POST',redirect:'manual',headers:{Cookie:[...cookieJar].map(([k,v])=>k+'='+v).join('; ')},body:new URLSearchParams({_csrf:csrf,email:'security-test',password:'wrong'})});assert.equal(bypass.status,404);await bypass.text();
     assert.deepEqual(await fs.readFile(path.join(root,'config/systemEinstellungen.json')),settingsBefore);
+    const flushed=await get('/__test_audit_flush');assert.equal(flushed.response.status,204);
     const before=await audit.read();assert.ok(before.some(x=>x.event==='login'&&x.outcome==='success'));
     let limited=false;for(let i=0;i<65;i++){const response=await fetch(app.base+'/login',{method:'POST',body:new URLSearchParams({email:'nobody'})});await response.text();if(response.status===429){assert.ok(response.headers.get('retry-after'));limited=true;break;}assert.equal(response.status,403);}
     assert.ok(limited);assert.deepEqual(await audit.read(),before);
