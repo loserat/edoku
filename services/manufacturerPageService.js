@@ -68,7 +68,7 @@ function abbLibraryPdfEndpoint(u){
  for(const [name,value] of u.searchParams){const key=name.toLowerCase();if(!allowed.has(key)||values.has(key))return false;values.set(key,value);}
  const document=values.get('documentid')||'';
  return values.get('action')==='Launch'&&/^[a-z0-9][a-z0-9_-]{4,63}$/i.test(document)&&/[a-z]/i.test(document)&&/\d/.test(document)
-  &&(!values.has('documentpartid')||values.get('documentpartid')==='')
+  &&(!values.has('documentpartid')||/^[a-z0-9_-]{0,16}$/i.test(values.get('documentpartid')))
   &&(!values.has('languagecode')||/^[a-z]{2}(?:[-_][a-z]{2})?$/i.test(values.get('languagecode')))
   &&(!values.has('launchparam')||values.get('launchparam')===''||/^#page=[1-9]\d{0,4}$/.test(values.get('launchparam')));
 }

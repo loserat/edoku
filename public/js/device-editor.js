@@ -72,7 +72,7 @@
     const variants = row.querySelector('[data-device-variants]'); variants.replaceChildren();
     form.querySelectorAll('[name^="fields["]').forEach(input => {
       const name = input.name.slice(7, -1);
-      if (['hersteller', 'typ', 'system', 'beschreibung', 'bemerkung'].includes(name) || !input.value) return;
+      if (['hersteller', 'typ', 'system', 'beschreibung', 'bemerkung', 'kennungsQuelle', 'gtinArt'].includes(name) || !input.value) return;
       const label = input.labels?.[0]?.querySelector('span')?.textContent.trim() || name;
       const span = document.createElement('span'); span.textContent = label + ': ' + input.value; variants.append(span);
     });

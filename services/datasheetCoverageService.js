@@ -139,7 +139,7 @@ function createDatasheetCoverageService(root) {
           const review = records.findLast(row => row.articleId === group.id && row.review?.fingerprint === recovery.fingerprint)?.review;
           if (review) search.review = {reason:review.reason,sources:review.sources.slice(0,2),recordedAt:review.recordedAt};
         }
-        items.push({ ...(recovery ? {recovery} : {}), ...(blocker&&['blocked','not_found'].includes(status)?{blocker}:{}), id: group.id, manufacturer: group.manufacturer, model: group.model, variant: group.variant, description: group.description, status,
+        items.push({ ...(recovery ? {recovery} : {}), ...(blocker&&['blocked','not_found'].includes(status)?{blocker}:{}), identifiers: require('./articleIdentifierService').discovery(group.manufacturer,group.model,group.rows), id: group.id, manufacturer: group.manufacturer, model: group.model, variant: group.variant, description: group.description, status,
           references: group.references, uncoveredReferences, linkedPositions: linked.length, proposedPositions: remaining.length - uncoveredReferences.length,
           documents: [...documents.values()], reusable: reusable.map(doc => publicDoc(doc)), rejected: [...rejected.values()], ...(withdrawn.size ? { withdrawn: [...withdrawn.values()] } : {}), ...(candidateGroups.length?{candidateGroups}:{}), search });
       }

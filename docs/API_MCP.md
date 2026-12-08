@@ -2,7 +2,25 @@
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.33.0**, MCP **3.34.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.35.0**, MCP **3.36.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+
+## Katalog-Prüfweg ab API 3.35.0 / MCP 3.36.0
+
+`edoku_propose_document` und `POST /projects/{projectId}/assistant/jobs/{jobId}/manufacturer-documents` akzeptieren optional `metadata.catalogueId` für Datenblätter. Gemeint ist die veröffentlichte Dokument-ID des Katalogs, keine Artikelnummer. `manufacturerPageUrl` muss die eigene beschriftete Veröffentlichungskarte mit echtem `sourceUrl`-Anker enthalten; bei veröffentlichtem Teil ist auch dieser gebunden. Suchparameter oder eine fremde Nachbarkarte genügen nicht. Keine Kombination mit `compatibilitySource`.
+
+Produktregel V23 indexiert das unveränderte PDF begrenzt und prüft eigene geometrische Typ-/Bestellnummerzeilen. `verification.inspectionScope=catalogue_article_rows` und `verification.catalogue` nennen Indexumfang, vollständige Indexierung, Fundseiten, Dokument-ID und Teil. `truncated=true` bleibt sichtbar, wenn nur Fundseiten extrahiert sind; das bedeutet bei diesem spezialisierten Weg keine vollständige Textausgabe oder fachliche Katalogprüfung. Grenzen: 15 MiB Original, 128 Seiten, 2 Mio. Indexzeichen, 12 Fundseiten, 90.000 Fundzeichen, 12.000 Zeichen je Seite und unverändert 1.200 Tabellenzellen / 12.000 Zellzeichen. Zeit-/Ausgabe-/Layoutgrenzen sperren mit technischem Befund. Keine OCR oder Skriptausführung.
+
+Mehrere Gerätebezüge im selben Originalvorschlag vermeiden Dubletten. Bestehende SHA-/Metadatenkonflikte werden nicht überschrieben. `edoku_link_existing_document` prüft bei neuen Katalogbezügen das bereits freigegebene Original unter der aktuellen Regel erneut; kein neuer Freigabestatus. Browserbelege behalten Zeit-, Ursprungs- und Hashbindung sowie zusätzliche manuelle Quellenbestätigung. [Fachregeln](PRODUKTPRUEFUNG.md#katalogprüfung-v23).
+
+## Artikelkennungen ab API 3.34.0 / MCP 3.35.0
+
+Geräte-Patches und strukturierte Materialkandidaten unterstützen zusätzlich `gtin`, `gtinArt` (`product`, `packaging`, `unknown` oder leer), `bestellnummer` und `kennungsQuelle`. Kennungen als Text übergeben; Originalschreibweise/führende Nullen bleiben erhalten. Neue GTIN benötigt 8/12/13/14 Ziffern mit Prüfziffer, optional durch Leerzeichen/Bindestriche gegliedert. Eine gültige Prüfziffer ist kein Herkunfts-, Produktregistrierungs- oder Einbaubeleg. Ohne belegte Art `unknown` verwenden. Der Quellhinweis bleibt intern; Materialquelle und Originalzitat werden weiterhin über `evidence` gespeichert.
+
+Materialzuordnung mit angegebenen Kennungen muss zu genau diesen Kennungen am Gerät passen. Fehlende/abweichende Werte werden nicht still überschrieben oder beim Verknüpfen verworfen. Geräteidentität und vorhandene Dateibezüge bleiben erhalten.
+
+Datenblattartikel und `nextAction.article.identifiers` enthalten den begrenzten Suchplan `article_identifier_search_v1`. Herstellerbestellnummer vor Produkt-GTIN vor vollständigem Typ priorisieren; `conflict`/`invalid` offen klären. Kennungsgruppen sind auf drei Einträge begrenzt, `moreIdentifiers` nennt weitere; bei Bedarf Gerätepositionen gezielt lesen. Produktgruppierung und Artikelkennungen bleiben stabil. Ein ergänzender Suchlink `alternative` führt zur externen Websuche auf ausschreiben.de und ist ausschließlich `discovery_only`. Kein automatisches Abfragen, kein neuer Publisher, keine Projekt-/Quellhinweise im Suchlink. Anschließend weiterhin offizielle Herstellerproduktseite und gebundenes Original-PDF regulär prüfen.
+
+Eigene gespeicherte Produkt-GTIN wird gegen eindeutig zugeordnete Hersteller-GTIN geprüft; ein Widerspruch liefert `stored_product_gtin_conflict`. Die Kennung darf niemals eine fehlende Typ-/Variantenbindung ersetzen. Keine neue Artikelentscheidung oder Dateifreigabe. 72 REST-Operationen / 61 Werkzeuge unverändert; paginierter MCP-Katalog und Antwortgrenzen bleiben erhalten. Geräte-Feldziele werden gegen die gelesene Feldbeschreibung geprüft; deren Namen werden nicht in jeder Werkzeugbeschreibung wiederholt.
 
 ## Kompakte Exportaufträge und Produktseiten V22
 

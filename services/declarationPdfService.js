@@ -1,103 +1,94 @@
-// Projektbezogene Erklärungen: gespeicherte Aussagen bleiben von Unterzeichnung
-// und tatsächlich geführten Prüf-/Messnachweisen getrennt.
+const { PDF_THEME: theme, applyTextRole } = require('./pdfThemeService');
+const { contentBox, writeProjectHeader, writePageFooters } = require('./pdfLayoutService');
+
+// One page is a measured layout constraint, never permission to shorten statements.
 function writeDeclaration(doc, { project, template, title, areas, norms, statements, drawLogo, drawSignature = () => {}, signatureName = '' }) {
-  const left = doc.page.margins.left, width = doc.page.width - left - doc.page.margins.right;
-  const bodySize = template.fontSizeBody || 10;
-  const bottom = 86;
-  const body = () => doc.font('Helvetica').fontSize(bodySize).fillColor('#172033');
-  const text = value => String(value || '').trim();
-  const unknown = value => text(value) || 'Nicht angegeben';
-  const continuation = () => {
-    doc.page.margins.bottom = bottom;
-    doc.font('Helvetica-Bold').fontSize(9).fillColor('#475569').text('Konformitätserklärung - Fortsetzung', left, doc.page.margins.top, { width });
-    doc.font('Helvetica').fontSize(8).text([unknown(project.projektname), text(project.projektnummer)].filter(Boolean).join(' | '), left, doc.y + 3, { width });
-    doc.y += 15;
-    // PDFKit starts automatically continued text at the new top margin.
-    doc.page.margins.top = doc.y;
-    body();
-  };
-  doc.page.margins.bottom = bottom;
-  doc.on('pageAdded', continuation);
-  const ensure = height => { if (doc.y + height > doc.page.height - bottom) doc.addPage(); };
-  function paragraph(value, options = {}) {
-    body();
-    const content = String(value || ''), height = doc.heightOfString(content, { width, lineGap: 2 });
-    ensure(Math.min(height + 8, 90));
-    doc.text(content, left, doc.y, { width, lineGap: 2, ...options }); doc.moveDown(0.55);
-  }
-  function section(number, label) {
-    ensure(55);
-    const y = doc.y + 5;
-    doc.strokeColor('#dbe2eb').lineWidth(0.5).moveTo(left, y).lineTo(left + width, y).stroke();
-    doc.font('Helvetica-Bold').fontSize(10).fillColor('#243955').text(number + '  ' + label, left, y + 9, { width });
-    doc.y += 9; body();
-  }
-  function row(label, value) {
-    body(); const valueWidth = width - 132, height = doc.heightOfString(value, { width: valueWidth, lineGap: 1 });
-    ensure(Math.min(height + 9, 80)); const y = doc.y;
-    doc.font('Helvetica-Bold').fontSize(8).fillColor('#64748b').text(label, left, y + 1, { width: 122 });
-    body(); doc.text(value, left + 132, y, { width: valueWidth, lineGap: 1 }); doc.moveDown(0.5); doc.x = left;
-  }
-  if (template.showProjectHeader) {
-    doc.font('Helvetica-Bold').fontSize(8).fillColor('#64748b').text('PROJEKTBEZOGENE ERKLÄRUNG', left, doc.y, { width: width - 100 });
-    if (drawLogo) drawLogo({ x: left + width - 88, y: doc.y - 10, width: 88, height: 30 });
-    doc.y += 22;
-  }
-  doc.font('Helvetica-Bold').fontSize(template.fontSizeTitle || 18).fillColor('#172033').text(title, left, doc.y, { width, align: template.titleAlign || 'left' });
-  doc.font('Helvetica').fontSize(8).fillColor('#64748b').text('Erklärung des ausführenden Unternehmens - zur fachlichen Prüfung und Unterzeichnung', left, doc.y + 7, { width });
-  doc.y += 13;
-
-  section('1', 'Projekt und ausführendes Unternehmen');
-  row('Projekt / Projektnummer', [unknown(project.projektname), text(project.projektnummer) || 'Projektnummer nicht angegeben'].join(' | '));
-  row('Auftraggeber', unknown(project.auftraggeber));
-  row('Ausführungsort / Anlage', [text(project.liegenschaft), text(project.ortDerAusfuehrung)].filter(Boolean).join('\n') || 'Nicht angegeben');
-  row('Ausführendes Unternehmen', [text(project.ausfuehrendeFirma) || 'Unternehmen nicht angegeben', text(project.firmenanschrift) || 'Anschrift nicht angegeben'].join('\n'));
-
-  section('2', 'Gegenstand und Geltungsbereich');
-  if (template.showLeistungsbereich) row(areas.length > 1 ? 'Leistungsbereiche' : 'Leistungsbereich', areas.join('\n') || 'Nicht angegeben');
-  row('Maßnahme / Auftrag', [text(project.baumassnahme), project.auftragsNr ? 'Auftrag: ' + project.auftragsNr : ''].filter(Boolean).join('\n') || 'Nicht angegeben');
-  paragraph('Diese Erklärung gilt ausschließlich für die durch das oben genannte Unternehmen ausgeführten Arbeiten dieses Leistungsumfangs. Nicht bearbeitete Bestandsanlagen und Leistungen anderer Unternehmen sind nicht umfasst.');
-
-  if (template.showNormen) {
-    section('3', 'Technische Grundlagen');
-    if (norms.length) for (const norm of norms) paragraph('• ' + norm);
-    else paragraph(template.normenFallback || 'Konkrete technische Grundlagen sind vor Unterzeichnung zu ergänzen.');
-  }
-  section(template.showNormen ? '4' : '3', 'Erklärung zur Ausführung');
-  for (const statement of statements) {
-    if (statements.length > 1 && template.showLeistungsbereich) {
-      ensure(55); doc.font('Helvetica-Bold').fontSize(bodySize).fillColor('#243955').text(statement.areas.join(', '), left, doc.y, { width }); doc.moveDown(0.4);
+  const { left, width, bottom } = contentBox(doc), start = doc.y;
+  const bodySize = template.fontSizeBody || theme.sizes.body;
+  const string = value => String(value ?? '').trim();
+  const unknown = value => string(value) || 'Nicht angegeben';
+  const spacing = template.spacing || 1;
+  const header = { project, drawLogo, compact: true };
+  function plan(density) {
+    let y = start;
+    const commands = [];
+    const height = (role, value, w, size) => {
+      applyTextRole(doc, role, { size });
+      return doc.heightOfString(String(value), { width: w, lineGap: role === 'body' ? 2 : 1 });
+    };
+    const textAt = (role, value, x, yy, w, size, align = 'left') => commands.push(() => {
+      applyTextRole(doc, role, { size }).text(String(value), x, yy, { width: w, lineGap: role === 'body' ? 2 : 1, align });
+    });
+    const text = (role, value, size, gap = density.paragraph, align) => {
+      textAt(role, value, left, y, width, size, align);
+      y += height(role, value, width, size) + gap * spacing;
+    };
+    const section = value => { y += density.section * spacing; text('section', value, theme.sizes.section, density.after); };
+    const row = (label, value) => {
+      const labelWidth = 115, valueX = left + labelWidth + 12, valueWidth = width - labelWidth - 12;
+      textAt('label', label, left, y + 1, labelWidth, theme.sizes.label);
+      textAt('caption', value, valueX, y, valueWidth, theme.sizes.caption);
+      y += Math.max(height('label', label, labelWidth, theme.sizes.label) + 1, height('caption', value, valueWidth, theme.sizes.caption)) + density.row * spacing;
+    };
+    if (template.showProjectHeader) {
+      const top = y, size = writeProjectHeader(doc, { ...header, measureOnly: true });
+      commands.push(() => { doc.y = top; writeProjectHeader(doc, header); }); y += size;
     }
-    paragraph(statement.text || 'Erklärungstext nicht hinterlegt. Vor Unterzeichnung ergänzen.');
-  }
-  doc.font('Helvetica').fontSize(8).fillColor('#64748b');
-  const note = 'Prüfungen, Messwerte und Funktionsnachweise sind in den zugehörigen Protokollen zu dokumentieren. Mit dieser Erklärung werden keine Prüfergebnisse oder eine Inbetriebnahme bescheinigt.';
-  ensure(doc.heightOfString(note, { width }) + 12); doc.text(note, left, doc.y, { width, lineGap: 1 });
-
-  if (template.showSignature) {
-    ensure(135); doc.y = Math.max(doc.y + 10, doc.page.height - bottom - 135);
-    section(template.showNormen ? '5' : '4', 'Unterzeichnung');
-    const y = doc.y + 8, gap = 22, half = (width - gap) / 2;
-    if (text(project.ortDatum)) doc.font('Helvetica').fontSize(9).fillColor('#172033').text(text(project.ortDatum), left, y, { width: half });
-    doc.strokeColor('#64748b').lineWidth(0.6).moveTo(left, y + 20).lineTo(left + half, y + 20).stroke();
-    doc.moveTo(left + half + gap, y + 20).lineTo(left + width, y + 20).stroke();
-    doc.font('Helvetica').fontSize(8).fillColor('#64748b').text('Ort, Datum', left, y + 25, { width: half });
-    doc.text('Name / Funktion der verantwortlichen Person', left + half + gap, y + 25, { width: half });
-    if (signatureName) doc.font('Helvetica').fontSize(9).fillColor('#172033').text(signatureName, left + half + gap, y + 5, { width: half, height: 12, ellipsis: true, lineBreak: false });
-    drawSignature({ x: left, y: y + 36, width: Math.min(width, 230), height: 20 });
-    doc.moveTo(left, y + 58).lineTo(left + width, y + 58).stroke();
-    doc.text(template.signatureLabel || 'Firmenstempel / Unterschrift:', left, y + 63, { width });
-  }
-  doc.removeListener('pageAdded', continuation);
-  if (template.showFooter) {
-    const range = doc.bufferedPageRange();
-    for (let i = range.start; i < range.start + range.count; i++) {
-      doc.switchToPage(i); const saved = doc.page.margins.bottom; doc.page.margins.bottom = 0;
-      doc.font('Helvetica').fontSize(7).fillColor('#64748b');
-      doc.text(text(project.projektnummer) || 'Projektbezogene Erklärung', left, doc.page.height - 59, { width: width - 90, height: 10, ellipsis: true, lineBreak: false });
-      doc.text('Seite ' + (i + 1) + ' von ' + range.count, left + width - 85, doc.page.height - 59, { width: 85, align: 'right', lineBreak: false });
-      doc.page.margins.bottom = saved;
+    text('title', title, template.fontSizeTitle || theme.sizes.title, 4, template.titleAlign || 'left');
+    text('caption', 'Zur fachlichen Prüfung und Unterzeichnung', theme.sizes.caption, density.paragraph);
+    section('1  Projekt und ausführendes Unternehmen');
+    if (!template.showProjectHeader) row('Projekt / Projektnummer', [unknown(project.projektname), string(project.projektnummer)].filter(Boolean).join(' | '));
+    row('Auftraggeber', unknown(project.auftraggeber));
+    row('Ausführungsort / Anlage', [string(project.liegenschaft), string(project.ortDerAusfuehrung)].filter(Boolean).join('\n') || 'Nicht angegeben');
+    row('Ausführendes Unternehmen', [string(project.ausfuehrendeFirma) || 'Unternehmen nicht angegeben', string(project.firmenanschrift) || 'Anschrift nicht angegeben'].join('\n'));
+    section('2  Gegenstand und Geltungsbereich');
+    if (template.showLeistungsbereich) row(areas.length > 1 ? 'Leistungsbereiche' : 'Leistungsbereich', areas.join('\n') || 'Nicht angegeben');
+    row('Maßnahme / Auftrag', [string(project.baumassnahme), project.auftragsNr ? 'Auftrag: ' + project.auftragsNr : ''].filter(Boolean).join('\n') || 'Nicht angegeben');
+    text('body', 'Diese Erklärung gilt für die durch das genannte Unternehmen ausgeführten Arbeiten dieses Leistungsumfangs. Unbearbeitete Bestandsanlagen und Leistungen anderer Unternehmen sind nicht umfasst.', bodySize);
+    if (template.showNormen) {
+      section('3  Technische Grundlagen');
+      if (norms.length) for (const norm of norms) text('body', '• ' + norm, bodySize, density.row);
+      else text('body', template.normenFallback || 'Konkrete technische Grundlagen sind vor Unterzeichnung zu ergänzen.', bodySize);
     }
+    section((template.showNormen ? '4' : '3') + '  Erklärung zur Ausführung');
+    for (const statement of statements) {
+      if (statements.length > 1 && template.showLeistungsbereich) text('section', statement.areas.join(', '), bodySize, density.after);
+      text('body', statement.text || 'Erklärungstext nicht hinterlegt. Vor Unterzeichnung ergänzen.', bodySize);
+    }
+    text('label', 'Prüfungen, Messwerte und Funktionsnachweise stehen in den zugehörigen Protokollen. Diese Erklärung bescheinigt keine Prüfergebnisse oder Inbetriebnahme.', theme.sizes.label);
+    if (template.showSignature) {
+      section((template.showNormen ? '5' : '4') + '  Unterzeichnung');
+      const gap = 16, widths = [width * .24, width * .30]; widths.push(width - widths[0] - widths[1] - gap * 2);
+      const xs = [left, left + widths[0] + gap, left + widths[0] + widths[1] + gap * 2];
+      const values = [string(project.ortDatum), string(signatureName)];
+      const labels = ['Ort, Datum', 'Name / Funktion der verantwortlichen Person', template.signatureLabel || 'Firmenstempel / Unterschrift:'];
+      const valueHeight = Math.max(26, ...values.map((value, i) => height('caption', value, widths[i], theme.sizes.caption)));
+      const lineY = y + valueHeight + 3;
+      values.forEach((value, i) => { if (value) textAt('caption', value, xs[i], y, widths[i], theme.sizes.caption); });
+      const signatureTop = y + valueHeight - 24;
+      commands.push(() => drawSignature({ x: xs[2], y: signatureTop, width: widths[2], height: 24 }));
+      commands.push(() => { doc.strokeColor(theme.colors.muted).lineWidth(.6); xs.forEach((x, i) => doc.moveTo(x, lineY).lineTo(x + widths[i], lineY).stroke()); });
+      labels.forEach((label, i) => textAt('label', label, xs[i], lineY + 5, widths[i], theme.sizes.label));
+      y = lineY + 5 + Math.max(...labels.map((label, i) => height('label', label, widths[i], theme.sizes.label)));
+    }
+    return { end: y, commands };
   }
+  const layouts = [
+    { section: 8, after: 4, row: 5, paragraph: 6 },
+    { section: 5, after: 3, row: 3, paragraph: 4 },
+    { section: 3, after: 2, row: 2, paragraph: 3 }
+  ];
+  let layout;
+  for (const density of layouts) {
+    const candidate = plan(density);
+    if (candidate.end <= bottom - 3) { layout = candidate; break; }
+  }
+  const tooLong = () => Object.assign(new Error('Die Konformitätserklärung passt mit diesen Angaben und Schriftgrößen nicht lesbar auf eine Seite. Bitte eigene Texte oder Projektangaben kürzen bzw. die Formulareinstellungen anpassen. Es wurde keine gekürzte oder mehrseitige Erklärung erzeugt.'), { status: 422, apiCode: 'DECLARATION_PAGE_LIMIT' });
+  if (!layout) throw tooLong();
+  doc.page.margins.bottom = Math.max(doc.page.margins.bottom, theme.margins.footer);
+  for (const command of layout.commands) command();
+  if (doc.bufferedPageRange().count !== 1) throw tooLong();
+  doc.x = left; doc.y = layout.end;
+  writePageFooters(doc, { project, label: 'Projektbezogene Erklärung', enabled: template.showFooter });
 }
 module.exports = { writeDeclaration };

@@ -33,6 +33,7 @@ function pageView(lists, query = {}) {
     editPosition: matches.some(row => String(row.pos) === String(query.bearbeiten)) ? Number(query.bearbeiten) : null, showAllLists,
     lists: lists.map(list => ({ id: list.id, titel: list.titel, leistungsbereich: list.leistungsbereich, kapitel: list.kapitel, navigationLabel: navigationLabels[list.leistungsbereich] || list.leistungsbereich || list.titel, aktiv: list.aktiv, count: list.positionen?.length || 0, duplicateArea: areaCounts.get(list.leistungsbereich) > 1 })), href };
 }
+function patchForValidation(fields, row) { return Object.fromEntries(Object.entries(fields).filter(([key,value]) => String(row[key] ?? '') !== value)); }
 function validateEdit(lists, body) {
   if (typeof body.listId !== 'string' || typeof body.rowToken !== 'string') throw invalid('Geräteposition fehlt. Bitte die Liste neu laden.');
   const listMatches = lists.filter(list => list.id === body.listId);
@@ -42,6 +43,7 @@ function validateEdit(lists, body) {
   if (matches.length !== 1 || rowToken(list.id, matches[0]) !== body.rowToken) throw Object.assign(new Error('Diese Position wurde inzwischen geändert. Eingaben sichern und die Liste neu laden.'), { status: 409 });
   const allowed = new Set(deviceListFieldsForLeistungsbereich(list.leistungsbereich).filter(field => field.guiVisible !== false).map(field => field.name));
   if (!body.fields || typeof body.fields !== 'object' || Array.isArray(body.fields) || !Object.keys(body.fields).length || Object.keys(body.fields).some(key => !allowed.has(key) || typeof body.fields[key] !== 'string' || body.fields[key].length > 2000)) throw invalid('Die übermittelten Felder passen nicht zu dieser Geräteliste.');
+  require('./articleIdentifierService').validatePatch(patchForValidation(body.fields, matches[0]));
   // Dokumentbezüge, Positionsnummern und nicht übermittelte Felder bleiben unverändert.
   const patch = Object.fromEntries(Object.entries(body.fields).filter(([key,value]) => String(matches[0][key] ?? '') !== value));
   return { listId: list.id, position, patch, original: matches[0] };

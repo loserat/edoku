@@ -35,14 +35,14 @@ test('PDF: mehrere Bereiche vollständig, Dokumentarten nicht als Normen, eigene
  } finally {await fs.rm(root,{recursive:true,force:true});}
 });
 
-test('PDF: lange Angaben und mehrseitige eigene Texte bleiben lesbar und projektbezogen',async()=>{
+test('PDF: nicht einseitig druckbare eigene Texte werden ohne Textänderung abgewiesen', async () => {
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'edoku-declaration-long-'));
  try {
   const custom=('Projektbezogene eigene Aussage mit unverändertem Wortlaut.\n').repeat(100)+' ENDE-DES-EIGENEN-TEXTES';
-  const project={projektname:'DUMMY Langtext',projektnummer:'LONG-DECL',ausfuehrendeFirma:'DUMMY '+('Langer Firmenname ').repeat(30)+'FIRMENENDE',firmenanschrift:'DUMMY lange Anschrift',auftraggeber:'DUMMY',liegenschaft:'DUMMY',baumassnahme:'DUMMY'};
-  const files=await generateFormularPdfs(root,project,matrix,{aktiv:[area,other]},[],[],{konformitaet:{leistungsbereichFormulare:{[area]:{erzeugen:true,text:custom},[other]:{erzeugen:false,text:'NICHT-AUSGEBEN'}}}},{lizenz:{brandingAktiv:false}});
-  const pages=await content(files[0]);assert.ok(pages.length>1);assert.ok(pages.join(' ').includes('FIRMENENDE'));assert.ok(pages.join(' ').includes('ENDE-DES-EIGENEN-TEXTES'));assert.ok(!pages.join(' ').includes('NICHT-AUSGEBEN'));
-  for(const p of pages){assert.ok(p.includes('LONG-DECL'));assert.ok(p.includes('Seite '));}
-  const pdf=await PDFDocument.load(await fs.readFile(files[0]));assert.equal(pdf.getPageCount(),pages.length);
+  const project={projektname:'DUMMY Langtext',projektnummer:'LONG-DECL',ausfuehrendeFirma:'DUMMY Fachbetrieb'};
+  const template={konformitaet:{leistungsbereichFormulare:{[area]:{erzeugen:true,text:custom},[other]:{erzeugen:false,text:'NICHT-AUSGEBEN'}}}};
+  const before=JSON.stringify({project,template});
+  await assert.rejects(generateFormularPdfs(root,project,matrix,{aktiv:[area,other]},[],[],template,{lizenz:{brandingAktiv:false}}), {status:422,apiCode:'DECLARATION_PAGE_LIMIT'});
+  assert.equal(JSON.stringify({project,template}),before);
  } finally {await fs.rm(root,{recursive:true,force:true});}
 });

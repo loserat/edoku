@@ -5,7 +5,7 @@ const questionTarget = z.discriminatedUnion('kind', [
   z.object({kind:z.literal('material'),importId:id,rowId:id,field:z.literal('assignment')}).strict(),
   z.object({kind:z.literal('material_source'),importId:id.optional(),field:z.literal('source')}).strict(),
   z.object({ kind: z.literal('project'), field: z.enum(Object.keys(projectPatch.shape)) }).strict(),
-  z.object({ kind: z.literal('device'), listId: z.string().min(1).max(100), position: z.number().int().positive(), field: z.enum(Object.keys(positionPatch.shape)) }).strict(),
+  z.object({ kind: z.literal('device'), listId: z.string().min(1).max(100), position: z.number().int().positive(), field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/).refine(key=>Object.hasOwn(positionPatch.shape,key),'Gerätefeld aus der gelesenen Feldbeschreibung verwenden.') }).strict(),
   z.object({ kind: z.literal('requirement'), requirementId: id }).strict(),
   require('./knowledgeSchemas').ref.extend({ kind: z.literal('fact'), revision: z.string().regex(/^[a-f0-9]{64}$/) }).strict(),
   z.object({ kind: z.literal('structure'), resource: z.enum(['device_list', 'device_field', 'document_chapter', 'service_area']), requested: z.string().trim().min(1).max(200), listId: z.string().min(1).max(100).optional() }).strict()

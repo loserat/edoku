@@ -132,7 +132,7 @@ Die **Summenansicht** zeigt die Listenübersicht. Ihr Zähler in der Seitenauswa
 
 **LV-Position anzeigen:** In der jeweiligen Liste das Drei-Punkte-Menü öffnen und **LV-Position anzeigen** abwählen. Das blendet die Spalte nur am Bildschirm aus. Die Einstellung gilt pro Konto, Projekt und Liste in diesem Browser; ohne verfügbaren Browserspeicher nur bis zum Neuladen. LV-Werte bleiben gespeichert und die PDF-Ausgabe unverändert. Zum Bearbeiten der LV-Werte die Spalte wieder einblenden.
 
-**Weniger Spalten:** Spannung und Leistung sind in der Tabelle und in neu erzeugten Geräte-PDFs ausgeblendet. Bereits erfasste Werte bleiben erhalten. Bemerkungen und Quellenhinweise bleiben intern und erscheinen nicht im Geräte-PDF. Alte PDF-Ausgaben ändern sich nicht nachträglich; für die aktuelle Ausgabe die PDFs neu erzeugen.
+**Kunden-PDF:** Neu erzeugte Gerätelisten zeigen nur Hersteller und Typ. Strukturierte EAN/GTIN und Bestell-/Artikelnummern erscheinen als zusätzliche Spalten, wenn vorhanden. Beschreibungen, Einbaustatus, interne Quellen, System-/LV-Angaben und Unterlagenverweise bleiben außerhalb des Kunden-PDFs. Die gespeicherten Angaben und GUI-Verknüpfungen bleiben erhalten. Frühere erzeugte Geräte-PDFs werden als veraltet markiert; unter Export → PDF-Dokumentation die Gerätelisten neu erzeugen. Originaldateien und Freigaben bleiben erhalten.
 
 ## 7. Anhänge und Nachweise verwalten
 
@@ -521,3 +521,31 @@ Zentrale Fehlerseiten erklären den nächsten Schritt direkt in einer kompakten 
 Benutzername oder E-Mail und das bestehende Passwort eingeben, dann **Anmelden** wählen. Über **Anzeigen** neben dem Passwort lässt sich die Eingabe kurz sichtbar machen; **Verbergen** verdeckt sie wieder. Beim Absenden und Verlassen der Seite wird die Anzeige zurückgesetzt. Fehlermeldungen erscheinen direkt in der Anmeldekarte. Passwortmanager können die bestehenden Felder weiterhin ausfüllen; die Anmeldung funktioniert auch ohne JavaScript.
 
 **Registrieren** erscheint nur bei aktivierter Selbstregistrierung. Andernfalls legt die Systemadministration neue Konten an. Die geänderte Gestaltung setzt keine Zugangsdaten zurück und aktiviert die Registrierung nicht automatisch.
+
+
+## Gestaltung neu erzeugter PDFs
+
+Textdokumente, Formulare und technische Tabellen verwenden gemeinsame Schriftrollen sowie Projektkopf und lokale Seitenzählung. Tabellen und Formularfelder führen lange Angaben vollständig fort. Große technische Tabellen können mehrere Seiten benötigen. Register und Ordnerrücken behalten ihr gewähltes Papierformat und die eingestellten Druckpositionen.
+
+Die Anlagenübersicht verwendet die erfassten Projektdaten und Gerätelisten. Fehlende Ausführungs- oder Prüfangaben sind zu ergänzen; eine optisch fertige Seite ersetzt diese Nachweise nicht. Bestehende individuelle Formulareinstellungen werden weiter berücksichtigt.
+
+Das Softwareupdate verändert keine vorhandenen PDFs oder Dateifreigaben. Die neue Gestaltung gilt bei der nächsten ausdrücklich gestarteten Erzeugung. Bereits übernommene Hersteller- und unterschriebene Originaldateien werden nicht umgestaltet. Neue Dateivorschläge bleiben ausschließlich unter „Dateien prüfen“ manuell einzeln freizugeben.
+
+### Kompakte Erklärungen und Kapiteltitel
+
+Konformitätserklärungen werden vollständig und einseitig ausgegeben. Falls eigene Texte, Schriftgrößen oder sehr lange Projektangaben nicht lesbar auf eine Seite passen, erscheint ein Hinweis. Dann die Angaben oder Formulareinstellungen prüfen; es wird kein Text abgeschnitten. Andere normale Dokumente dürfen weiterhin mehrere Seiten haben.
+
+Deckblätter und Inhaltsverzeichnis verwenden bei fehlenden übergeordneten Kapiteln die passende Standardbezeichnung. Eigene Kapiteltitel werden beibehalten. Bereits erzeugte PDFs ändern sich nicht von selbst; für das neue Layout erneut erzeugen.
+
+### Artikelnummern und EAN/GTIN nutzen
+
+In Gerätelisten → Bearbeiten optional Hersteller-Bestellnummer, EAN/GTIN, Kennungsart und Quellhinweis erfassen. Ziffern als Text inklusive führender Nullen übernehmen. Produkt oder Verpackung nur bei bekanntem Bezug wählen, sonst „Noch unklar“. Ungültige neue Prüfziffern werden beim Speichern abgewiesen; Eingaben bleiben sichtbar. Eine Kennung bestätigt keinen tatsächlichen Einbau.
+
+Unter Doku-Assistent → Datenblätter sind Kennungen und Konflikte sichtbar. Bei offenen Artikeln kann „Websuche · ausschreiben.de“ ergänzende Fundstellen öffnen. Der Link übermittelt nur Hersteller und öffentliche Produktkennung; es wird nicht automatisch gesucht. Herstellerseite und Original-PDF bleiben anschließend regulär zu prüfen. Dokumente ausschließlich unter „Dateien prüfen“ einzeln freigeben.
+
+Neu strukturierte GTIN erscheint nur mit Zuordnung „Produkt“ im Kunden-Geräte-PDF; Verpackungs-/unklare GTIN und Quellhinweis bleiben intern. Bestehende ältere EAN-/Artikelnummerfelder werden nicht automatisch umgeschrieben. Frühere Geräte-PDFs vor aktuellem Export neu erzeugen.
+
+
+### Datenblätter aus Herstellerkatalogen
+
+Ein vorgeschlagener Herstellerkatalog bleibt als vollständiges Original erhalten. Unter „Dateien prüfen“ startet die Vorschau auf einer belegten Artikel-Fundseite. Mit den Fundseiten-Schaltflächen direkt zur nächsten relevanten Seite springen; die normale Navigation zeigt weiterhin alle Originalseiten. Die technische Prüfung bezieht sich auf die genannten Artikelzeilen. Quelle, Artikelzuordnung und Datei selbst prüfen und erst dann diese einzelne Datei freigeben. Bei einem übergebenen Browserbeleg muss zusätzlich die Herkunft anhand der Herstellerseite und des Original-Links bestätigt werden. Ein Katalogvorschlag kann mehrere bereits bestätigte Gerätepositionen abdecken.

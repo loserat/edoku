@@ -1,6 +1,6 @@
 # Dokumentation
 
-Produktstand **0.8.13** · HTTP-API **3.33.0** · MCP **3.34.0**. Die Versionsangabe beschreibt den dokumentierten Softwarestand; lokale Aktivierung und Online-Bereitstellung werden getrennt nachgewiesen. [Änderungen](RELEASE_NOTES.md) · [Prüfstand und Grenzen](TESTS.md).
+Produktstand **0.8.17** · HTTP-API **3.35.0** · MCP **3.36.0**. Die Versionsangabe beschreibt den dokumentierten Softwarestand; lokale Aktivierung und Online-Bereitstellung werden getrennt nachgewiesen. [Änderungen](RELEASE_NOTES.md) · [Prüfstand und Grenzen](TESTS.md).
 
 ## Anwender
 

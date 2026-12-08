@@ -17,6 +17,7 @@ const searchInput = z.object({
 const reference = z.object({ listId: z.string(), position: z.number().int().positive(), manufacturer: z.string(), model: z.string(), revision: z.string().optional(), variant: z.string().optional() });
 const document = z.object({ id: id, title: z.string(), jobId: id.nullable(), url: z.string().nullable() });
 const article = z.object({
+  identifiers:require('../../services/articleIdentifierService').discoverySchema.optional(),
   id: z.string(), manufacturer: z.string(), model: z.string(), variant: z.string(), description: z.string(),
   status: z.enum(states), references: z.array(reference), uncoveredReferences: z.array(reference),
   linkedPositions: z.number().int().nonnegative(), proposedPositions: z.number().int().nonnegative(),

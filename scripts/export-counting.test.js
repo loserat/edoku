@@ -302,7 +302,7 @@ test("Interne Gerätebemerkungen bleiben gespeichert und fehlen auch im mehrseit
       assert.ok((await PDFDocument.load(await fs.readFile(file))).getPageCount() > 1);
       const text = await pdfText(file);
       assert.doesNotMatch(text, /Bemerkung|INTERNE_RECHERCHE|quelle\.example|Agentenchat|Spannung|Leistung|230 V|125 W/);
-      assert.match(text, /Fachlicher Quellenbezug/);
+      assert.doesNotMatch(text, /Fachlicher Quellenbezug|TESTSYSTEM|60 x 300 mm/);
       assert.match(text, /GERAET-[01]-44/);
     }
     assert.equal(JSON.stringify(lists), original);

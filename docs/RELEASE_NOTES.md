@@ -1,5 +1,42 @@
 # Release Notes
 
+
+
+## 0.8.17 – Artikelbezogene Katalogprüfung
+
+Ein veröffentlichter Herstellerkatalog kann mit `catalogueId` als Originalquelle geprüft werden. Die eigene Dokumentkarte muss Katalog-ID und exakten PDF-Link belegen. Edoku indexiert höchstens 128 Seiten / zwei Millionen Zeichen und prüft auf höchstens zwölf Fundseiten die beschriftete eigene Typ-/Bestellnummerzeile. Fehlende wiederholte linke Tabellenzellen dürfen leer bleiben; benachbarte Varianten, fremde Bestellnummern oder mehrdeutige Zeilen bestätigen keinen Artikel. Vorhandene Produkt-GTIN und Bestellnummer dürfen nicht widersprechen.
+
+Der vollständige unveränderte Katalog bleibt gespeichert. Die Prüfansicht startet auf einer Fundseite und bietet direkte Seitenwechsel. Prüfbericht und Oberfläche unterscheiden Artikelzeilenprüfung von einer vollständigen fachlichen Katalogsichtung. Mehrere belegte Geräte können demselben Originalvorschlag zugeordnet werden. Wiederverwendung einer bereits freigegebenen Katalogdatei benötigt eine erneute aktuelle Zeilenprüfung für neue Geräte; bestehende Freigaben werden nicht übertragen oder geändert.
+
+App 0.8.17, HTTP-API 3.35.0, MCP 3.36.0, Produktregel V23. Browserbeobachtung bleibt eine schwächere Quellenklasse und verlangt zusätzlich die manuelle Quellenbestätigung. Keine automatische Dateifreigabe und keine Datenmigration. Lokale Aktivierung und Online-Bereitstellung werden getrennt nachgewiesen.
+
+## 0.8.16 – Artikelkennungen und gezielte Datenblattsuche
+
+Optionale Hersteller-Bestellnummer, EAN/GTIN, Kennungsart (Produkt, Verpackung, noch unklar) und interner Quellhinweis stehen in Materialimport, Gerätebearbeitung, API und MCP zur Verfügung. Originalschreibweise und führende Nullen bleiben erhalten. Neue GTIN-Eingaben benötigen eine gültige Länge und Prüfziffer; das bestätigt keine Produktregistrierung oder verbaute Variante.
+
+Der Datenblattstand und der nächste Arbeitsschritt liefern begrenzte Suchbegriffe: Hersteller/Bestellnummer, Produkt-GTIN, vollständiger Typ. Abweichende Kennungen bleiben als Konflikt sichtbar. Verpackungs- und ungeklärte GTIN werden nicht als Produktbeweis oder neue Kunden-PDF-Spalte benutzt. Eine gespeicherte Produkt-GTIN, die einem eindeutig eigenen Hersteller-GTIN widerspricht, sperrt die Prüfung. Keine Lockerung der Quellen-, Original-PDF- oder Variantenprüfung.
+
+Im Datenblattbereich führt eine ausdrücklich externe Websuche zu Treffern auf ausschreiben.de. Nur öffentliche Hersteller-/Artikelkennungen gehen in den Link; Projekte, Quellhinweise und Materiallisten werden nicht übertragen. Keine automatische Plattformabfrage oder pauschale Herstellerfreigabe.
+
+App 0.8.16, HTTP-API 3.34.0, MCP 3.35.0, Aufgabenvertrag 2.13 und Geräte-PDF-Profil 5. Vorhandene Artikelkennungen, Quellen, Dokumentzuordnungen und Freigaben bleiben erhalten; keine Datenmigration oder automatische Dateifreigabe.
+
+## 0.8.15 – Kompakte PDFs und richtige Kapiteltitel
+
+Konformitätserklärungen werden vor der Ausgabe vollständig vermessen und auf einer Seite gesetzt. Schriftgrößen und Erklärungstexte bleiben erhalten. Zu umfangreiche eigene Angaben führen zu einem verständlichen Hinweis statt abgeschnittenem Text oder einer zweiten Seite. Andere normale Text-PDFs verwenden engere Abstände; Schreibflächen und kalibrierte Etiketten-/Registerpositionen bleiben erhalten.
+
+Gerätelisten-PDFs zeigen nur Hersteller und Typ sowie vorhandene strukturierte EAN/GTIN oder Bestell-/Artikelnummern. Beschreibungen, interne Bemerkungen, Einbaustatus, LV-Positionen und Unterlagenverweise erscheinen dort nicht. Gespeicherte Daten und GUI-Verknüpfungen bleiben erhalten. Frühere erzeugte Geräte-PDFs werden als veraltet erkannt und müssen für den aktuellen Export neu erzeugt werden.
+
+Fehlende übergeordnete Kapitel erhalten in Deckblättern und Inhaltsverzeichnis ihre Standardbezeichnung. Eigene gespeicherte Kapiteltitel haben Vorrang. Bestehende Dateien, Quellen und Freigaben bleiben erhalten; keine automatische Neuerzeugung beim Update. App 0.8.15, Geräte-PDF-Profil 4; HTTP-API 3.33.0 und MCP 3.34.0 unverändert.
+
+## 0.8.14 – Einheitliche PDF-Gestaltung
+
+Neu erzeugte Textseiten, Erklärungen, Protokolle, Inhaltsverzeichnisse und technische Listen verwenden gemeinsame Schriftrollen, Projektköpfe, Abstände und lokale Seitenzählung. Formulare behalten passende Schreibflächen; Tabellen erhalten gemessene Zeilen und vollständige Fortsetzungen langer Angaben. Brandschutzseiten zeigen lesbare Datenfelder und bei Bedarf eine eigene Fotoseite. Kalibrierte Register- und Etikettenpositionen bleiben erhalten.
+
+Standardtexte sind knapp und kennzeichnen fehlende Nachweise klar. Die Anlagenübersicht basiert auf erfassten Projektdaten und Gerätepositionen. Eigene gespeicherte Texte/Größen/Schalter bleiben erhalten. Hersteller-PDFs und unterzeichnete Originale werden nicht neu gesetzt. Bestehende Dateien, Quellen und Freigaben bleiben gültig; jede neue vorgeschlagene Datei benötigt weiter die manuelle Einzelprüfung. BK01 und BK02 bleiben eigenständige Unterlagen für die gesonderte Vorlagenklärung.
+
+App 0.8.14; HTTP-API 3.33.0 und MCP 3.34.0 unverändert. Keine Datenmigration oder automatische PDF-Neuerzeugung beim Update.
+
+
 ## 0.8.13 – Produktseiten und kompakte Exportaufträge
 
 Eindeutige ausgewählte Artikel in beschrifteten Hersteller-Tabellenfragmenten und vollständige Produkt-/PDF-Pfade mit internen Bindestrichen werden erkannt. Ganze Artikelkennung, Original-Link sowie Hersteller-/PDF-/Variantenprüfung bleiben erforderlich; Browserbelege benötigen weiterhin die zusätzliche manuelle Quellenbestätigung.

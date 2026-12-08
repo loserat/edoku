@@ -1,5 +1,21 @@
 # Herstellerunterlagen prüfen
 
+## Katalogprüfung V23
+
+`manufacturer_pdf_article_variant_v23` ergänzt einen ausdrücklich begrenzten Katalogweg mit `catalogueId`. Die veröffentlichte eigene Dokumentkarte muss genau diese Dokument-ID, gegebenenfalls den Dokumentteil und den tatsächlichen Original-PDF-Anker enthalten. Eine Suchadresse, Familienüberschrift oder bloße Verlinkung bestätigt noch keinen Artikel.
+
+Ein vollständiger begrenzter Textindex sucht Fundseiten. Nur dort werden die vorhandenen beschrifteten Typ-/Bestellnummer-Spalten geometrisch gelesen. Ganze eigene Typkennung und eigene Bestellnummer müssen in derselben Zeile stehen. Wiederholte linke Zellen dürfen leer bleiben; Werte werden niemals von benachbarten Zeilen ergänzt. Angehängte Spannungs-, Verpackungs- oder Typzusätze bleiben eigenständige Varianten. Vorhandene Bestellnummern und Produkt-GTIN sind zusätzliche Konfliktprüfungen. Unbelegte Varianten bleiben offen.
+
+Maximal 128 Seiten / zwei Millionen Indexzeichen; höchstens zwölf Fundseiten / 90.000 Zeichen bei 12.000 Zeichen je Seite. Tabellenbudget bleibt 1.200 Zellen / 12.000 Zellzeichen. Unvollständige Indexierung, Tabellenkürzung, Mehrdeutigkeit oder Zeit-/Größenlimit sperren. Der Bericht weist `inspectionScope=catalogue_article_rows` und die tatsächlichen Fundseiten aus; die unveränderte vollständige Originaldatei bleibt erhalten. Das ist keine fachliche Sichtung aller Katalogseiten. Keine willkürliche Seitenauswahl durch den Client und keine Umdeutung von `truncated`.
+
+Ein Originalvorschlag darf mehrere belegte Geräte enthalten. Neue Bezüge einer bereits manuell freigegebenen Katalogdatei benötigen eine erneute aktuelle Original-/Zeilenprüfung. Bestehende Freigaben werden nicht verändert. Browserbeobachtungen behalten ihre schwächere Herkunftsklasse und zusätzliche manuelle Quellenbestätigung je Datei.
+
+## Gespeicherte Artikelkennungen
+
+Optionale EAN/GTIN und Hersteller-Bestellnummer unterstützen die Suche; sie ersetzen keine eigene Herstellerproduktseite, Original-PDF-Verknüpfung oder Typ-/Variantenprüfung. Prüfziffer und führende Nullen werden bei neuen Eingaben kontrolliert, ohne daraus eine Produktregistrierung abzuleiten. Produkt, Verpackung und ungeklärten Bezug unterscheiden. Eine gespeicherte Produkt-GTIN darf eindeutig eigenen GTIN-Angaben im Herstellerbeleg nicht widersprechen (`stored_product_gtin_conflict`); Browserbelege behalten dieselbe Grenze. Kennungen gehen in die Bindung des Prüfcaches ein, sofern eine Produkt-GTIN ausdrücklich erfasst ist. Bestehende Freigaben werden nicht umgeschrieben.
+
+Ausschreiben.de ist nur ergänzende Fundstelle. Ein Ausschreibungstext oder Plattform-PDF ist kein automatisch bestätigtes Herstellerdatenblatt. Den offiziellen Herstellerbeleg anschließend regulär prüfen. Keine pauschale Aufnahme der Plattform als vertrauenswürdiger Herstellerursprung.
+
 ## Produktseitenbindung V22
 
 Produktregel `manufacturer_pdf_article_variant_v22` erkennt eindeutig beschriftete eigene Produktwerte auch in beobachteten Tabellenfragmenten. Eine zweisprachige Feldbeschriftung wie „Typ description“ ist ein Label; die tatsächliche Kennung muss in der zugehörigen eigenen Wertzelle stehen. Sichtbare Artikelauswahl, ganzer Typwert und tatsächlich veröffentlichter eigener PDF-Link müssen zusammenpassen. Eine Strukturergänzung beim Lesen darf keine neuen Belege, Artikelwerte oder Links erfinden. Eine eindeutig ausgewählte eigene Artikelnummer darf als belegte Dokumentkennung geführt werden; der ursprüngliche Gerätetyp wird dadurch nicht umgeschrieben. Ein zusätzliches EAN-/GTIN-Feld zählt nur, wenn es sichtbar und eindeutig derselben Artikelauswahl zugeordnet ist. Der bestehende abschließende Hersteller-/GTIN-Abgleich bleibt maßgeblich. Steht der GTIN erst auf einer späteren PDF-Seite, darf ausschließlich ein eindeutig eigener, gleichlautend beschrifteter SKU-Block mit passendem GTIN ergänzen. Fremde Identitäten, Hersteller, widersprüchliche GTINs und unbestätigte Varianten bleiben gesperrt; ursprüngliche Variantenbelege bleiben zusätzlich verbindlich. Mehrdeutige Tabellen und Nachbarzellen bleiben unbestätigt.

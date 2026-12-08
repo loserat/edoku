@@ -6,7 +6,7 @@ edoku bringt Projektstammdaten, Gerätelisten, Herstellerunterlagen und Nachweis
 
 [**Bedienung**](docs/BEDIENUNGSANLEITUNG.md) · [**Installation**](INSTALL.md) · [**Agenten verbinden**](#mit-einem-agenten-arbeiten) · [**Änderungen**](docs/RELEASE_NOTES.md)
 
-**Version 0.8.13** · Selbst gehostet · Docker · SQLite
+**Version 0.8.17** · Selbst gehostet · Docker · SQLite
 
 [![Prüfung für main](https://github.com/loserat/edoku/actions/workflows/local-beta.yml/badge.svg?branch=main)](https://github.com/loserat/edoku/actions/workflows/local-beta.yml)
 
@@ -73,7 +73,7 @@ Der integrierte **MCP-Server** verbindet edoku mit Codex oder einem anderen komp
 
 Der Agent beginnt mit `edoku_next_action`, nutzt vorhandene Informationen und recherchiert Herstellerunterlagen. edoku prüft Produktseite, Original-PDF sowie Artikel-/Variantenpassung. Offene Dateifreigaben oder blockierte Einzelartikel halten unabhängige Aufgaben nicht auf. Gespeicherte Entscheidungen unterstützen die Fortsetzung in einem neuen Chat.
 
-**HTTP-API 3.33.0 · MCP 3.34.0 · 61 Werkzeuge** – 23 lesende und 38 schreibende Funktionen. Die nutzbaren Werkzeuge hängen von den jeweiligen Zugriffsrechten ab. Remote-MCP ist standardmäßig ausgeschaltet und benötigt HTTPS sowie einen privaten Bearer-Schlüssel; OAuth wird nicht angeboten. Für Herstellerrecherche braucht der Agent zusätzlich Zugriff auf die Quellen.
+**HTTP-API 3.35.0 · MCP 3.36.0 · 61 Werkzeuge** – 23 lesende und 38 schreibende Funktionen. Die nutzbaren Werkzeuge hängen von den jeweiligen Zugriffsrechten ab. Remote-MCP ist standardmäßig ausgeschaltet und benötigt HTTPS sowie einen privaten Bearer-Schlüssel; OAuth wird nicht angeboten. Für Herstellerrecherche braucht der Agent zusätzlich Zugriff auf die Quellen.
 
 [Ablauf und Berechtigungen](docs/API_MCP.md) · [Werkzeugreferenz](docs/api/README.md) · [Produktprüfung](docs/PRODUKTPRUEFUNG.md)
 

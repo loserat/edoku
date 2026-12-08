@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "edoku Integrations-API",
-    "version": "3.33.0",
+    "version": "3.35.0",
     "description": "Mandantenbezogen zugängliche Projektdaten mit tatsächlichem Benutzerakteur, belegte Chatantworten, interne Projekttextentwürfe mit Exportstandard intern, versionierte Kapitelentwürfe mit verpflichtender GUI-Einzelfreigabe und dauerhafte PDF-/ZIP-Aufträge. Projektänderungen benötigen If-Match und SQLite; Chatantworten/Ablösungen die zuletzt gelesene Auftragsversion. Anlage und Kapitelvorbereitung benötigen Idempotency-Key. Ein technischer Export ersetzt keine fachliche Freigabe."
   },
   "servers": [
@@ -6244,6 +6244,134 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "identifiers": {
+                                "type": "object",
+                                "properties": {
+                                  "policy": {
+                                    "type": "string",
+                                    "const": "article_identifier_search_v1"
+                                  },
+                                  "gtins": {
+                                    "maxItems": 3,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "value": {
+                                          "type": "string"
+                                        },
+                                        "canonical": {
+                                          "type": "string"
+                                        },
+                                        "role": {
+                                          "type": "string",
+                                          "enum": [
+                                            "product",
+                                            "packaging",
+                                            "unknown"
+                                          ]
+                                        },
+                                        "source": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "canonical",
+                                        "role",
+                                        "source"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "orderNumbers": {
+                                    "maxItems": 3,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "value": {
+                                          "type": "string"
+                                        },
+                                        "source": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "source"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "moreIdentifiers": {
+                                    "type": "boolean"
+                                  },
+                                  "conflict": {
+                                    "type": "boolean"
+                                  },
+                                  "invalid": {
+                                    "type": "boolean"
+                                  },
+                                  "queries": {
+                                    "maxItems": 3,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "order_number",
+                                            "product_gtin",
+                                            "model"
+                                          ]
+                                        },
+                                        "query": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "query"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "alternative": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "url": {
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      "trust": {
+                                        "type": "string",
+                                        "const": "discovery_only"
+                                      }
+                                    },
+                                    "required": [
+                                      "label",
+                                      "url",
+                                      "trust"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "policy",
+                                  "gtins",
+                                  "orderNumbers",
+                                  "moreIdentifiers",
+                                  "conflict",
+                                  "invalid",
+                                  "queries"
+                                ],
+                                "additionalProperties": false
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -22972,6 +23100,27 @@
                   "bemerkung": {
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "gtin": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "gtinArt": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "unknown",
+                      "product",
+                      "packaging"
+                    ]
+                  },
+                  "bestellnummer": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "kennungsQuelle": {
+                    "type": "string",
+                    "maxLength": 300
                   }
                 },
                 "additionalProperties": false
@@ -23881,6 +24030,27 @@
                   "bemerkung": {
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "gtin": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "gtinArt": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "unknown",
+                      "product",
+                      "packaging"
+                    ]
+                  },
+                  "bestellnummer": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "kennungsQuelle": {
+                    "type": "string",
+                    "maxLength": 300
                   }
                 },
                 "additionalProperties": false
@@ -38357,6 +38527,11 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "catalogueId": {
+                                "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                              },
                               "compatibilitySource": {
                                 "description": "Ein zusätzlicher artikelgebundener Hersteller-Originalbeleg für die Variante passend für. Eigene Produktseite und dort veröffentlichtes PDF; keine Benutzerbestätigung oder Dateifreigabe.",
                                 "type": "object",
@@ -40645,20 +40820,7 @@
                                       },
                                       "field": {
                                         "type": "string",
-                                        "enum": [
-                                          "hersteller",
-                                          "system",
-                                          "typ",
-                                          "beschreibung",
-                                          "abmessung",
-                                          "farbe",
-                                          "spannung",
-                                          "leistung",
-                                          "kategorie",
-                                          "funktionserhalt",
-                                          "lvPosition",
-                                          "bemerkung"
-                                        ]
+                                        "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                                       }
                                     },
                                     "required": [
@@ -43148,6 +43310,11 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "catalogueId": {
+                                    "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                                  },
                                   "compatibilitySource": {
                                     "description": "Ein zusätzlicher artikelgebundener Hersteller-Originalbeleg für die Variante passend für. Eigene Produktseite und dort veröffentlichtes PDF; keine Benutzerbestätigung oder Dateifreigabe.",
                                     "type": "object",
@@ -45715,20 +45882,7 @@
                                 },
                                 "field": {
                                   "type": "string",
-                                  "enum": [
-                                    "hersteller",
-                                    "system",
-                                    "typ",
-                                    "beschreibung",
-                                    "abmessung",
-                                    "farbe",
-                                    "spannung",
-                                    "leistung",
-                                    "kategorie",
-                                    "funktionserhalt",
-                                    "lvPosition",
-                                    "bemerkung"
-                                  ]
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                                 }
                               },
                               "required": [
@@ -46019,20 +46173,7 @@
                                   },
                                   "field": {
                                     "type": "string",
-                                    "enum": [
-                                      "hersteller",
-                                      "system",
-                                      "typ",
-                                      "beschreibung",
-                                      "abmessung",
-                                      "farbe",
-                                      "spannung",
-                                      "leistung",
-                                      "kategorie",
-                                      "funktionserhalt",
-                                      "lvPosition",
-                                      "bemerkung"
-                                    ]
+                                    "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                                   }
                                 },
                                 "required": [
@@ -47343,6 +47484,11 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "catalogueId": {
+                                "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                              },
                               "compatibilitySource": {
                                 "description": "Ein zusätzlicher artikelgebundener Hersteller-Originalbeleg für die Variante passend für. Eigene Produktseite und dort veröffentlichtes PDF; keine Benutzerbestätigung oder Dateifreigabe.",
                                 "type": "object",
@@ -49655,6 +49801,11 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "catalogueId": {
+                          "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                        },
                         "compatibilitySource": {
                           "description": "Ein zusätzlicher artikelgebundener Hersteller-Originalbeleg für die Variante passend für. Eigene Produktseite und dort veröffentlichtes PDF; keine Benutzerbestätigung oder Dateifreigabe.",
                           "type": "object",
@@ -50857,6 +51008,11 @@
                   "metadata": {
                     "type": "object",
                     "properties": {
+                      "catalogueId": {
+                        "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                      },
                       "compatibilitySource": {
                         "description": "Ein zusätzlicher artikelgebundener Hersteller-Originalbeleg für die Variante passend für. Eigene Produktseite und dort veröffentlichtes PDF; keine Benutzerbestätigung oder Dateifreigabe.",
                         "type": "object",
@@ -52172,6 +52328,11 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "catalogueId": {
+                          "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                        },
                         "compatibilitySource": {
                           "description": "Ein zusätzlicher artikelgebundener Hersteller-Originalbeleg für die Variante passend für. Eigene Produktseite und dort veröffentlichtes PDF; keine Benutzerbestätigung oder Dateifreigabe.",
                           "type": "object",
@@ -53339,6 +53500,11 @@
                       "$schema": "https://json-schema.org/draft/2020-12/schema",
                       "type": "object",
                       "properties": {
+                        "catalogueId": {
+                          "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                        },
                         "compatibilitySource": {
                           "description": "Ein zusätzlicher artikelgebundener Hersteller-Originalbeleg für die Variante passend für. Eigene Produktseite und dort veröffentlichtes PDF; keine Benutzerbestätigung oder Dateifreigabe.",
                           "type": "object",
@@ -71753,6 +71919,27 @@
                             "candidate": {
                               "type": "object",
                               "properties": {
+                                "gtin": {
+                                  "type": "string",
+                                  "maxLength": 64
+                                },
+                                "gtinArt": {
+                                  "type": "string",
+                                  "enum": [
+                                    "",
+                                    "unknown",
+                                    "product",
+                                    "packaging"
+                                  ]
+                                },
+                                "bestellnummer": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "kennungsQuelle": {
+                                  "type": "string",
+                                  "maxLength": 300
+                                },
                                 "hersteller": {
                                   "type": "string",
                                   "maxLength": 300
@@ -71875,6 +72062,27 @@
                             "candidate": {
                               "type": "object",
                               "properties": {
+                                "gtin": {
+                                  "type": "string",
+                                  "maxLength": 64
+                                },
+                                "gtinArt": {
+                                  "type": "string",
+                                  "enum": [
+                                    "",
+                                    "unknown",
+                                    "product",
+                                    "packaging"
+                                  ]
+                                },
+                                "bestellnummer": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "kennungsQuelle": {
+                                  "type": "string",
+                                  "maxLength": 300
+                                },
                                 "hersteller": {
                                   "type": "string",
                                   "maxLength": 300

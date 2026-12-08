@@ -169,10 +169,8 @@ for (const documentArea of [area, "Brandschutzabschottungen"]) test("Anleitung, 
     const pdf = await loading.promise;
     try {
       const text = (await (await pdf.getPage(1)).getTextContent()).items.map(item => item.str).join(" ");
-      assert.match(text, /Anleitung/); assert.match(text, /Datenblatt/);
+      assert.doesNotMatch(text, /Anleitung|Datenblatt|Kap\./);
       assert.doesNotMatch(text, /INTERNE_QUELLE_TEST|quelle\.example|Bemerkung|Spannung|Leistung|230 V|125 W/);
-      const plan = buildDocumentationPlan([], lists, attachments, { aktiv: [area] }, project);
-      for (const document of attachments) assert.ok(text.includes(`Kap. ${plan.find(entry => entry.attachmentId === document.id).displayKapitel}`));
     } finally { await loading.destroy(); }
     const html = await ejs.renderFile(path.join(__dirname, "../views/geraetelisten.ejs"), { active: "geraetelisten", user: { name: "Test", role: "systemadmin" }, cspNonce: "synthetic", flash: {}, csrfToken: "synthetic", jsonForHtml,
       geraetelisten: normalizeGeraetelisten(lists), aktiveLeistungsbereiche: [area], nurAktive: false, suggestions: {}, fieldProfiles: { [area]: deviceListFieldsForLeistungsbereich(area) }, bedienungsanleitungen: attachments.filter(item => item.category === "Bedienungsanleitungen"), datenblaetter: attachments.filter(item => item.category === "Datenblätter"), geraetelistenVorlagen: [], previewByListId: {} });

@@ -2,11 +2,11 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.13` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
-| HTTP-API | `3.33.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
-| MCP-Server | `3.34.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
+| Anwendung | `0.8.17` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| HTTP-API | `3.35.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
+| MCP-Server | `3.36.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
-| Aufgabenvertrag | `2.12` | `services/documentationWorkflowService.js` |
+| Aufgabenvertrag | `2.13` | `services/documentationWorkflowService.js` |
 | Ausführung | `autonomous_workflow_v3` | `services/autonomousWorkflowService.js` |
 | Datenblatt-Fehlerfolge | `datasheet_recovery_v1` | `services/datasheetRecoveryService.js` |
 | Kandidatenauswahl | `article_candidate_decisions_v1` | `services/articleCandidateService.js` |
@@ -14,10 +14,26 @@
 | Herstellerlinks | `manufacturer_link_discovery_v7` | `services/manufacturerLinkService.js` |
 | Fortschritt | `documentation_inputs_v3` | `services/documentationProgressService.js` |
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v22` | `services/productDocumentVerificationService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v23` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v2` | `services/documentationMaterialPolicy.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
+
+## Katalog-Prüfweg 0.8.17
+
+API 3.35.0 / MCP 3.36.0 ergänzen `metadata.catalogueId`. Produktregel V23 prüft veröffentlichte Katalog-ID, Originalanker und geometrisch eigene Typ-/Bestellnummerzeile. Ein begrenzter vollständiger Textindex findet relevante Seiten außerhalb der normalen ersten zwölf Seiten. Bericht und GUI unterscheiden Fundseiten vom gesamten Original. Quellen- und Variantenprüfung sowie manuelle Einzelbestätigung bleiben erhalten. Keine Datenmigration. Aufgabenvertrag 2.13 bleibt unverändert.
+
+## Artikelkennungen 0.8.16
+
+Optionale Kennungen in Materialimport/Gerät/GUI und API/MCP sowie Suchplan `article_identifier_search_v1`. API 3.34.0 / MCP 3.35.0 und Aufgabenvertrag 2.13 beschreiben die zusätzlichen Felder/Suchhinweise. Geräte-PDF-Profil 5 unterscheidet strukturierte Produkt-GTIN von Verpackung/unklar. Bestehende Hersteller-PDF-Regeln V22 und Linkermittlung V7 bleiben bindend. Neue Produkt-GTIN wird zusätzlich auf Widerspruch zum eigenen Herstellerbeleg geprüft; sie umgeht keine bestehende Regel. Keine Schema-/Datenmigration.
+
+## Kompakte Exporte 0.8.15
+
+Einseitige Konformität mit vollständiger Vorabmessung und Ablehnung überlanger Inhalte, engere normale PDF-Abstände und wiederhergestellte Standard-Kapiteltitel. Geräte-PDF-Profil **4** begrenzt Kundenspalten auf Hersteller/Typ und vorhandene Kennungen; ältere erzeugte Geräte-PDFs müssen vor dem aktuellen Export neu erzeugt werden. Speicherung, eigene Titel und bestehende Dateientscheidungen bleiben erhalten. API/MCP und Schema unverändert.
+
+## Einheitliche PDF-Gestaltung 0.8.14
+
+Gemeinsame Druckrollen, Kopf-/Fußzeilen und Umbrüche für neu erzeugte Textdokumente, Formulare und technische Tabellen. Standardtexte sind gestrafft; fehlende Ausführungs-/Prüfangaben bleiben offen. Bestehende eigene Formulareinstellungen, Herstelleroriginale, Quellen und Dateientscheidungen bleiben erhalten. BK01/BK02 werden mit den angekündigten Vorlagen getrennt geklärt. App-Version erhöht; HTTP-API 3.33.0, MCP 3.34.0, Fachregeln und Datenbankschema unverändert. Bestehende Dateien werden durch das Update nicht neu erzeugt oder umgestaltet.
 
 ## Produktseiten und Exportantworten 0.8.13
 

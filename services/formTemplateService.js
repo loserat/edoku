@@ -4,13 +4,13 @@ const { updateStandardText, upgradeDeclarationTemplate } = require('./declaratio
 const DEFAULT_FORM_TEMPLATES = {
   abnahme: {
     name:'VOB-Abnahmeprotokoll', titelPraefix:'',titelFallback:'VOB-Abnahmeprotokoll',
-    bodyText:'Leistungsumfang, Befund, Mängel, Vorbehalte und Einwendungen gemeinsam festhalten. Ergebnis und Unterschriften erst beim tatsächlichen Termin ergänzen.',
-    showProjectHeader:true,showSignature:true,showFooter:true,fontSizeTitle:19,fontSizeBody:9,margin:48,spacing:1,titleAlign:'left'
+    bodyText:'Leistungsumfang, Befund, Mängel, Vorbehalte, Einwendungen und Abnahmeergebnis.',
+    showProjectHeader:true,showSignature:true,showFooter:true,fontSizeTitle:18,fontSizeBody:10,margin:48,spacing:1,titleAlign:'left'
   },
   einweisung: {
     name:'Einweisungsprotokoll',titelPraefix:'',titelFallback:'Einweisungsprotokoll',
-    bodyText:'Die Einweisung ist auf die tatsächlich ausgeführte Anlage und die vereinbarten Bedienungsaufgaben abzustimmen. Behandelte Themen, Teilnehmende und offene Punkte beim Termin dokumentieren.',
-    showProjectHeader:true,showSignature:true,showFooter:true,fontSizeTitle:19,fontSizeBody:9,margin:48,spacing:1,titleAlign:'left'
+    bodyText:'Einweisung in die ausgeführte Anlage und die vereinbarten Bedienungsaufgaben: Themen, Teilnehmende und offene Punkte.',
+    showProjectHeader:true,showSignature:true,showFooter:true,fontSizeTitle:18,fontSizeBody:10,margin:48,spacing:1,titleAlign:'left'
   },
   konformitaet: {
     name: "Konformitätserklärung",
@@ -111,7 +111,7 @@ const DEFAULT_FORM_TEMPLATES = {
     spacing: 1,
     titleAlign: "left",
     bodyText:
-      "Die erforderlichen CE-Kennzeichnungen befinden sich auf den Datenblättern der entsprechenden Unterlagen oder auf dem elektrischen Betriebsmittel selbst.",
+      "Die CE-Kennzeichnungen sind den zugehörigen Unterlagen oder den elektrischen Betriebsmitteln zu entnehmen.",
     signatureLabel: "Firmenstempel / Unterschrift:"
   },
   dguv: {
@@ -127,7 +127,7 @@ const DEFAULT_FORM_TEMPLATES = {
     spacing: 1,
     titleAlign: "left",
     bodyText:
-      "Hiermit wird als Platzhalter bestätigt, dass die erforderlichen Prüfungen und Nachweise gemäß DGUV Vorschrift 3 für die dokumentierten elektrischen Anlagen vorbereitet und in der finalen Dokumentation zu ergänzen sind.",
+      "Prüfstatus und Nachweise nach DGUV Vorschrift 3: noch zu ergänzen.",
     signatureLabel: "Firmenstempel / Unterschrift:"
   },
   errichter: {
@@ -142,9 +142,19 @@ const DEFAULT_FORM_TEMPLATES = {
     margin: 48,
     spacing: 1,
     titleAlign: "left",
-    bodyText: "Hiermit erklären wir, dass die Anlagen nach DIN VDE 0100 elektrisch angeschlossen und in Betrieb genommen wurden.",
+    bodyText: "Diese Errichterbestätigung umfasst den elektrischen Anschluss der bezeichneten Anlagen nach DIN VDE 0100.",
     signatureLabel: "Firmenstempel / Unterschrift:"
   }
+};
+
+// Nur unveränderte frühere Defaults in der berechneten Sicht ersetzen.
+// Gespeicherte Einstellungen und abweichende eigene Texte bleiben unverändert.
+const LEGACY_STANDARD_BODY_TEXTS = {
+  abnahme: 'Leistungsumfang, Befund, Mängel, Vorbehalte und Einwendungen gemeinsam festhalten. Ergebnis und Unterschriften erst beim tatsächlichen Termin ergänzen.',
+  einweisung: 'Die Einweisung ist auf die tatsächlich ausgeführte Anlage und die vereinbarten Bedienungsaufgaben abzustimmen. Behandelte Themen, Teilnehmende und offene Punkte beim Termin dokumentieren.',
+  ceBestaetigung: 'Die erforderlichen CE-Kennzeichnungen befinden sich auf den Datenblättern der entsprechenden Unterlagen oder auf dem elektrischen Betriebsmittel selbst.',
+  dguv: 'Hiermit wird als Platzhalter bestätigt, dass die erforderlichen Prüfungen und Nachweise gemäß DGUV Vorschrift 3 für die dokumentierten elektrischen Anlagen vorbereitet und in der finalen Dokumentation zu ergänzen sind.',
+  errichter: 'Hiermit erklären wir, dass die Anlagen nach DIN VDE 0100 elektrisch angeschlossen und in Betrieb genommen wurden.'
 };
 
 // * INFO: Begrenzung numerischer Formularwerte, damit PDF-Layouts nicht ausbrechen.
@@ -257,6 +267,9 @@ function mergeFormTemplates(templates = {}) {
           leistungsbereichFormulare: normalizeLeistungsbereichFormulare(existing.leistungsbereichFormulare || {}, existing.leistungsbereichTexte || {}),
           textVarianten: mergeTextVarianten(defaults.textVarianten || {}, existing.textVarianten || {})
       };
+      if (Object.hasOwn(LEGACY_STANDARD_BODY_TEXTS, key) && existing.bodyText === LEGACY_STANDARD_BODY_TEXTS[key]) {
+        merged.bodyText = defaults.bodyText;
+      }
       return [key, key === 'konformitaet' ? upgradeDeclarationTemplate(merged) : merged];
     })
   );

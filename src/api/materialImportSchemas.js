@@ -1,5 +1,5 @@
 const {z,id,pageQuery}=require('./schemas');
-const candidate=z.object(Object.fromEntries(['hersteller','typ','beschreibung','abmessung','farbe'].map(k=>[k,z.string().trim().max(300).optional()]))).strict();
+const candidate=z.object({...require('../../services/articleIdentifierService').schemas,...Object.fromEntries(['hersteller','typ','beschreibung','abmessung','farbe'].map(k=>[k,z.string().trim().max(300).optional()]))}).partial().strict();
 const device=z.object({listId:z.string().min(1).max(100),position:z.number().int().positive()}).strict();
 const evidence=z.object({sourceLabel:z.string().trim().min(1).max(300),sourceQuote:z.string().trim().min(1).max(3000)}).strict();
 const common={importId:id,evidence};

@@ -88,7 +88,7 @@
 .device-position-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px 18px; min-height:0; padding:20px 22px; overflow:auto; overscroll-behavior:contain; }
 .device-position-fields>label { display:flex; flex-direction:column; min-width:0; gap:6px; margin:0; font-size:12px; font-weight:500; }
 .device-position-fields>label small { font-size:10px; font-weight:400; margin-left:8px; color:var(--muted); }
-.device-position-fields :is(input,textarea) { width:100%; min-width:0; margin:0; border-radius:8px; font-size:13px; min-height:38px; padding:9px 10px; }
+.device-position-fields :is(input,textarea,select) { width:100%; min-width:0; margin:0; border-radius:8px; font-size:13px; min-height:38px; padding:9px 10px; }
 .device-position-fields textarea { resize:vertical; line-height:1.55; min-height:80px; max-height:240px; }
 .device-position-fields .device-position-long { grid-column:1/-1; }
 .device-position-footer { display:flex; align-items:center; justify-content:space-between; flex:none; gap:16px; padding:14px 22px; border-top:1px solid var(--line); background:var(--surface-muted); }

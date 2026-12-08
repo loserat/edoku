@@ -1,3 +1,5 @@
+const { PDF_THEME, applyTextRole } = require('./pdfThemeService');
+const PdfLayout = require('./pdfLayoutService');
 const {protocolKind,protocolTargets}=require('./projectProtocolService');
 const {writeProjectProtocol}=require('./projectProtocolPdfService');
 const { loadPersonalSignature, drawPersonalSignature } = require('./signaturePdfService');
@@ -11,7 +13,7 @@ const { assertSafePath } = require("./pathService");
 const crypto = require("crypto");
 const { createProjectFolder, fileSafeName, resolveProjectSource, projectScope } = require("./projectService");
 const { normalizeBrandschutz } = require("./brandschutzService");
-const { DEVICE_LIST_PDF_VERSION, deviceListFieldsForLeistungsbereich, normalizeGeraetelisten } = require("./geraetelistenService");
+const { DEVICE_LIST_PDF_VERSION, normalizeGeraetelisten } = require("./geraetelistenService");
 const { getLeistungsbereichConfig, selectedHerstellerConfig } = require("./systemService");
 const { formEnabledForLeistungsbereiche, mergeFormTemplates, templateTitle, statementsForKonformitaet } = require("./formTemplateService");
 const { writeDeclaration } = require('./declarationPdfService');
@@ -232,118 +234,38 @@ function writeProjectLogo(doc, projekt, rootDir, systemSettings = {}, options = 
 }
 
 // * INFO: Einzelzelle des kompakten Projektkopfs im PDF.
-function drawCompactHeaderCell(doc, x, y, width, height, label, value) {
-  doc.save();
-  doc.strokeColor("#cbd5e1").lineWidth(0.45).rect(x, y, width, height).stroke();
-  doc.fillColor("#6b7280").font("Helvetica-Bold").fontSize(5.8).text(label, x + 4, y + 4, {
-    width: width - 8,
-    height: 8,
-    lineBreak: false
-  });
-  doc.fillColor("#111827").font("Helvetica").fontSize(7.2).text(value || "-", x + 4, y + 13, {
-    width: width - 8,
-    height: height - 15,
-    ellipsis: true
-  });
-  doc.restore();
-}
+// Full project values are measured rather than clipped into fixed cells.
 
-// * INFO: Einheitlicher PDF-Kopf mit Projektstammdaten und Logo.
 function writeProjectHeader(doc, projekt, rootDir, systemSettings = {}) {
-  const startX = pageLeft(doc);
-  const startY = doc.y;
-  const width = pageContentWidth(doc);
-  const rowHeight = 25;
-  const logoWidth = 98;
-  const logoGap = 12;
-  const dataWidth = width - logoWidth - logoGap;
-  const columns = [
-    Math.floor(dataWidth * 0.38),
-    Math.floor(dataWidth * 0.22),
-    dataWidth - Math.floor(dataWidth * 0.38) - Math.floor(dataWidth * 0.22)
-  ];
-  const rows = [
-    [
-      ["Projekt", projekt.projektname],
-      ["Projekt-Nr.", projekt.projektnummer],
-      ["Auftraggeber", projekt.auftraggeber]
-    ],
-    [
-      ["Liegenschaft", projekt.liegenschaft],
-      ["Baumaßnahme", projekt.baumassnahme],
-      ["Maßnahme / Auftrag", [projekt.massnahmeNr, projekt.auftragsNr].filter(Boolean).join(" / ")]
-    ]
-  ];
-
-  doc.save();
-  doc.fillColor("#f8fafc").rect(startX, startY, dataWidth, rowHeight).fill();
-  doc.restore();
-
-  rows.forEach((row, rowIndex) => {
-    let cellX = startX;
-    row.forEach(([label, value], columnIndex) => {
-      drawCompactHeaderCell(doc, cellX, startY + rowIndex * rowHeight, columns[columnIndex], rowHeight, label, value);
-      cellX += columns[columnIndex];
-    });
-  });
-
-  doc.x = startX;
-  doc.y = startY;
-  writeProjectLogo(doc, projekt, rootDir, systemSettings, {
-    x: startX + dataWidth + logoGap,
-    y: startY + 2,
-    width: logoWidth,
-    height: rowHeight * rows.length - 4,
-    centerInBox: true
-  });
-  doc.x = startX;
-  doc.y = startY + rows.length * rowHeight + 12;
+  const hasLogo = !!(projekt.logoPfad || systemSettings.ersteller?.logoPfad);
+  return PdfLayout.writeProjectHeader(doc, { project: projekt,
+    ...(hasLogo ? { drawLogo: options => writeProjectLogo(doc, projekt, rootDir, systemSettings, { ...options, centerInBox: true }) } : {}) });
 }
 
-// * INFO: Dokumenttitel unterhalb des Projektkopfs.
 function writeDocumentTitle(doc, title, subtitle = "") {
-  doc.font("Helvetica-Bold").fontSize(15).fillColor("#111827").text(title, pageLeft(doc), doc.y, {
-    width: pageContentWidth(doc)
-  });
-  if (subtitle) {
-    doc.font("Helvetica").fontSize(9).fillColor("#374151").text(subtitle, pageLeft(doc), doc.y + 2, {
-      width: pageContentWidth(doc)
-    });
-  }
-  doc.moveDown(0.7);
-  doc.fillColor("#000");
+  return PdfLayout.writeTitle(doc, title, { subtitle });
 }
 
 function writeCoverPage(doc, projekt, rootDir, systemSettings, entry) {
   writeProjectHeader(doc, projekt, rootDir, systemSettings);
-  doc.moveDown(1.4);
-  doc.font("Helvetica-Bold").fontSize(52).fillColor("#111827").text(entry.displayKapitel || entry.kapitel, pageLeft(doc), doc.y, {
-    width: pageContentWidth(doc),
-    align: "center"
-  });
-  doc.moveDown(0.5);
-  doc.font("Helvetica-Bold").fontSize(24).fillColor("#111827").text(entry.titel || "Kapitel", pageLeft(doc), doc.y, {
-    width: pageContentWidth(doc),
-    align: "center"
-  });
-  doc.moveDown(1.2);
-  doc.font("Helvetica").fontSize(10).fillColor("#6b7280").text("Deckblatt Hauptkategorie", pageLeft(doc), doc.y, {
-    width: pageContentWidth(doc),
-    align: "center"
-  });
+  const x = pageLeft(doc), width = pageContentWidth(doc);
+  doc.y = Math.max(doc.y + 22, doc.page.height * 0.18);
+  applyTextRole(doc, 'chapter', { color: PDF_THEME.colors.accent }).text(entry.displayKapitel || entry.kapitel, x, doc.y, { width });
+  doc.y += 14;
+  applyTextRole(doc, 'cover').text(entry.titel || "Kapitel", x, doc.y, { width, lineGap: 3 });
   writeFooter(doc, projekt);
 }
 
 function writeSeparatorPage(doc, projekt, entry, options = {}, rootDir, systemSettings = {}) {
   const layout=SeparatorLayout.createLayout(options),chapter=entry.chapter||'',title=entry.title||'Unterkategorie';
   const text=(region,value,bold=true)=>{
-    doc.font(bold?'Helvetica-Bold':'Helvetica').fontSize(region.size).fillColor('#111827');
+    doc.font(bold?'Helvetica-Bold':'Helvetica').fontSize(region.size).fillColor(PDF_THEME.colors.text);
     const textHeight=Math.min(region.height,doc.heightOfString(value,{width:region.width,align:'center',lineGap:1}));
     doc.text(value,region.x,region.y+(region.height-textHeight)/2,{width:region.width,height:region.height,align:'center',ellipsis:true,lineGap:1});
   };
   doc.save();doc.rect(0,0,layout.width,layout.height).clip();
   if(options.showGuides!==false){
-    const r=layout.outline;doc.strokeColor('#cbd5e1').lineWidth(0.8).rect(r.x,r.y,r.width,r.height).stroke();
+    const r=layout.outline;doc.strokeColor(PDF_THEME.colors.line).lineWidth(0.8).rect(r.x,r.y,r.width,r.height).stroke();
     doc.dash(4,{space:4}).moveTo(layout.foldX,layout.margin).lineTo(layout.foldX,layout.height-layout.margin).stroke().undash();
   }
   text(layout.chapter,chapter);
@@ -356,90 +278,38 @@ function writeSeparatorPage(doc, projekt, entry, options = {}, rootDir, systemSe
 }
 
 function writeConfirmationMeta(doc, rows = []) {
-  const x = pageLeft(doc);
-  const width = pageContentWidth(doc);
-  const rowHeight = 18;
-  const labelWidth = 104;
-  const valueWidth = width - labelWidth;
-  const startY = doc.y;
-
-  rows.filter(([, value]) => String(value || "").trim()).forEach(([label, value], index) => {
-    const y = startY + index * rowHeight;
-    doc.save();
-    doc.strokeColor("#d1d5db").lineWidth(0.45).rect(x, y, labelWidth, rowHeight).stroke();
-    doc.rect(x + labelWidth, y, valueWidth, rowHeight).stroke();
-    doc.fillColor("#6b7280").font("Helvetica-Bold").fontSize(7).text(label, x + 5, y + 5, {
-      width: labelWidth - 10,
-      height: rowHeight - 7
-    });
-    doc.fillColor("#111827").font("Helvetica").fontSize(8).text(String(value || "-"), x + labelWidth + 5, y + 5, {
-      width: valueWidth - 10,
-      height: rowHeight - 7,
-      ellipsis: true
-    });
-    doc.restore();
-  });
-
-  doc.y = startY + rows.filter(([, value]) => String(value || "").trim()).length * rowHeight + 12;
+  return PdfLayout.writeMetadata(doc, rows, { labelWidth: 112, size: PDF_THEME.sizes.body });
 }
 
-function writeConfirmationSubject(doc, title, subtitle = "") {
-  doc.font("Helvetica-Bold").fontSize(13).fillColor("#111827").text(title, pageLeft(doc), doc.y, {
-    width: pageContentWidth(doc)
-  });
-  if (subtitle) {
-    doc.font("Helvetica").fontSize(9).fillColor("#374151").text(subtitle, pageLeft(doc), doc.y + 2, {
-      width: pageContentWidth(doc)
-    });
-  }
-  doc.moveDown(0.8);
-  doc.fillColor("#000");
+function writeConfirmationSubject(doc, title, subtitle = "", template = {}) {
+  return PdfLayout.writeTitle(doc, title, { subtitle, size: template.fontSizeTitle, align: template.titleAlign || 'left' });
 }
 
 function writeConfirmationBody(doc, text, options = {}) {
-  doc.font("Helvetica").fontSize(options.fontSize || 10).fillColor("#111827").text(text || "", pageLeft(doc), doc.y, {
-    width: pageContentWidth(doc),
-    align: "left",
-    lineGap: 2
-  });
-  doc.moveDown(1);
+  return PdfLayout.writeParagraph(doc, text, { size: options.fontSize });
 }
 
-// * INFO: Grundlayout für formularartige Bestätigungen und Konformitätserklärungen.
 function writeConfirmationDocument(doc, projekt, rootDir, systemSettings, template, title, options = {}) {
-  if (template.showProjectHeader) writeProjectHeader(doc, projekt, rootDir, systemSettings);
-  writeConfirmationSubject(doc, title, options.subject || "Bestätigung / Erklärung");
+  const heading = () => {
+    if (template.showProjectHeader) writeProjectHeader(doc, projekt, rootDir, systemSettings);
+    writeConfirmationSubject(doc, title, '', template);
+  };
+  heading();
+  doc._detachLayout = PdfLayout.attachContinuation(doc, heading);
+  doc._pdfFooter = template.showFooter ? { project: projekt } : false;
   writeConfirmationMeta(doc, [
-    ["Projekt", projekt.projektname],
-    ["Projekt-Nr.", projekt.projektnummer],
     ["Auftraggeber", projekt.auftraggeber],
-    ["Liegenschaft", projekt.liegenschaft],
     ["Baumaßnahme", projekt.baumassnahme],
     ["Auftrag / Gewerk", projekt.auftragGewerk],
     ["Ausführung", projekt.ortDerAusfuehrung],
-    ["Ausführende Firma", projekt.ausfuehrendeFirma]
+    ["Ausführendes Unternehmen", projekt.ausfuehrendeFirma]
   ]);
 }
 
-// * INFO: Fußzeile der PDFs. Projektbezogene Orts-/Datumsangaben bleiben optional.
 function writeFooter(doc, projekt) {
-  const bottom = doc.page.height - FOOTER_Y_OFFSET;
-  const footerParts = [
-    projekt.bearbeiter ? `Bearbeiter: ${projekt.bearbeiter}` : "",
-    projekt.ortDatum || ""
-  ].filter(Boolean);
-
-  if (!footerParts.length) return;
-
-  doc.font("Helvetica").fontSize(8).fillColor("#666");
-  doc.text(footerParts.join(" | "), pageLeft(doc), bottom, {
-    width: pageContentWidth(doc),
-    align: "center"
-  });
-  doc.fillColor("#000");
+  if (doc._pdfFooter !== false) doc._pdfFooter = { project: projekt };
 }
 
-// * INFO: Kleines Branding mit Link im PDF-Fußbereich.
 function writeFooterBranding(doc, systemSettings = {}) {
   if (!isBrandingEnabled(systemSettings)) {
     return;
@@ -499,7 +369,8 @@ function writeSignature(doc, label = "Firmenstempel / Unterschrift:", signature 
 async function writePdf(filePath, title, writer, options = {}) {
   await fsp.mkdir(path.dirname(filePath), { recursive: true });
   const temporary = `${filePath}.${crypto.randomUUID()}.tmp`;
-  const doc = new PDFDocument({ margin: options.margin ?? 48, size: options.size || "A4", layout: options.layout || "portrait", bufferPages: true });
+  const margin = options.margin ?? 48, normalPage = options.includeFooterBranding !== false;
+  const doc = new PDFDocument({ margins: { top: margin, left: margin, right: margin, bottom: normalPage ? Math.max(margin, PDF_THEME.margins.footer) : margin }, size: options.size || "A4", layout: options.layout || "portrait", bufferPages: true });
   const stream = fs.createWriteStream(temporary, { flags: "wx", mode: 0o600 });
   const completed = new Promise((resolve,reject) => {
     let finished=false;
@@ -516,6 +387,8 @@ async function writePdf(filePath, title, writer, options = {}) {
     // Async writers may yield between row batches; rendering order stays unchanged.
     completed.catch(() => {});
     await writer(doc, { title });
+    if (doc._detachLayout) doc._detachLayout();
+    if (doc._pdfFooter) PdfLayout.writePageFooters(doc, { ...doc._pdfFooter, chapter: options.chapter || '' });
     const pageRange = doc.bufferedPageRange();
     if (options.includeFooterBranding !== false && isBrandingEnabled(options.systemSettings || {})) {
       for (let pageIndex = pageRange.start; pageIndex < pageRange.start + pageRange.count; pageIndex += 1) {
@@ -577,82 +450,6 @@ function selectedSystemNormen(leistungsbereich, leistungsbereiche, systeme, proj
   return [...new Set(normen.filter(value => typeof value === 'string' && value.trim()).map(value => value.trim()))];
 }
 
-const ANLAGENBESCHREIBUNG_TEXTE = {
-  "Elektroinstallation / DIN VDE 0100": {
-    titel: "Elektroinstallation und Niederspannungsinstallation",
-    text: "Die Elektroinstallation bildet die grundlegende technische Infrastruktur der dokumentierten Liegenschaft. Sie umfasst die installierten Stromkreise, Betriebsmittel, Leitungsanlagen und zugehörigen Schutzmaßnahmen, die für eine sichere, nachvollziehbare und dauerhaft betreibbare Nutzung der elektrischen Anlage erforderlich sind. Die Ausführung ist als wesentlicher Bestandteil der Gebäudetechnik zu betrachten und dient sowohl der täglichen Nutzung als auch dem zuverlässigen Betrieb der angeschlossenen Verbraucher. Die installierte Anlage ist so zu betrachten, dass Stromkreisstruktur, Schutzmaßnahmen, Leitungsführung und angeschlossene Verbraucher im Betrieb eindeutig nachvollzogen werden können. Für Wartung, Erweiterung, Prüfung und Störungsbearbeitung ist eine klare technische Zuordnung der Anlagenteile erforderlich."
-  },
-  "Sicherheitsbeleuchtung": {
-    titel: "Sicherheitsbeleuchtungsanlage",
-    text: "Die Sicherheitsbeleuchtungsanlage unterstützt die sichere Orientierung und Evakuierung im Ereignisfall. Sie stellt sicher, dass relevante Rettungswege, Ausgänge, Richtungsänderungen und sicherheitsrelevante Bereiche auch bei Ausfall der Allgemeinbeleuchtung erkennbar bleiben. Die Anlage ist damit ein wichtiger Bestandteil des organisatorischen und baulichen Sicherheitskonzeptes. Die Anlage umfasst die jeweils zugeordneten Sicherheitsleuchten, Versorgungs- und Überwachungskomponenten sowie die relevanten Schalt- und Betriebszustände. Für den Betrieb sind die eindeutige Zuordnung der Leuchten, die Erkennbarkeit der Versorgungsbereiche und die Nachvollziehbarkeit der Prüf- und Wartungsanforderungen wesentlich."
-  },
-  "Beleuchtungsanlage": {
-    titel: "Beleuchtungsanlage",
-    text: "Die Beleuchtungsanlage stellt die nutzungsgerechte Ausleuchtung der dokumentierten Bereiche sicher. Sie trägt wesentlich zu Komfort, Orientierung, Arbeitssicherheit und Wahrnehmungsqualität innerhalb der Liegenschaft bei. Die Anlage umfasst die installierten Leuchten, Schaltstellen, Steuerungskomponenten und zugeordneten Versorgungsbereiche. Für den technischen Betrieb sind insbesondere Leuchtentypen, Montageorte, Steuerungsprinzipien und Wartungszugänglichkeit maßgeblich."
-  },
-  "Kabeltragsysteme / Verlegesysteme": {
-    titel: "Kabeltragsysteme und Verlegesysteme",
-    text: "Die Kabeltragsysteme und Verlegesysteme bilden die mechanische Grundlage für eine geordnete, zugängliche und betriebssichere Leitungsführung. Sie stellen sicher, dass Energie-, Kommunikations- und Steuerleitungen nachvollziehbar geführt, geschützt und für spätere Arbeiten auffindbar bleiben. Eine sauber dokumentierte Leitungsführung verbessert die Übersicht im Gebäudebetrieb erheblich und reduziert den Aufwand bei Fehlersuche, Erweiterung oder Rückbau. Die vorhandenen Systeme sind als tragende Infrastruktur für die elektrische und informationstechnische Versorgung einzuordnen und müssen hinsichtlich Verlauf, Systemart, Belegung und Zugänglichkeit eindeutig nachvollziehbar bleiben."
-  },
-  "Kabeltragsysteme / Verlegesysteme mit Funktionserhalt": {
-    titel: "Kabeltragsysteme mit Funktionserhalt",
-    text: "Kabeltragsysteme mit Funktionserhalt dienen der sicheren Leitungsführung für Anlagen, deren Funktion im Brandfall für einen definierten Zeitraum erhalten bleiben muss. Diese Systeme stellen besondere Anforderungen an Befestigung, Montage, Systemzulassung und Nachweisführung. Die Anlagenbestandteile sind für sicherheitsrelevante Funktionen von besonderer Bedeutung. Verwendete Tragsysteme, Befestigungsart, Leitungswege und Systemnachweise müssen deshalb eindeutig zugeordnet und im technischen Zusammenhang mit den versorgten Anlagen betrachtet werden."
-  },
-  "Niederspannungsschaltanlagen / Verteilungen": {
-    titel: "Niederspannungsschaltanlagen und Verteilungen",
-    text: "Die Niederspannungsschaltanlagen und Verteilungen stellen die zentrale Energieverteilung innerhalb der Anlage sicher. Sie bündeln Schutz-, Schalt- und Verteilfunktionen und sind damit für Versorgungssicherheit, Bedienbarkeit und Fehlereingrenzung besonders wichtig. Die Verteilungen sind als zentrale Knotenpunkte der Elektroinstallation zu verstehen. Abgänge, Einspeisungen, Schutzorgane, Beschriftungen und zugehörige Stromkreise müssen für Betrieb, Wartung, Prüfung und spätere Anpassungen eindeutig erkennbar sein."
-  },
-  "Erdung / Potentialausgleich": {
-    titel: "Erdung und Potentialausgleich",
-    text: "Die Erdungs- und Potentialausgleichsanlage ist ein zentraler Bestandteil des Schutzkonzeptes der elektrischen Anlage. Sie unterstützt den Schutz gegen elektrischen Schlag, den sicheren Fehlerstrompfad und die Reduzierung gefährlicher Potentialunterschiede. Die technischen Bestandteile sind hinsichtlich Lage, Funktion und Zuordnung der Schutzmaßnahmen zu betrachten. Besonders wichtig sind die Verbindungspunkte, Leiterquerschnitte, Haupterdungsschienen, Schutzleiter, Potentialausgleichsleiter und Schnittstellen zu Blitzschutz-, Kommunikations- und Gebäudetechniksystemen."
-  },
-  "Blitzschutzanlage": {
-    titel: "Blitzschutzanlage",
-    text: "Die Blitzschutzanlage dient dem Schutz der baulichen Anlage und der technischen Infrastruktur vor den Auswirkungen direkter und indirekter Blitzeinwirkungen. Sie ist in Verbindung mit Erdung, Potentialausgleich und Überspannungsschutz als Teil eines abgestimmten Schutzsystems zu betrachten. Die vorhandenen Komponenten sind im Zusammenhang mit Fangeinrichtungen, Ableitungen, Erdungsanlage, Potentialausgleich und Überspannungsschutz zu bewerten. Für Prüfung und Instandhaltung sind Lage, Zustand, Anschlussstellen und Systemgrenzen der Anlage technisch nachvollziehbar zu halten."
-  },
-  "Datentechnik / Kommunikationsverkabelung": {
-    titel: "Datentechnik und Kommunikationsverkabelung",
-    text: "Die Datentechnik und Kommunikationsverkabelung bildet die Grundlage für digitale Dienste, Gebäudekommunikation und netzwerkbasierte Anwendungen. Die Anlage umfasst Verkabelungsstrecken, Anschlussdosen, Patchfelder, Verteilerbereiche und gegebenenfalls aktive Übergabepunkte. Da Erweiterungen, Fehlersuche und Umzüge häufig im laufenden Betrieb erfolgen, sind Kabelwege, Portzuordnungen, Kategorien und Verteilerstrukturen technisch eindeutig zu erfassen."
-  },
-  "Telekommunikation": {
-    titel: "Telekommunikationsanlage",
-    text: "Die Telekommunikationsanlage stellt die Sprach- und Kommunikationsschnittstellen der Liegenschaft bereit. Sie kann klassische Anschlusspunkte, Verteilerstrukturen und Übergänge zu modernen Kommunikationsdiensten umfassen. Die Anlage umfasst Anschlusspunkte, Verteilerstrukturen, Übergänge und gegebenenfalls Endgeräte oder Übergabeschnittstellen. Gerade bei gewachsenen Bestandsanlagen sind Leitungswege, Anschlussarten und Schnittstellen technisch eindeutig zu beschreiben, damit Betrieb, Erweiterung und Störungsbearbeitung zielgerichtet erfolgen können."
-  },
-  "Breitbandkommunikationsanlage": {
-    titel: "Breitbandkommunikationsanlage",
-    text: "Die Breitbandkommunikationsanlage unterstützt die Verteilung von Medien- und Kommunikationssignalen innerhalb der Liegenschaft. Sie ist für die Versorgung relevanter Nutzungseinheiten und technischer Bereiche von Bedeutung. Die Anlage umfasst Übergabepunkte, Verstärker- oder Verteilerstrukturen, Leitungswege und Anschlussstellen. Für einen stabilen Betrieb sind Signalwege, Komponenten, Dämpfungs- und Verteilkonzept sowie die Zuordnung der versorgten Bereiche technisch nachvollziehbar zu halten."
-  },
-  "Rauchwarnmelderanlage": {
-    titel: "Rauchwarnmelderanlage",
-    text: "Die Rauchwarnmelderanlage unterstützt die frühzeitige Erkennung von Rauchereignissen in den dokumentierten Bereichen. Sie ist ein wichtiger Bestandteil des vorbeugenden Schutzkonzeptes und erhöht die Aufmerksamkeit im Ereignisfall. Die Anlage umfasst die installierten Melder, deren Montagebereiche und die zugehörigen Wartungs- und Austauschzyklen. Für den Betrieb sind Standort, Funktion, Zuordnung und Erreichbarkeit der Melder technisch eindeutig zu erfassen."
-  },
-  "Brandmeldeanlage": {
-    titel: "Brandmeldeanlage",
-    text: "Die Brandmeldeanlage dient der frühzeitigen Detektion und Meldung von Brandereignissen und ist damit ein sicherheitsrelevanter Bestandteil der technischen Gebäudeausrüstung. Sie kann Melder, Zentralen, Alarmierungseinrichtungen, Schnittstellen und Übertragungswege umfassen. Die Anlage umfasst Melder, Zentralen, Signalgeber, Übertragungseinrichtungen und Schnittstellen zu weiteren gebäudetechnischen Systemen. Für einen zuverlässigen Betrieb sind Meldergruppen, Überwachungsbereiche, Alarmierungswege, Steuerfunktionen und technische Schnittstellen klar zu beschreiben."
-  },
-  "Gefahrenmelde- / Alarmanlage": {
-    titel: "Gefahrenmelde- und Alarmanlage",
-    text: "Die Gefahrenmelde- und Alarmanlage dient der Überwachung definierter Zustände und der Weitergabe relevanter Meldungen. Sie unterstützt damit Sicherheit, Reaktion und Betriebstransparenz innerhalb der Liegenschaft. Die Anlage umfasst die installierten Melde-, Bedien-, Übertragungs- und Alarmierungskomponenten sowie deren technische Schnittstellen. Für den Betrieb sind überwachte Bereiche, Signalwege, Zuständigkeiten und Reaktionsketten eindeutig zuzuordnen."
-  },
-  "Präsenzmelder": {
-    titel: "Präsenzmelder und Steuerungskomponenten",
-    text: "Präsenzmelder und zugehörige Steuerungskomponenten unterstützen die bedarfsgerechte Nutzung von Beleuchtung und weiteren Funktionen. Sie verbessern Komfort, Bedienbarkeit und Energieeffizienz, indem Schalt- und Regelvorgänge an die tatsächliche Nutzung angepasst werden. Die Komponenten sind als Teil der Steuerungs- und Automationsstruktur zu betrachten. Erfassungsbereiche, Montageorte, Schaltlogik, Betriebsarten und Zuordnung zu Leuchten oder weiteren Funktionen sind für Betrieb, Fehlersuche und Optimierung technisch relevant."
-  },
-  "Brandschutzabschottungen": {
-    titel: "Brandschutzabschottungen",
-    text: "Brandschutzabschottungen sichern Leitungsdurchführungen in raumabschließenden Bauteilen und tragen dazu bei, die brandschutztechnische Qualität der betroffenen Bauteile zu erhalten. Die Abschottungen sind hinsichtlich Lage, Bauteil, Feuerwiderstand, eingesetztem System, Zulassung und durchgeführten Medien technisch zu beschreiben. Für spätere Nachbelegung oder Kontrolle sind eindeutige Raum- und Geschosszuordnungen, Ausführungsdaten und Fotobelege besonders wichtig."
-  },
-  "Bestandspläne": {
-    titel: "Bestandspläne und Planunterlagen",
-    text: "Bestandspläne und Planunterlagen stellen die räumliche Lage der installierten elektrotechnischen Anlagen dar. Sie umfassen je nach Projekt Stromlaufpläne, Schaltpläne, Installationspläne, Schemata, Verteilerpläne und Übersichtspläne. Technisch relevant sind Lagebezüge, Leitungswege, Betriebsmittel, Verteilerzuordnungen, Stromkreiskennzeichnungen und Geschossbezüge."
-  },
-  "Bilddokumentation": {
-    titel: "Bilddokumentation",
-    text: "Die Bilddokumentation zeigt Einbausituationen, Anlagenkomponenten, Typenschilder, Verteiler, Leitungsführungen, Brandschutzdetails und besondere Ausführungszustände. Technisch sinnvoll zugeordnete Bilder unterstützen die Bewertung des Bestands, weil sie räumliche Situationen und Ausführungsdetails sichtbar machen, die in Tabellen nur eingeschränkt abgebildet werden können."
-  }
-};
-
-// * INFO: Aktive Leistungsbereiche als sortierte Liste für Textgeneratoren.
 function activeLeistungsbereiche(leistungsbereiche) {
   if (Array.isArray(leistungsbereiche)) return leistungsbereiche;
   return Array.isArray(leistungsbereiche && leistungsbereiche.aktiv) ? leistungsbereiche.aktiv : [];
@@ -660,79 +457,48 @@ function activeLeistungsbereiche(leistungsbereiche) {
 
 // * INFO: Schreibt längere Fließtexte mit automatischen Seitenumbrüchen.
 function writeParagraphWithPageBreaks(doc, text, projekt, rootDir, systemSettings, title) {
-  const paragraphs = String(text || "").split(/\n{2,}/).filter(Boolean);
-  paragraphs.forEach((paragraph) => {
-    const availableWidth = pageContentWidth(doc);
-    const neededHeight = doc.heightOfString(paragraph, {
-      width: availableWidth,
-      align: "justify",
-      lineGap: 2
-    }) + 10;
-    if (doc.y + neededHeight > doc.page.height - FOOTER_Y_OFFSET - 12) {
-      writeFooter(doc, projekt);
-      doc.addPage();
-      writeProjectHeader(doc, projekt, rootDir, systemSettings);
-      writeDocumentTitle(doc, title, "Fortsetzung");
-    }
-    doc.font("Helvetica").fontSize(9.2).fillColor("#111827").text(paragraph, pageLeft(doc), doc.y, {
-      width: availableWidth,
-      align: "justify",
-      lineGap: 2
-    });
-    doc.moveDown(0.7);
-  });
+  const heading = () => { writeProjectHeader(doc, projekt, rootDir, systemSettings); writeDocumentTitle(doc, title, 'Fortsetzung'); };
+  doc._detachLayout = PdfLayout.attachContinuation(doc, heading);
+  for (const paragraph of String(text || '').split(/\n{2,}/).filter(Boolean)) {
+    const split = paragraph.indexOf('\n');
+    if (split > 0) {
+      PdfLayout.writeSection(doc, paragraph.slice(0, split));
+      PdfLayout.writeParagraph(doc, paragraph.slice(split + 1));
+    } else PdfLayout.writeParagraph(doc, paragraph);
+  }
 }
 
-// * INFO: Baut den vordefinierten Beschreibungstext der dokumentierten Elektroanlage.
-function anlagenbeschreibungText(projekt, leistungsbereiche) {
+function anlagenbeschreibungText(projekt, leistungsbereiche, geraetelisten = []) {
   const aktive = activeLeistungsbereiche(leistungsbereiche);
-  const intro = [
-    `Die installierte elektrotechnische Anlage des Projekts "${projekt.projektname || "Bestandsdokumentation Elektro"}" umfasst die im Objekt vorhandenen elektrischen Energieversorgungs-, Verteilungs-, Schutz-, Beleuchtungs-, Kommunikations- und Sicherheitssysteme. Die Anlage dient der sicheren Versorgung der Nutzungseinheiten, der technischen Betriebsbereiche und der angeschlossenen Verbraucher. Sie ist als zusammenhängendes gebäudetechnisches System zu betrachten, bei dem Einspeisung, Verteilung, Leitungsführung, Schutzmaßnahmen, Steuerungsfunktionen und nachgeordnete Betriebsmittel technisch aufeinander abgestimmt sind.`,
-    "Die Anlagenstruktur setzt sich aus zentralen und dezentralen Komponenten zusammen. Dazu gehören je nach Leistungsumfang Niederspannungsverteilungen, Stromkreise, Leitungsanlagen, Kabeltragsysteme, Beleuchtungs- und Sicherheitsanlagen, Kommunikationsverkabelungen, Erdungs- und Potentialausgleichsanlagen sowie brandschutztechnisch relevante Durchführungen. Für den Betrieb ist wesentlich, dass diese Bestandteile eindeutig ihren Bereichen, Geschossen, Räumen, Stromkreisen und technischen Funktionen zugeordnet werden können.",
-    "Die technische Beschreibung richtet den Blick auf den installierten Bestand und seine spätere Nutzbarkeit im Betrieb. Im Vordergrund stehen die eindeutige Identifikation der Anlagenbereiche, die Zuordnung der Betriebsmittel, die Nachvollziehbarkeit der Schutz- und Versorgungsstruktur sowie die Möglichkeit, Wartung, Prüfung, Störungsbearbeitung und Erweiterungen fachgerecht vorzubereiten. Die Anlage wird deshalb nicht als lose Sammlung einzelner Komponenten betrachtet, sondern als geordnetes elektrotechnisches Gesamtsystem innerhalb der Liegenschaft."
-  ];
-
-  const projectContext = [
-    projekt.auftraggeber ? `Auftraggeber: ${projekt.auftraggeber}` : "",
-    projekt.liegenschaft ? `Liegenschaft: ${projekt.liegenschaft}` : "",
-    projekt.baumassnahme ? `Baumaßnahme: ${projekt.baumassnahme}` : "",
-    projekt.auftragGewerk ? `Auftrag / Gewerk: ${projekt.auftragGewerk}` : "",
-    projekt.ortDerAusfuehrung ? `Ort der Ausführung: ${projekt.ortDerAusfuehrung}` : ""
-  ].filter(Boolean);
-
-  const scope = projectContext.length
-    ? `Die technische Zuordnung erfolgt auf Grundlage der hinterlegten Projektdaten: ${projectContext.join("; ")}. Diese Angaben beschreiben den räumlichen und organisatorischen Bezug der Anlage und bilden den Rahmen für die Einordnung der installierten elektrotechnischen Systeme.`
-    : "Die technische Zuordnung erfolgt auf Grundlage der im Projekt hinterlegten Stammdaten. Diese Angaben beschreiben den räumlichen und organisatorischen Bezug der Anlage und bilden den Rahmen für die Einordnung der installierten elektrotechnischen Systeme.";
-
-  const sections = aktive
-    .map((name) => ANLAGENBESCHREIBUNG_TEXTE[name])
-    .filter(Boolean)
-    .map((entry) => `${entry.titel}\n${entry.text}`);
-
-  const fallback = sections.length ? [] : [
-    "Für das Projekt sind aktuell noch keine spezifischen Leistungsbereiche aktiviert. Die technische Anlagenbeschreibung beschreibt daher zunächst den allgemeinen elektrotechnischen Anlagenrahmen. Nach Auswahl der ausgeführten Leistungsbereiche wird die Beschreibung automatisch um die zugehörigen Anlagenbestandteile erweitert."
-  ];
-
-  const closing = [
-    "Die elektrotechnische Anlage ist in ihrer Gesamtheit auf sicheren Betrieb, eindeutige Zuordnung und langfristige Instandhaltbarkeit auszurichten. Besonders relevant sind klare Kennzeichnungen, nachvollziehbare Stromkreis- und Anlagenbezüge, zugängliche Verteiler- und Leitungswege sowie die fachgerechte Einbindung sicherheitsrelevanter Funktionen.",
-    "Für spätere Prüfungen, Wartungen, Umbauten und Erweiterungen ist eine technisch geordnete Betrachtung des Bestands entscheidend. Je präziser Anlagenbereiche, Betriebsmittel, Planunterlagen, Messprotokolle, Nachweise und Fotobelege den installierten Systemen zugeordnet sind, desto effizienter können Betreiber und Fachunternehmen den Bestand bewerten und fortführen.",
-    "Die beschriebene Anlage stellt damit einen strukturierten elektrotechnischen Bestand dar, dessen wesentliche Komponenten und Funktionen nachvollziehbar zusammenwirken. Die Zuordnung der Teilanlagen schafft eine belastbare Grundlage für Betriebssicherheit, technische Transparenz und spätere fachgerechte Bearbeitung."
-  ];
-
-  return [...intro, scope, ...sections, ...fallback, ...closing].join("\n\n");
+  const context = [
+    ['Auftraggeber', projekt.auftraggeber], ['Liegenschaft', projekt.liegenschaft],
+    ['Baumaßnahme', projekt.baumassnahme], ['Auftrag / Gewerk', projekt.auftragGewerk],
+    ['Ausführungsort', projekt.ortDerAusfuehrung]
+  ].filter(([, value]) => String(value || '').trim()).map(([label, value]) => `${label}: ${value}`);
+  const sections = ['Projektbezug\n' + (context.join('\n') || projekt.projektname || 'Projektdaten noch nicht hinterlegt.')];
+  for (const name of aktive) {
+    const lists = geraetelisten.filter(list => list.leistungsbereich === name && list.aktiv !== false && list.export !== false);
+    const rows = lists.flatMap(list => list.positionen || []);
+    const manufacturers = [...new Set(rows.map(row => String(row.hersteller || '').trim()).filter(Boolean))];
+    sections.push(name + '\n' + (rows.length
+      ? `${rows.length} erfasste Gerätepositionen.${manufacturers.length ? '\nHersteller: ' + manufacturers.join(', ') + '.' : ''}\nTechnische Angaben und Artikelzuordnung: zugehörige Geräteliste und Herstellerunterlagen.`
+      : 'Geräte- und Ausführungsangaben sind noch zu ergänzen.'));
+  }
+  if (!aktive.length) sections.push('Anlagenumfang\nDie dokumentierten Leistungsbereiche sind noch festzulegen.');
+  sections.push('Dokumentationsgrundlage\nDiese Übersicht beruht auf den erfassten Projektdaten und Gerätelisten. Ausführung, Schaltfunktionen und Betriebsparameter sind anhand der Bestandsunterlagen zu ergänzen. Prüfungen und Inbetriebnahme werden in den zugehörigen Nachweisen dokumentiert.');
+  return sections.join('\n\n');
 }
 
-// * INFO: Generiert die zentrale Anlagenbeschreibung als eigenes PDF.
-async function generateAnlagenbeschreibungPdf(rootDir, projekt, entry, leistungsbereiche, systemSettings = {}) {
+async function generateAnlagenbeschreibungPdf(rootDir, projekt, entry, leistungsbereiche, systemSettings = {}, geraetelisten = []) {
   const paths = await createProjectFolder(rootDir, projekt);
   const displayKapitel = entry.displayKapitel || entry.kapitel;
   const filePath = path.join(paths.generatedPath, `${String(displayKapitel).replaceAll(".", "_")}_${fileSafeName(entry.titel)}.pdf`);
   const title = entry.titel || "Anlagenbeschreibung";
-  const text = anlagenbeschreibungText(projekt, leistungsbereiche);
+  const text = anlagenbeschreibungText(projekt, leistungsbereiche, filterExportGeraetelisten(geraetelisten, leistungsbereiche, projekt));
 
   await writePdf(filePath, title, (doc) => {
     writeProjectHeader(doc, projekt, rootDir, systemSettings);
-    writeDocumentTitle(doc, title, `Kapitel ${displayKapitel} - Übersicht der installierten Anlagenbereiche`);
+    writeDocumentTitle(doc, title, `Kapitel ${displayKapitel} - Anlagenübersicht nach erfassten Projektdaten`);
     writeParagraphWithPageBreaks(doc, text, projekt, rootDir, systemSettings, title);
     writeFooter(doc, projekt);
   }, { systemSettings, documentId: entry.id, chapter: displayKapitel });
@@ -800,11 +566,12 @@ async function generateDeckblaetter(rootDir, projekt, matrix, systemSettings = {
   for (const entry of docs) {
     const displayKapitel = entry.displayKapitel || entry.kapitel;
     const filePath = path.join(paths.generatedPath, `${String(displayKapitel).replaceAll(".", "_")}_${fileSafeName(entry.titel || "Deckblatt")}.pdf`);
+    const target = targets.find(t => t.id === entry.id);
+    const protocolTemplate = target && formEnabledForLeistungsbereiche(protocolOptions[target.kind], leistungsbereiche.aktiv || []) ? protocolOptions[target.kind] : null;
     await writePdf(filePath, entry.titel || "Deckblatt", (doc) => {
-      const target=targets.find(t=>t.id===entry.id);
-      if(target&&formEnabledForLeistungsbereiche(protocolOptions[target.kind],leistungsbereiche.aktiv||[]))writeProjectProtocol(doc,{kind:target.kind,project:projekt,settings:systemSettings,entry,template:protocolOptions[target.kind],areas:leistungsbereiche.aktiv||[],drawLogo:options=>writeProjectLogo(doc,projekt,rootDir,systemSettings,options),drawSignature:box=>drawPersonalSignature(doc,signature,box)});
+      if (protocolTemplate) writeProjectProtocol(doc, { kind: target.kind, project: projekt, settings: systemSettings, entry, template: protocolTemplate, areas: leistungsbereiche.aktiv || [], drawLogo: options => writeProjectLogo(doc, projekt, rootDir, systemSettings, options), drawSignature: box => drawPersonalSignature(doc, signature, box) });
       else writeCoverPage(doc, projekt, rootDir, systemSettings, entry);
-    }, { systemSettings, documentId: entry.id, chapter: displayKapitel });
+    }, { ...(protocolTemplate || {}), systemSettings, documentId: entry.id, chapter: displayKapitel });
     generated.push(filePath);
   }
 
@@ -888,7 +655,7 @@ function drawOrdnerRueckenLabel(doc, projekt, index, count, x, y, width, height,
       if(row.value!=null&&row.value!=='')text(row.valueRegion,row.value,false,'#334155');
     });
   } else {
-    doc.strokeColor('#cbd5e1').lineWidth(0.6).moveTo(layout.heading.x,layout.heading.y+layout.heading.height+5).lineTo(layout.heading.x+layout.heading.width,layout.heading.y+layout.heading.height+5).stroke();
+    doc.strokeColor(PDF_THEME.colors.line).lineWidth(0.6).moveTo(layout.heading.x,layout.heading.y+layout.heading.height+5).lineTo(layout.heading.x+layout.heading.width,layout.heading.y+layout.heading.height+5).stroke();
     text(layout.details,details.join(' | '),false,'#475569');
   }
 
@@ -939,12 +706,12 @@ async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche,
     const kind=protocolKind(entry),template=templates[kind],chapter=entry.displayKapitel||entry.kapitel;
     if(!formEnabledForLeistungsbereiche(template,[entry.leistungsbereich,...(entry.leistungsbereiche||[])]))continue;
     const filePath=path.join(paths.generatedPath,`${String(chapter).replaceAll('.','_')}_${kind==='abnahme'?'VOB_Abnahmeprotokoll':'Einweisungsprotokoll'}.pdf`);
-    await writePdf(filePath,template.name,doc=>writeProjectProtocol(doc,{kind,project:projekt,settings:systemSettings,entry,template,areas:leistungsbereiche.aktiv||[],drawLogo:options=>writeProjectLogo(doc,projekt,rootDir,systemSettings,options),drawSignature:box=>drawPersonalSignature(doc,signature,box)}),{systemSettings,documentId:entry.id,chapter});
+    await writePdf(filePath,template.name,doc=>writeProjectProtocol(doc,{kind,project:projekt,settings:systemSettings,entry,template,areas:leistungsbereiche.aktiv||[],drawLogo:options=>writeProjectLogo(doc,projekt,rootDir,systemSettings,options),drawSignature:box=>drawPersonalSignature(doc,signature,box)}),{...template,systemSettings,documentId:entry.id,chapter});
     generated.push(filePath);
   }
   const anlagenbeschreibung = docs.find((entry) => entry.dokumenttyp === "Anlagenbeschreibung" && /Anlagenbeschreibung/i.test(entry.titel || ""));
   if (anlagenbeschreibung) {
-    generated.push(await generateAnlagenbeschreibungPdf(rootDir, projekt, anlagenbeschreibung, leistungsbereiche, systemSettings));
+    generated.push(await generateAnlagenbeschreibungPdf(rootDir, projekt, anlagenbeschreibung, leistungsbereiche, systemSettings, geraetelisten));
   }
 
   const konformitaet = docs.filter((entry) => entry.kapitel.startsWith("2.") && entry.dokumenttyp === "Konformitätserklärung");
@@ -979,9 +746,10 @@ async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche,
       writeConfirmationDocument(doc, projekt, rootDir, systemSettings, template, title, {
         subject: "CE-Bestätigung"
       });
-      doc.font("Helvetica-Bold").text("Kurzbeschreibung");
-      doc.font("Helvetica").text(entry.titel);
-      doc.moveDown(template.spacing);
+      if (entry.titel !== title) {
+        PdfLayout.writeSection(doc, "Gegenstand");
+        PdfLayout.writeParagraph(doc, entry.titel, { size: template.fontSizeBody });
+      }
       writeConfirmationBody(doc, template.bodyText || "", { fontSize: template.fontSizeBody });
       if (template.showSignature) writeSignature(doc, template.signatureLabel, signature);
       if (template.showFooter) writeFooter(doc, projekt);
@@ -1038,61 +806,27 @@ async function generateFormularPdfs(rootDir, projekt, matrix, leistungsbereiche,
 
 // * INFO: Tabellenkopf für Gerätelisten und ähnliche Listen-PDFs.
 function drawTableHeader(doc, columns, y) {
-  const height = 18;
-  const tableX = columns[0].x;
-  const tableWidth = columns.reduce((sum, column) => sum + column.width, 0);
-
-  doc.save();
-  doc.fillColor("#e8eef7").strokeColor("#9ca3af").lineWidth(0.6);
-  doc.rect(tableX, y, tableWidth, height).fillAndStroke("#e8eef7", "#9ca3af");
-  let x = tableX;
-  columns.slice(0, -1).forEach((column) => {
-    x += column.width;
-    doc.moveTo(x, y).lineTo(x, y + height).stroke();
-  });
-  doc.restore();
-
-  doc.font("Helvetica-Bold").fontSize(7).fillColor("#111827");
-  columns.forEach((column) => {
-    doc.text(column.label, column.x + 3, y + 5, { width: column.width - 6, height: height - 6 });
-  });
-  doc.font("Helvetica").fontSize(7).fillColor("#111827");
+  applyTextRole(doc, 'tableHeader');
+  const padding = PDF_THEME.spacing.cell;
+  const height = Math.max(22, ...columns.map(column => doc.heightOfString(column.label, { width: column.width - padding * 2, lineGap: 1 }) + padding * 2));
+  if (y + height > PdfLayout.contentBox(doc).bottom - 26) throw new Error('Projektkopf und Spaltenüberschriften lassen keinen Platz für Tabellenzeilen. Bitte die Angaben kürzen.');
+  const x = columns[0].x, width = columns.reduce((sum, column) => sum + column.width, 0);
+  doc.rect(x, y, width, height).fill(PDF_THEME.colors.surface);
+  for (const column of columns) applyTextRole(doc, 'tableHeader').text(column.label, column.x + padding, y + padding, { width: column.width - padding * 2, lineGap: 1 });
+  applyTextRole(doc, 'table');
   return y + height;
 }
 
-// * INFO: Tabellenzeile mit automatischer Höhe für mehrzeilige Inhalte.
 function drawTableRow(doc, columns, values, y) {
-  doc.font("Helvetica").fontSize(7);
-  const padding = 3;
-  const minHeight = 20;
-  const tableX = columns[0].x;
-  const tableWidth = columns.reduce((sum, column) => sum + column.width, 0);
-  const textHeights = columns.map((column, index) => doc.heightOfString(String(values[index] || ""), {
-    width: column.width - padding * 2
-  }));
-  const height = Math.max(minHeight, Math.ceil(Math.max(...textHeights) + padding * 2));
-
-  doc.save();
-  doc.strokeColor("#cbd5e1").lineWidth(0.45);
-  doc.rect(tableX, y, tableWidth, height).stroke();
-  let x = tableX;
-  columns.slice(0, -1).forEach((column) => {
-    x += column.width;
-    doc.moveTo(x, y).lineTo(x, y + height).stroke();
-  });
-  doc.restore();
-
-  doc.fillColor("#111827");
-  columns.forEach((column, index) => {
-    doc.text(String(values[index] || ""), column.x + padding, y + padding, {
-      width: column.width - padding * 2,
-      height: height - padding * 2
-    });
-  });
+  applyTextRole(doc, 'table');
+  const padding = PDF_THEME.spacing.cell;
+  const height = Math.max(22, ...columns.map((column, index) => doc.heightOfString(String(values[index] ?? ''), { width: column.width - padding * 2, lineGap: 1 }) + padding * 2));
+  const x = columns[0].x, width = columns.reduce((sum, column) => sum + column.width, 0);
+  doc.strokeColor(PDF_THEME.colors.line).lineWidth(0.45).moveTo(x, y + height).lineTo(x + width, y + height).stroke();
+  for (const [index, column] of columns.entries()) applyTextRole(doc, 'table').text(String(values[index] ?? ''), column.x + padding, y + padding, { width: column.width - padding * 2, lineGap: 1 });
   return y + height;
 }
 
-// * INFO: Skaliert Spaltenbreiten auf die verfügbare Seitenbreite.
 function buildFullWidthColumns(doc, rawColumns) {
   const maxTableWidth = pageContentWidth(doc);
   const totalWidth = rawColumns.reduce((sum, column) => sum + column.width, 0);
@@ -1161,7 +895,7 @@ function drawImageSlot(doc, x, y, width, height, label, candidatePath, rootDir, 
     }
   }
 
-  doc.fillColor(missingFile ? "#92400e" : "#9ca3af").font("Helvetica").fontSize(8).text(missingFile ? "Fotodatei fehlt - Dateiverweis prüfen" : candidatePath || "Kein Bild hinterlegt", x + 8, y + height / 2 - 5, {
+  doc.fillColor(missingFile ? "#92400e" : "#9ca3af").font("Helvetica").fontSize(8).text(missingFile ? "Fotodatei fehlt - Dateiverweis prüfen" : "Kein Foto hinterlegt", x + 8, y + height / 2 - 5, {
     width: width - 16,
     align: "center"
   });
@@ -1169,78 +903,42 @@ function drawImageSlot(doc, x, y, width, height, label, candidatePath, rootDir, 
 }
 
 // * INFO: Mehrspaltige Infofläche für strukturierte PDF-Angaben.
-function drawInfoGrid(doc, x, y, width, rows) {
-  const labelWidth = 94;
-  const valueWidth = width - labelWidth;
-  const rowHeight = 18;
-  rows.forEach(([label, value], index) => {
-    const rowY = y + index * rowHeight;
-    doc.save();
-    doc.strokeColor("#d1d5db").lineWidth(0.45).rect(x, rowY, labelWidth, rowHeight).stroke();
-    doc.rect(x + labelWidth, rowY, valueWidth, rowHeight).stroke();
-    doc.fillColor("#6b7280").font("Helvetica-Bold").fontSize(7).text(label, x + 5, rowY + 5, {
-      width: labelWidth - 10,
-      height: rowHeight - 7
-    });
-    doc.fillColor("#111827").font("Helvetica").fontSize(8).text(String(value || "-"), x + labelWidth + 5, rowY + 5, {
-      width: valueWidth - 10,
-      height: rowHeight - 7,
-      ellipsis: true
-    });
-    doc.restore();
-  });
-  return y + rows.length * rowHeight;
-}
-
-// * INFO: Kompaktere Infofläche für Brandschottungen mit mehr Platz für Fotos.
 function drawCompactInfoGrid(doc, x, y, width, rows, columns = 3) {
-  const gap = 0;
-  const rowGap = 0;
-  const cellWidth = (width - gap * (columns - 1)) / columns;
-  let cursorY = y;
-  let columnIndex = 0;
-  let rowHeight = 0;
-
-  rows.forEach((row) => {
+  const groups = []; let group = [], used = 0;
+  for (const row of rows) {
     const span = Math.min(row.span || 1, columns);
-    if (columnIndex + span > columns) {
-      cursorY += rowHeight + rowGap;
-      columnIndex = 0;
-      rowHeight = 0;
-    }
-
-    const cellX = x + columnIndex * (cellWidth + gap);
-    const cellSpanWidth = cellWidth * span + gap * (span - 1);
-    const labelHeight = 9;
-    const valueHeight = row.height || 17;
-    const cellHeight = row.cellHeight || labelHeight + valueHeight + 8;
-
-    doc.save();
-    doc.strokeColor("#d1d5db").lineWidth(0.45).rect(cellX, cursorY, cellSpanWidth, cellHeight).stroke();
-    doc.fillColor("#6b7280").font("Helvetica-Bold").fontSize(6.5).text(row.label, cellX + 5, cursorY + 4, {
-      width: cellSpanWidth - 12,
-      height: labelHeight
+    if (used + span > columns) { groups.push(group); group = []; used = 0; }
+    group.push({ ...row, span }); used += span;
+    if (used === columns) { groups.push(group); group = []; used = 0; }
+  }
+  if (group.length) groups.push(group);
+  doc.y = y;
+  for (const cells of groups) {
+    const measured = cells.map(row => {
+      const w = width * row.span / columns - 12;
+      applyTextRole(doc, 'label'); const labelHeight = doc.heightOfString(row.label, { width: w, lineGap: 1 });
+      applyTextRole(doc, 'caption'); const valueHeight = doc.heightOfString(String(row.value ?? '').trim() || '-', { width: w, lineGap: 1 });
+      return { ...row, labelHeight, height: labelHeight + valueHeight + 18 };
     });
-    doc.fillColor("#111827").font("Helvetica").fontSize(7.5).text(String(row.value || "-"), cellX + 5, cursorY + 15, {
-      width: cellSpanWidth - 10,
-      height: valueHeight,
-      ellipsis: true
-    });
-    doc.restore();
-
-    columnIndex += span;
-    rowHeight = Math.max(rowHeight, cellHeight);
-    if (columnIndex >= columns) {
-      cursorY += rowHeight + rowGap;
-      columnIndex = 0;
-      rowHeight = 0;
+    const height = Math.max(...measured.map(row => row.height));
+    if (height > doc.page.height / 2) {
+      for (const row of measured) PdfLayout.writeMetadata(doc, [[row.label, String(row.value ?? '').trim() || '-']], { size: 9 });
+      continue;
     }
-  });
-
-  return columnIndex > 0 ? cursorY + rowHeight : cursorY;
+    PdfLayout.ensureSpace(doc, height);
+    const top = doc.y; let column = 0;
+    for (const row of measured) {
+      const cellX = x + width * column / columns, cellWidth = width * row.span / columns;
+      doc.strokeColor(PDF_THEME.colors.line).lineWidth(0.45).rect(cellX, top, cellWidth, height).stroke();
+      applyTextRole(doc, 'label').text(row.label, cellX + 6, top + 6, { width: cellWidth - 12, lineGap: 1 });
+      applyTextRole(doc, 'caption', { color: PDF_THEME.colors.text }).text(String(row.value ?? '').trim() || '-', cellX + 6, top + 10 + row.labelHeight, { width: cellWidth - 12, lineGap: 1 });
+      column += row.span;
+    }
+    doc.y = top + height; doc.x = x;
+  }
+  return doc.y;
 }
 
-// * INFO: Generiert pro aktiver Geräteliste ein Tabellen-PDF.
 async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSettings = {}, matrix = [], leistungsbereiche = {}, anhaenge = []) {
   const scope = projectScope(projekt);
   const store = require('./projectDataStoreService');
@@ -1250,7 +948,6 @@ async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSett
   const generated = [];
   const listen = filterExportGeraetelisten(geraetelisten, leistungsbereiche, projekt);
   const logicalNumbers = logicalDeviceListNumbers(matrix, listen, leistungsbereiche, anhaenge, projekt);
-  const manualNumbers = manualChapterNumbers(matrix, listen, anhaenge, leistungsbereiche, projekt);
   const generatedDir = path.join(paths.generatedPath, "Geraetelisten");
   await clearGeneratedPdfs(generatedDir, rootDir);
 
@@ -1279,45 +976,65 @@ async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSett
     await writePdf(filePath, "Geräteliste", async (doc) => {
       writeProjectHeader(doc, projekt, rootDir, systemSettings);
       writeDocumentTitle(doc, "Geräteliste", `Kapitel ${displayKapitel} - ${liste.titel} | ${liste.leistungsbereich}`);
-      const fields = deviceListFieldsForLeistungsbereich(liste.leistungsbereich).filter(field => field.pdfExport !== false);
-      const showManualColumn = printableRows.some((row) => row.bedienungsanleitungId && manualNumbers.has(row.bedienungsanleitungId));
-      const showDatasheetColumn = printableRows.some(row => row.datenblattId && manualNumbers.has(row.datenblattId));
+      const identifier = (row, keys) => {
+        const value = keys.map(key => row[key]).find(value => typeof value === 'string' && value.trim() || typeof value === 'number' && Number.isFinite(value));
+        return value === undefined ? '' : String(value).trim();
+      };
+      const publicRows = printableRows.map(row => ({
+        hersteller: String(row.hersteller || ''), typ: String(row.typ || row.artikelTyp || ''),
+        ean: Object.hasOwn(row, 'gtin') ? (row.gtinArt === 'product' && require('./articleIdentifierService').validGtin(row.gtin) ? row.gtin : '') : identifier(row, ['ean', 'EAN', 'GTIN', 'ean13']),
+        bestellnummer: identifier(row, ['bestellnummer', 'bestellNr', 'artikelnummer', 'artikelNr', 'herstellerArtikelnummer', 'manufacturerArticleNumber', 'orderNumber'])
+      }));
       const rawColumns = [
-        { name: "pos", label: "Pos.", width: 26 },
-        ...fields.map((field) => ({
-          name: field.name,
-          label: field.pdfLabel || field.label.replace(" (optional)", ""),
-          width: field.pdfWidth || 54
-        })),
-        ...(showManualColumn ? [{ name: "bedienungsanleitungId", label: "Anleitung", width: 46 }] : []),
-        ...(showDatasheetColumn ? [{ name: "datenblattId", label: "Datenblatt", width: 46 }] : [])
+        { name: 'hersteller', label: 'Hersteller', width: 130 },
+        { name: 'typ', label: 'Typ', width: 235 },
+        ...(publicRows.some(row => row.ean) ? [{ name: 'ean', label: 'EAN', width: 100 }] : []),
+        ...(publicRows.some(row => row.bestellnummer) ? [{ name: 'bestellnummer', label: 'Bestellnummer', width: 120 }] : [])
       ];
       const columns = buildFullWidthColumns(doc, rawColumns);
-      const tableBottom = doc.page.height - 78;
+      const tableBottom = doc.page.height - PDF_THEME.margins.footer;
       let tableY = drawTableHeader(doc, columns, doc.y);
-      for (const [rowIndex, row] of printableRows.entries()) {
+      const nextTablePage = () => {
+        doc.addPage(); writeProjectHeader(doc, projekt, rootDir, systemSettings);
+        writeDocumentTitle(doc, 'Geräteliste', `Kapitel ${displayKapitel} - ${liste.titel} | ${liste.leistungsbereich}`);
+        tableY = drawTableHeader(doc, columns, doc.y);
+      };
+      const rowHeight = values => {
+        applyTextRole(doc, 'table');
+        return Math.max(22, ...columns.map((column, i) => doc.heightOfString(String(values[i] ?? ''), { width: column.width - PDF_THEME.spacing.cell * 2, lineGap: 1 }) + PDF_THEME.spacing.cell * 2));
+      };
+      for (const [rowIndex, row] of publicRows.entries()) {
         if (rowIndex && rowIndex % 16 === 0) await new Promise(resolve => setImmediate(resolve));
-        const values = [
-          row.pos,
-          ...fields.map((field) => row[field.name]),
-          ...(showManualColumn ? [row.bedienungsanleitungId ? `Kap. ${manualNumbers.get(row.bedienungsanleitungId) || "-"}` : ""] : []),
-          ...(showDatasheetColumn ? [row.datenblattId ? `Kap. ${manualNumbers.get(row.datenblattId) || "-"}` : ""] : [])
-        ];
-        const estimatedHeight = Math.max(20, Math.ceil(Math.max(...columns.map((column, index) => doc.heightOfString(String(values[index] || ""), {
-          width: column.width - 6
-        }))) + 6));
-        if (tableY + estimatedHeight > tableBottom) {
-          writeFooter(doc, projekt);
-          doc.addPage();
-          writeProjectHeader(doc, projekt, rootDir, systemSettings);
-          writeDocumentTitle(doc, "Geräteliste", `Kapitel ${displayKapitel} - ${liste.titel} | ${liste.leistungsbereich}`);
-          tableY = drawTableHeader(doc, columns, doc.y);
+        let values = rawColumns.map(column => row[column.name]);
+        if (tableY + rowHeight(values) > tableBottom) nextTablePage();
+        while (values.some(Boolean)) {
+          const available = tableBottom - tableY;
+          if (available < 24) { nextTablePage(); continue; }
+          if (rowHeight(values) <= available) { tableY = drawTableRow(doc, columns, values, tableY); break; }
+          const tails = [], heads = values.map((value, i) => {
+            const chars = Array.from(value); let low = 0, high = chars.length;
+            while (low < high) {
+              const mid = Math.ceil((low + high) / 2);
+              applyTextRole(doc, 'table');
+              if (doc.heightOfString(chars.slice(0, mid).join(''), { width: columns[i].width - PDF_THEME.spacing.cell * 2, lineGap: 1 }) + PDF_THEME.spacing.cell * 2 <= available) low = mid;
+              else high = mid - 1;
+            }
+            let end = low;
+            if (end < chars.length) {
+              const atSpace = chars.slice(0, end).join('').lastIndexOf(' ');
+              if (atSpace > end / 2) end = atSpace + 1;
+            }
+            tails[i] = chars.slice(end).join(''); return chars.slice(0, end).join('');
+          });
+          if (!heads.some(Boolean)) throw new Error('Die Tabellenzeile passt nicht in den verfügbaren Druckbereich.');
+          tableY = drawTableRow(doc, columns, heads, tableY);
+          values = tails;
+          if (values.some(Boolean)) nextTablePage();
         }
-        tableY = drawTableRow(doc, columns, values, tableY);
       }
       doc.y = tableY + 8;
       writeFooter(doc, projekt);
-    }, { layout: "landscape", margin: 36, systemSettings, documentId: `device-list-${liste.id}`, chapter: displayKapitel, deviceListVersion: DEVICE_LIST_PDF_VERSION, beforeCommit });
+    }, { margin: 48, systemSettings, documentId: `device-list-${liste.id}`, chapter: displayKapitel, deviceListVersion: DEVICE_LIST_PDF_VERSION, beforeCommit });
     generated.push(filePath);
   }
 
@@ -1376,17 +1093,24 @@ async function generateBrandschutzPdf(rootDir, projekt, brandschutz, systemSetti
         { label: "Medium (optional)", value: entry.medium, span: 2 },
         { label: "Bemerkung (optional)", value: entry.bemerkung, span: 2 }
       ];
+      const continueEntry = () => {
+        writeProjectHeader(doc, projekt, rootDir, systemSettings);
+        writeDocumentTitle(doc, `Brandschottung ${index + 1}`, `Kapitel ${displayKapitel} - Fortsetzung`);
+      };
+      const detachEntry = PdfLayout.attachContinuation(doc, continueEntry);
       const infoBottom = drawCompactInfoGrid(doc, contentX, topY, contentWidth, infoRows, 4);
 
       const imageGap = 14;
-      const imageY = infoBottom + 12;
+      let imageY = infoBottom + 12;
       const imageWidth = (contentWidth - imageGap) / 2;
-      const maxImageHeight = doc.page.height - FOOTER_Y_OFFSET - imageY - 18;
-      const imageHeight = Math.max(190, Math.min(300, maxImageHeight));
+      if (doc.page.height - PDF_THEME.margins.footer - imageY < 150) { doc.addPage(); imageY = doc.y + 8; }
+      const maxImageHeight = doc.page.height - PDF_THEME.margins.footer - imageY - 8;
+      const imageHeight = Math.min(300, maxImageHeight);
       drawImageSlot(doc, contentX, imageY, imageWidth, imageHeight, "Foto 1", entry.foto_vorher, rootDir, entry._missingPhotoFields?.foto_vorher);
       drawImageSlot(doc, contentX + imageWidth + imageGap, imageY, imageWidth, imageHeight, "Foto 2", entry.foto_nachher, rootDir, entry._missingPhotoFields?.foto_nachher);
 
       doc.y = imageY + imageHeight + 10;
+      detachEntry();
     });
     writeFooter(doc, projekt);
   }, { layout: "landscape", margin: 36, systemSettings, documentId: target.id, chapter: displayKapitel });

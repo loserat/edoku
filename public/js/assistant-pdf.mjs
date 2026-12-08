@@ -31,13 +31,14 @@ async function initializeOnePreview(root) {
   disposers.push(()=>{cancelled=true;clearTimeout(resizeTimer);window.removeEventListener('resize',resize);observer?.disconnect();renderTask?.cancel();loadingTask?.destroy().catch(()=>{});});
   previous.addEventListener('click',()=>{if(!rendering&&pageNumber>1){pageNumber--;sheet.scrollTop=0;render();}});
   next.addEventListener('click',()=>{if(!rendering&&pageNumber<pdf.numPages){pageNumber++;sheet.scrollTop=0;render();}});
+  root.querySelectorAll('[data-pdf-jump]').forEach(button=>button.addEventListener('click',()=>{const n=Number(button.dataset.pdfJump);if(!rendering&&pdf&&Number.isInteger(n)&&n>=1&&n<=pdf.numPages){pageNumber=n;sheet.scrollTop=0;render();}}));
   function fitState(){if(width){fit?.setAttribute('aria-pressed',String(fitPage));width.setAttribute('aria-pressed',String(!fitPage));}}
   fit?.addEventListener('click',()=>{if(!rendering){fitPage=width?true:!fitPage;if(!width)fit.textContent=fitPage?'Seitenbreite':'Ganze Seite';fitState();sheet.scrollTop=0;render();}});
   width?.addEventListener('click',()=>{if(!rendering){fitPage=false;fitState();sheet.scrollTop=0;render();}});
   fitState();
   try {
     loadingTask=getDocument({url:root.dataset.pdfUrl,withCredentials:true,isEvalSupported:false,enableXfa:false,useWasm:false,standardFontDataUrl:'/assistent/viewer/fonts/',disableAutoFetch:true,disableStream:true,disableRange:true});
-    pdf=await loadingTask.promise;if(!cancelled)await render();
+    pdf=await loadingTask.promise;const initial=Number(root.dataset.pdfInitialPage);if(Number.isInteger(initial)&&initial>=1&&initial<=pdf.numPages)pageNumber=initial;if(!cancelled)await render();
   } catch {if(!cancelled){pageLabel.textContent='Vorschau nicht verfügbar';status.textContent='PDF konnte nicht dargestellt werden. Bitte die Datei separat öffnen und prüfen.';}}
 }
 function initializePreview() { dispose(); return Promise.all([...document.querySelectorAll('[data-pdf-preview]')].map(initializeOnePreview)); }

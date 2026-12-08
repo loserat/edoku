@@ -1,5 +1,31 @@
 # Tests
 
+## Katalog-Prüfweg 0.8.17 – 08.12.2026
+
+`scripts/catalogue-verification.test.js` prüft mit synthetischen Originalen die veröffentlichte eigene Katalog-ID/Teil-/Ankerbindung, leere wiederholte Tabellenzellen, vollständige eigene Modell-/Bestellnummerzeile, Nachbarvarianten, Mehrdeutigkeit, Hersteller-/Variantengrenzen und begrenzte Indexierung jenseits der ersten zwölf Seiten. API und echter MCP erzeugen einen gemeinsamen offenen Originalvorschlag mit drei Gerätebezügen, ohne Geräte oder vorhandene Dateientscheidungen umzuschreiben. Identische Wiederholung bleibt derselbe Vorschlag. Wiederverwendung einer ausschließlich synthetischen freigegebenen Datei prüft neue Zeilen erneut; unpassende Varianten bleiben gesperrt. Vorschau startet auf einer Fundseite und kann direkt zwischen Fundseiten sowie normal im vollständigen Original blättern.
+
+30 gezielte Katalog-/Kennungs-/Import-/Quellen-/Exporttests erfolgreich. Drei konkrete ABB-Artikel zusätzlich im getrennten API-/MCP-Test mit erneut geladenem unverändertem 54-seitigem Original und tatsächlichem Browserbeleg erkannt. Der HTTP-Transport spielt dabei den erfassten Beleg und Originalbytes wieder ein; kein erfolgreicher unabhängiger Abruf der dynamischen HTML-Seite oder Änderung eines echten Onlineprojektes behauptet. Browserherkunft bleibt manuell zu bestätigen. Gesamtprüfung des jeweiligen Builds, Sicherung und lokale/Online-Aktivierung werden getrennt nachgewiesen.
+
+## Artikelkennungen 0.8.16 – 08.12.2026
+
+Gezielte Tests prüfen: GTIN-Längen und Prüfziffern, führende Nullen/Originalwert, Verpackung/unklar, Konflikte, begrenzte Suchbegriffe ohne private Projektdaten, tatsächlicher Material-/API-/MCP-Weg, GUI-Einzelpositionsspeicherung, unveränderte Dokumentbezüge, Hersteller-GTIN-Widerspruch, bestehende Quellen-/PDF-Grenzfälle und kompakte Exporte. Kein automatischer Dateifreigabeweg und kein echter Plattform-/ABB-Erfolg aus synthetischen Tests abgeleitet. Gesamtprüfung und tatsächliche lokale Aktivierung werden getrennt nachgewiesen.
+
+## Kompakte Exporte 0.8.15 – 08.12.2026
+
+Die gezielte Regression umfasst **53 bestandene Tests**: sämtliche Standard-Konformitätstexte auf genau einer Seite, vollständige Texte und Unterzeichnung, verständliche Ablehnung überlanger Inhalte ohne Änderung der Eingaben, reine Hersteller-/Typ-Listen mit optionalen strukturierten Kennungen und Sperre älterer erzeugter Geräte-PDFs. GUI-Unterlagenbezüge bleiben erhalten. Fehlende Standard-Kapiteltitel werden in Plan, Deckblatt und Inhaltsverzeichnis geprüft; eigene Titel und Eingabedaten bleiben unverändert.
+
+Der synthetische PDF-Katalog deckt weiterhin alle normalen Generatorfamilien einschließlich langer/leer gelassener Inhalte, Fotos und kalibrierter Druckprofile ab. Messprüfungen kontrollieren vollständige Inhalte und Satzgrenzen; gerenderte Seiten ergänzen die Sichtprüfung. Gesamtprüfung und lokale Sicherungs-/Wiederherstellungsnachweise werden getrennt geführt. Ein Papierausdruck und die fachliche Abnahme einer Anlage sind damit nicht verifiziert.
+
+## Prüfstand 0.8.14 – 08.12.2026
+
+Gemeinsames PDF-Design mit dokumentgerechten Text-, Formular- und Tabellenprofilen. Der getrennte synthetische Prüfkatalog umfasst **35 PDFs mit 65 Seiten**: sämtliche normalen Generatorfamilien, lange Inhalte, leere Listen, Fotos, beide Trennstreifenformate und vier Avery-Profile in beiden Textausrichtungen. Alle Katalogseiten werden gerendert und betrachtet. Originalbytes, Dateiübernahmeobjekte und tatsächliche Inhaltsverzeichnis-Linkziele werden geprüft.
+
+Die Gesamtprüfung im Docker-Abbild umfasst **765 bestandene Anwendungstests**, zwei zusätzliche Vertrags-/Dokumentationsprüfungen, neun Sicherungsprüfungen und acht MCP-Starterprüfungen. Ein optionaler Wiederholungstest mit privat bereitgestelltem OBO-Original ist ausgelassen; keine Fehler. Fünf native APFS-Wartungstests auf macOS sind separat erfolgreich. Quellprüfung und API-/MCP-Vertrag bleiben aktuell.
+
+Neue Regressionen prüfen vollständige Textmarker auch über mehrere Seiten, einheitliche Standardtitel, eigene Schriftgrößen/Schalter/Ränder, unveränderte Eingabedaten und Revisionsschutz materialgefilterte Anlagenübersichten sowie das Ausbleiben stiller Textkürzung und von Text in der Fußzone. Messung und Sichtprüfung ergänzen sich; ein Papierausdruck und die tatsächliche Avery-Druckkalibrierung sind damit nicht verifiziert.
+
+Das Update gestaltet keine vorhandenen Hersteller-, unterschriebenen oder freigegebenen Originale um. Lokale Aktivierung erfordert weiterhin aktuelle vollständige Sicherung und getrennte Wiederherstellungsprobe; konkrete Betriebsnachweise bleiben intern. BK01/BK02 werden inhaltlich nicht vorweggenommen.
+
 ## Prüfstand 0.8.13 – 08.12.2026
 
 Der Stand wurde mit getrennten Testdaten geprüft und lokal nach vollständiger Sicherung sowie getrennter Wiederherstellungsprobe aktiviert. HTTP-API **3.33.0**, MCP **3.34.0**, Produktprüfung **V22** und Linkermittlung **V7** gehören dazu.

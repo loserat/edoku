@@ -1,4 +1,6 @@
 const rules = [
+  [/CATALOGUE_(?:INDEX|OUTPUT|PAGE|EVIDENCE|LAYOUT|FILE|TARGET)/i,'CATALOGUE_LIMIT','technical','maintainer','Begrenzte Katalogindexierung oder eigene Originalunterlage gezielt prüfen; Fundseiten nicht als vollständige Dokumentprüfung darstellen.'],
+  [/CATALOGUE_PUBLICATION_UNCONFIRMED/i,'CATALOGUE_PUBLICATION_UNCONFIRMED','source','agent','Veröffentlichte Katalog-ID, eigene Dokumentkarte und tatsächlich verlinktes Original-PDF belegen; Suchparameter allein genügt nicht.'],
   [/PDF_ENCRYPTED|PDF_INVALID|PDF_PAGE_LIMIT/i,'PDF_INTAKE_UNSUPPORTED','technical','maintainer','Unverändertes Original im Vorschlags-/Exportleser nicht unterstützt. Regulär lesbare Herstellerunterlage verwenden; keine Verschlüsselung ignorieren oder Originale umschreiben.'],
   [/ambiguous_article_table/i,'ARTICLE_TABLE_AMBIGUOUS','identity','user_or_source','Mehrere eigene Artikelzeilen oder widersprüchliche Varianten gezielt anhand des Originals klären; keine Nachbarzeile auswählen.'],
   [/product_table_layout_limit/i,'PDF_TABLE_LAYOUT_LIMIT','technical','maintainer','Gezielte kleinere Originalunterlage verwenden oder begrenzten Tabellenleser erweitern; keine ausgelassenen Nachbarzeilen als geprüft behandeln.'],

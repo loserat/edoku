@@ -3,6 +3,8 @@ const { loadProjectWorkspace } = require("./projectWorkspaceService");
 const { prepareDocumentInput } = require("../src/api/assistantSchemas");
 const { parse, fault } = require("../src/api/validation");
 const store = require("./projectDataStoreService");
+const { PDF_THEME: theme } = require('./pdfThemeService');
+const { writeProjectHeader, writeTitle, attachContinuation, writeParagraph, writeSection, writeMetadata, writePageFooters } = require('./pdfLayoutService');
 
 async function prepareProjectDocument(root, assistant, userId, projectId, jobId, etag, input) {
   const data = parse(prepareDocumentInput, input);
@@ -15,26 +17,25 @@ async function prepareProjectDocument(root, assistant, userId, projectId, jobId,
   if ((data.content.documentId && !target) || (data.content.scope === "documentation" && !target)) throw fault("Aktives Textkapitel wurde nicht gefunden.", 409, "DOCUMENT_TARGET_CHANGED");
   const category = data.category || (target && (target.dokumenttyp === "Anlagenbeschreibung" || /Anlagenbeschreibung/.test(target.titel)) ? "Anlagenbeschreibungen" : "Betriebsanweisungen");
   const { content, ...metadata } = data;
-  const pdf = new PDFDocument({ size: "A4", margins: { top: 90, left: 48, right: 48, bottom: 48 }, bufferPages: true, info: { Title: data.title, Author: "edoku" } });
+  const pdf = new PDFDocument({ size: "A4", margins: { top: theme.margins.portrait, left: theme.margins.portrait, right: theme.margins.portrait, bottom: theme.margins.footer }, bufferPages: true, info: { Title: data.title, Author: "edoku" } });
   const chunks = [];
   const bytes = new Promise((resolve, reject) => { pdf.on("data", chunk => chunks.push(chunk)); pdf.on("end", () => resolve(Buffer.concat(chunks))); pdf.on("error", reject); });
-  pdf.fillColor("#142438").font("Helvetica-Bold").fontSize(20).text(data.title).moveDown(0.5);
-  pdf.font("Helvetica").fontSize(9).text(`${target ? `Kapitel: ${target.titel}` : "Interne Projektunterlage"} | Revision: ${data.documentRevision || "Entwurf"}`);
-  pdf.text("Vorbereitet zur manuellen Sichtung. Keine Bestätigung einer Prüfung oder Abnahme.").moveDown();
-  for (const section of content.sections) {
-    if (pdf.y > pdf.page.height - 120) pdf.addPage();
-    pdf.font("Helvetica-Bold").fontSize(12).fillColor("#142438").text(section.heading).moveDown(0.3);
-    pdf.font("Helvetica").fontSize(10).text(section.text, { lineGap: 3 }).moveDown();
-  }
-  pdf.font("Helvetica").fontSize(8).fillColor("#52657b").text(`Quelle: ${data.sourceLabel}`);
-  const pages = pdf.bufferedPageRange();
-  for (let i = 0; i < pages.count; i++) {
-    pdf.switchToPage(i); const bottom = pdf.page.margins.bottom; pdf.page.margins.bottom = 0;
-    pdf.fillColor("#2459b7").font("Helvetica-Bold").fontSize(11).text("edoku | Dokumententwurf", 48, 30, { lineBreak: false });
-    pdf.fillColor("#52657b").font("Helvetica").fontSize(9).text([workspace.projekt.projektnummer, workspace.projekt.projektname, workspace.projekt.liegenschaft].filter(Boolean).join(" | "), 48, 48, { width: 499, height: 30, ellipsis: true });
-    pdf.font("Helvetica").fontSize(8).fillColor("#52657b").text(`ENTWURF | ${data.documentRevision || ""} | Seite ${i + 1} / ${pages.count}`, 48, pdf.page.height - 30, { lineBreak: false });
-    pdf.page.margins.bottom = bottom;
-  }
+  const heading = continued => {
+    writeProjectHeader(pdf, { project: workspace.projekt, caption: 'ENTWURF · Zur manuellen Sichtung' });
+    writeTitle(pdf, data.title, { subtitle: continued ? 'Fortsetzung' : target ? `Kapitel: ${target.titel}` : 'Interne Projektunterlage' });
+  };
+  heading(false);
+  const detach = attachContinuation(pdf, () => heading(true));
+  try {
+    writeMetadata(pdf, [['Revision', data.documentRevision || 'Entwurf']]);
+    writeParagraph(pdf, 'Vorbereitet zur manuellen Sichtung. Keine Bestätigung einer Prüfung oder Abnahme.', { size: theme.sizes.caption });
+    for (const section of content.sections) {
+      writeSection(pdf, section.heading);
+      writeParagraph(pdf, section.text);
+    }
+    writeMetadata(pdf, [['Quelle', data.sourceLabel]], { size: theme.sizes.caption });
+  } finally { detach(); }
+  writePageFooters(pdf, { project: workspace.projekt, chapter: target?.displayKapitel || target?.kapitel || '', label: 'ENTWURF' });
   pdf.end(); const buffer = await bytes;
   store.assertProjectRevision(root, userId, projectId, revision);
   return assistant.propose(userId, jobId, { ...metadata, category, projectDocument: content }, { originalName: `${target?.id || "intern"}_${data.documentRevision || "Entwurf"}.pdf`, buffer });

@@ -2,6 +2,7 @@ const { numberChapterTree, sortDocuments } = require("./chapterNumberingService"
 const { normalizeGeraetelisten } = require("./geraetelistenService");
 const { prepareDocumentationAttachmentEntries, defaultDocumentMetaForCategory } = require("./documentAttachmentService");
 const { photoWarningsFromEntries } = require("./brandschutzPhotoService");
+const defaultChapterTitles = new Map(require('./documentMatrixDefaults').createDefaultDocumentMatrix().map(entry => [String(entry.kapitel), entry.titel]));
 
 function isImportedDocumentPlaceholder(entry) {
   return entry.dokumenttyp === "Plan" && entry.formularart === "Dateiliste" && Number(entry.ebene || 1) >= 2;
@@ -48,7 +49,9 @@ function buildDocumentationPlan(matrix = [], lists = [], attachments = [], areas
     if (!chapter) return null;
     if (canonical.has(chapter)) return canonical.get(chapter);
     const source = originals.get(chapter);
-    const node = add(source || { id: `parent-${chapter}`, kapitel: chapter, titel: fallbackTitle, sortierung: chapterSortValue(chapter), dokumenttyp: "Kapitel" }, {
+    const standardTitle = defaultChapterTitles.get(chapter);
+    const title = standardTitle || (fallbackTitle !== 'Dokumentation' ? fallbackTitle : `Kapitel ${chapter}`);
+    const node = add(source ? { ...source, titel: source.titel || title } : { id: `parent-${chapter}`, kapitel: chapter, titel: title, sortierung: chapterSortValue(chapter), dokumenttyp: "Kapitel" }, {
       // Automatisch ergänzte Unterkapitel sind Überschriften, keine fehlenden PDFs.
       requiresFile: !chapter.includes("."), isCover: !chapter.includes("."), pflicht: Boolean(source && source.pflicht && !chapter.includes("."))
     });

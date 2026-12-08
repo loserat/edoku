@@ -93,12 +93,19 @@ const BASE_DEVICE_FIELDS = [
   { name: "beschreibung", label: "Beschreibung", required: false, pdfWidth: 92 }
 ];
 
+const IDENTIFIER_FIELDS = [
+  { name:'bestellnummer', label:'Hersteller-Bestellnummer (optional)', required:false, identifier:true },
+  { name:'gtin', label:'EAN / GTIN (optional)', required:false, identifier:true, hint:'8, 12, 13 oder 14 Ziffern mit Prüfziffer; führende Nullen erhalten.' },
+  { name:'gtinArt', label:'EAN / GTIN gehört zu', required:false, identifier:true, options:[{value:'',label:'Noch unklar'},{value:'unknown',label:'Noch unklar (erfasst)'},{value:'product',label:'Produkt'},{value:'packaging',label:'Verpackung'}] },
+  { name:'kennungsQuelle', label:'Quellhinweis zur Kennung (intern)', required:false, identifier:true, pdfExport:false, hint:'Zum Beispiel Materialliste, Zeile oder Herstellerseite. Keine automatische Quellenbestätigung.' }
+];
+
 const OPTIONAL_END_FIELDS = [
   { name: "bemerkung", label: "Bemerkung (intern)", required: false, pdfExport: false }
 ];
 
 // Ältere Tabellen enthalten gegebenenfalls interne Hinweise oder entfallene Spalten.
-const DEVICE_LIST_PDF_VERSION = 3;
+const DEVICE_LIST_PDF_VERSION = 5;
 
 // * INFO: Leistungsbereichsspezifische Zusatzfelder. Nur Felder mit required=true zählen
 // * INFO: später für Vollständigkeits- und Fortschrittsberechnungen.
@@ -167,6 +174,7 @@ function deviceListFieldsForLeistungsbereich(leistungsbereich) {
   const profile=DEVICE_FIELD_PROFILES[leistungsbereich] || [{ name: "abmessung", label: "Abmessung (optional)", required: false, pdfWidth: 56 }];
   return [
     ...BASE_DEVICE_FIELDS,
+    ...IDENTIFIER_FIELDS,
     ...profile,
     ...(!profile.some(field=>field.name==='kategorie')?[{name:'kategorie',label:'Kategorie (intern)',required:false,guiVisible:false,pdfExport:false}]:[]),
     ...OPTIONAL_END_FIELDS
@@ -280,6 +288,7 @@ function createGeraeteliste(leistungsbereich, aktiv = false, projektSysteme = []
 // * INFO: Überführt ältere flache Positionsdaten in die aktuelle Positionsstruktur.
 function normalizeFlatPosition(item) {
   return {
+    ...require('./articleIdentifierService').retained(item),
     pos: Number(item.pos || item.position || 1),
     hersteller: item.hersteller || "",
     system: item.system || "",
@@ -397,6 +406,7 @@ function normalizePostedGeraetelisten(posted, existing = []) {
           return {
           ...original.find(row => row.pos === pos),
           pos,
+          ...require('./articleIdentifierService').changed(position, original.find(row => row.pos === pos)),
           hersteller: position.hersteller || "",
           system: position.system || "",
           typ: position.typ || "",

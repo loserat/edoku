@@ -33,7 +33,7 @@ function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) 
    if(!row.hersteller||!row.typ)throw fault('Hersteller und Artikel zuerst klären.',409,'DEVICE_IDENTITY_REQUIRED');
    const base={policy:POLICY,projectId,jobId,jobVersion:job.version,category:args.category,manufacturerPageUrl:args.manufacturerPageUrl,
     deviceReference:{listId:args.listId,position:args.position,manufacturer:row.hersteller,model:row.typ},
-    fileApproval:'manual_gui_per_file',proposalCreated:false,pdfDownloaded:false,fullTextReturned:false,htmlRequests:0};
+    identifiers:require('./articleIdentifierService').discovery(row.hersteller,row.typ,[row]),fileApproval:'manual_gui_per_file',proposalCreated:false,pdfDownloaded:false,fullTextReturned:false,htmlRequests:0};
    const respond=async result=>{
     if(['blocked','not_found'].includes(result.state)){
      try {
