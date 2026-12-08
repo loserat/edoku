@@ -37,6 +37,7 @@ test('Rendern ist lesend; bewusste Vorgaben erhalten Konten, alte Sitzungen, Sch
   try {
     const ui = await client(f), before = snapshot(f.db), file = path.join(f.root, 'config/systemPolicy.json');
     const page = await ui.request('/einstellungen'); assert.equal(page.status, 200); assert.equal(page.headers.get('cache-control'), 'no-store');
+    const advanced=page.text.match(/<details class="system-advanced-settings">[\s\S]*?<\/details>/)?.[0];assert.ok(advanced);assert.match(advanced,/href="\/einstellungen\/werkseinstellungen"/);assert.doesNotMatch(advanced,/<details[^>]*\bopen\b/);assert.doesNotMatch(page.text.match(/<form id="system-defaults"[\s\S]*?<\/form>/)[0],/werkseinstellungen/);
     assert.equal(snapshot(f.db), before); assert.equal((await ui.request('/export')).status, 200); assert.equal(await fs.stat(file).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; }), false);
     let depth = 0; for (const token of page.text.match(/<\/?form\b[^>]*>/g) || []) { if (token.startsWith('</')) depth--; else { assert.equal(depth, 0, 'Formulare dürfen nicht ineinander liegen'); depth++; } } assert.equal(depth, 0);
     const revision = page.text.match(/name="_policyRevision" value="([a-f0-9]+)"/)[1], policy = createSystemPolicyService(f.root); assert.deepEqual((await policy.read()).updates, { autoCheck: false, intervalHours: 24 });

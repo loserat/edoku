@@ -1,5 +1,9 @@
 # Release Notes
 
+## 0.8.11 – Werkseinstellungen unter Erweitert
+
+Der Reset-Einstieg steht für Systemadmins am Ende von Einstellungen → System unter dem standardmäßig geschlossenen Bereich „Erweitert“. Er liegt außerhalb der normalen Einstellungsformulare und ist erst nach bewusstem Öffnen sichtbar. Das Öffnen löscht und speichert nichts; Passwort, Vorschau und ausdrückliche Löschbestätigungen bleiben unverändert. Keine Änderung an Resetlogik, Daten, API/MCP oder Datenbankschema.
+
 ## 0.8.10 – Sicher abmelden und klare Fehlerseiten
 
 Alte Logout-Formulare, etwa nach einem Serverupdate, führen zu einer kurzen Abmeldebestätigung mit frischer Sicherheitsprüfung. GET meldet niemanden ab; erst der ausdrücklich bestätigte POST beendet die aktuelle Sitzung. Andere Anmeldungen, Projekte und Dateifreigaben bleiben erhalten. Fremde Herkunft bleibt gesperrt.

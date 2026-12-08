@@ -506,6 +506,10 @@ Unter **Doku-Assistent → Dateien prüfen** öffnet sich die Einzelprüfung zen
 Erst nach eigener Sichtung und Bestätigung lässt sich diese eine Datei freigeben. Bei Browserbelegen ist zusätzlich die eigene Quellenprüfung erforderlich. Technische Prüfsperren bleiben verbindlich und werden nicht durch eine Sichtungsbestätigung aufgehoben. Ablehnen und Zurückziehen öffnen die jeweilige Begründung; ohne Absenden wird keine Entscheidung gespeichert.
 
 
+### Werkseinstellungen bewusst öffnen
+
+Nur Systemadmins sehen unter **Einstellungen → System** ganz unten **Erweitert**. Der Bereich ist zunächst geschlossen. Erst nach dem Öffnen erscheint **Werkseinstellungen → Zurücksetzen …**. Dieser Link öffnet die gesonderte Vorschau und löscht noch nichts. Passwort und ausdrückliche Löschbestätigung bleiben erforderlich.
+
 ### Abmelden und Fehlermeldungen
 
 Über das Benutzermenü **Abmelden** beendet edoku deine aktuelle Anmeldung. War die Seite beispielsweise nach einem Update nicht mehr aktuell, erscheint **Abmelden bestätigen** mit deinem Namen. **Jetzt abmelden** beendet nur diese Sitzung; **Angemeldet bleiben** kehrt zur Übersicht zurück. Andere Geräte bleiben angemeldet.

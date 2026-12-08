@@ -2,7 +2,7 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.10` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.11` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.31.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.32.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
@@ -18,6 +18,10 @@
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v2` | `services/documentationMaterialPolicy.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
+
+## Reset-Einstieg 0.8.11
+
+Nur Position und Sichtbarkeit des Admin-Einstiegs ändern sich. Resetlogik, Passwort-/Löschbestätigung, API/MCP und Schema bleiben erhalten.
 
 ## Logout und Fehlerseiten 0.8.10
 
