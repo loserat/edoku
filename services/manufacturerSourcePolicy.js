@@ -39,6 +39,13 @@ function profile(value){
 }
 function configuredProfile(manufacturer,extra){const own=Object.keys(extra).find(n=>key(n)===key(manufacturer));return own?profile(extra[own]):null;}
 function trustedPage(manufacturer,url,extra){try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&domainsFor(manufacturer,extra).some(host=>u.hostname===host||u.hostname.endsWith('.'+host));}catch{return false;}}
+// A publisher may serve originals on its own CDN subdomain. Both URLs must
+// independently pass trust and share an explicitly registered publisher root.
+function samePublisher(manufacturer,pageUrl,pdfUrl,extra={}){
+ if(!trustedPage(manufacturer,pageUrl,extra)||!trustedPage(manufacturer,pdfUrl,extra))return false;
+ const a=new URL(pageUrl).hostname,b=new URL(pdfUrl).hostname;
+ return domainsFor(manufacturer,extra).some(root=>[a,b].every(host=>host===root||host.endsWith('.'+root)));
+}
 // Previously verified catalogue alias. New aliases require an administrator's source check.
 const articleAliases={frankische:{'FPKu-EM-F 32':'22210032'},brumberg:{'00535500':'5355'},signify:{'72837600':'929001218102'},ledvance:{'PL625RECESS.MOUNTFR.':'4058075402904','PL625SUR.MOUNTKITH75':'4058075472938'},obobettermann:{'DORT3B':'SDE-RW D0RT3B','DORW2B':'SDE-RW D0RW2B','GS-KUP70 (VE2)':'6277290'}};
 function aliasFor(manufacturer,model,extra={}){
@@ -58,4 +65,4 @@ function registryRetry(record,target,extra={}){
  if(record?.outcome!=='blocked'||!Array.isArray(record.publisherTrust)||!/^(?:CANDIDATE_)?MANUFACTURER_SOURCE_UNCONFIRMED$/i.test(record.blockerCode||'')||/redirect|HTTP|TIMEOUT|variant|dimension/i.test(record.reason||''))return false;
  return record.publisherTrust.some(row=>row.trusted===false&&(record.sources||[]).includes(row.url)&&trustedPage(target.manufacturer,row.url,extra));
 }
-module.exports={trustedPage,domainsFor,confirmedAlias,aliasFor,publisherNames,profile,trustSnapshot,registryRetry};
+module.exports={trustedPage,samePublisher,domainsFor,confirmedAlias,aliasFor,publisherNames,profile,trustSnapshot,registryRetry};

@@ -1,4 +1,5 @@
 const rules = [
+  [/PDF_ENCRYPTED|PDF_INVALID|PDF_PAGE_LIMIT/i,'PDF_INTAKE_UNSUPPORTED','technical','maintainer','Unverändertes Original im Vorschlags-/Exportleser nicht unterstützt. Regulär lesbare Herstellerunterlage verwenden; keine Verschlüsselung ignorieren oder Originale umschreiben.'],
   [/ambiguous_article_table/i,'ARTICLE_TABLE_AMBIGUOUS','identity','user_or_source','Mehrere eigene Artikelzeilen oder widersprüchliche Varianten gezielt anhand des Originals klären; keine Nachbarzeile auswählen.'],
   [/product_table_layout_limit/i,'PDF_TABLE_LAYOUT_LIMIT','technical','maintainer','Gezielte kleinere Originalunterlage verwenden oder begrenzten Tabellenleser erweitern; keine ausgelassenen Nachbarzeilen als geprüft behandeln.'],
   [/compatibility_(?:original_changed|target_unsupported)/i,'COMPATIBILITY_PROOF_CHANGED','technical','maintainer','Zusatzbeleg und gespeicherte Originalprüfsumme prüfen. Geänderte Zusatzoriginale benötigen einen neuen Vorschlag; keine Freigabe umgehen.'],
@@ -12,6 +13,7 @@ const rules = [
   [/manufacturer_(?:source|redirect|fragment_redirect)_unconfirmed/i,'MANUFACTURER_SOURCE_UNCONFIRMED','configuration','maintainer','Verifizierte Herstellerquelle registrieren oder eine neu belegte zulässige Quelle verwenden.'],
   [/SOURCE_(?:FILE|RESPONSE|SIZE)_LIMIT/i,'SOURCE_FILE_LIMIT','technical','maintainer','Kleinere passende Herstellerunterlage oder geprüft angepasste technische Grenze.'],
   [/SOURCE_HTTP_ERROR/i,'SOURCE_HTTP_ERROR','source','agent','Erreichbaren offiziellen Download belegen; HTTP-Sperren nicht umgehen.'],
+  [/SOURCE_TEMPORARILY_UNAVAILABLE/i,'SOURCE_UNREACHABLE','source','agent','Hersteller liefert eine Ausfallseite statt des Produktes. Auf neue Erreichbarkeit oder eine belegte offizielle Alternative warten; kein fachlicher Nichtfund.'],
   [/pdf_not_linked_by_manufacturer|article_row_pdf_not_linked/i,'PDF_LINK_UNCONFIRMED','source','agent','Aktuelle veröffentlichte Original-PDF über edoku_find_manufacturer_documents ermitteln; keine alte Downloadadresse wiederholen.'],
   [/manufacturer_page_article_not_confirmed|no_bound_pdf_link/i,'ARTICLE_SOURCE_UNCONFIRMED','source','agent','Passende Herstellerseite mit Artikelbeleg und verlinktem Original suchen.'],
   [/PROPOSAL_(?:CONFLICT|STORAGE_UPGRADE_REQUIRED)/i,'PROPOSAL_CONFLICT','technical','maintainer','Vorhandenen Vorschlag und Zurückziehung prüfen; Bestandszuordnung nicht still überschreiben.'],

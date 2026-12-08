@@ -2,7 +2,7 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.4` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.9` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.31.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.32.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
@@ -11,13 +11,33 @@
 | Datenblatt-Fehlerfolge | `datasheet_recovery_v1` | `services/datasheetRecoveryService.js` |
 | Kandidatenauswahl | `article_candidate_decisions_v1` | `services/articleCandidateService.js` |
 | Belegabgleich | `article_evidence_review_v1` | `services/articleRecoveryService.js` |
-| Herstellerlinks | `manufacturer_link_discovery_v4` | `services/manufacturerLinkService.js` |
+| Herstellerlinks | `manufacturer_link_discovery_v5` | `services/manufacturerLinkService.js` |
 | Fortschritt | `documentation_inputs_v3` | `services/documentationProgressService.js` |
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v19` | `services/productDocumentVerificationService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v20` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v2` | `services/documentationMaterialPolicy.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
+
+## Projektübersicht 0.8.9
+
+Neues Dashboard-Layout und lesende Kennzahlen erhöhen nur die Anwendungsversion. Die Übersicht übernimmt den bestehenden Prüfstand unverändert; HTTP-API 3.31.0, MCP 3.32.0, Fortschritts-/Produktregeln und Datenbankschema bleiben erhalten.
+
+## Gerätelisten 0.8.8
+
+Kompakte Navigation, lesbare Übersicht und gezielte Bearbeitung erhöhen nur die Anwendungsversion. HTTP-API 3.31.0, MCP 3.32.0, Produktprüfregeln, Dateientscheidungen und Datenbankschema bleiben unverändert.
+
+## Quellen- und Prüfsperren 0.8.7
+
+Produktprüfung V20 und Herstellerlinks V5 korrigieren Produktköpfe ohne H1, exakt ausgewählte GTIN-Downloads und veröffentlichte PDF-Dateinamen. Familienseiten erlauben nur die Suche nach einer exakten eigenen Typenzeile im Original. Browserbelege dürfen dieselbe registrierte Herstellerwurzel einschließlich CDN verwenden; Herkunft bleibt zusätzlich manuell je Datei zu prüfen. Vorschlag und isolierte Prüfung verwenden denselben PDF-Annahmeleser. Keine Entschlüsselung, keine automatische Artikelentscheidung und keine Dateifreigabe. API 3.31.0, MCP 3.32.0 und Datenbankschema unverändert.
+
+## Anmeldungsübersicht 0.8.6
+
+Die Benutzeroberfläche und eigene Sitzungsverwaltung erhöhen die Anwendungsversion. Eine zusätzliche Metadatentabelle wird erst bei einer neuen Anmeldung angelegt; bestehende Sessions und Tabellen bleiben unverändert gültig. Beim gewöhnlichen Start erfolgt keine Datenmigration. HTTP-API 3.31.0, MCP 3.32.0 und manuelle Einzeldateifreigaben bleiben unverändert.
+
+## Anmeldung 0.8.5
+
+Die vereinfachte Anmelde-/Registrierungsoberfläche erhöht nur die Anwendungsversion. Anmeldung, Konten, Berechtigungen, serverseitige Sicherheitsregeln, API/MCP und Datenbankschema unverändert.
 
 ## Dateiprüfung 0.8.4
 

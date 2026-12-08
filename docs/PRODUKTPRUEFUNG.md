@@ -1,5 +1,17 @@
 # Herstellerunterlagen prüfen
 
+## Quellenbindung und PDF-Annahme V20
+
+Produktregel `manufacturer_pdf_article_variant_v20` und Herstellerlinks `manufacturer_link_discovery_v5` verwenden unveränderte API-/MCP-Felder und Rechte. Der eigene erste Produktkopf kann ohne H1 als H2/H3 vorliegen; spätere Nachbartitel ersetzen keinen Produktkopf. Ein bestätigter GTIN-Alias in ausgewählten Katalogseiten benötigt denselben Produkt-/Familienbezug im veröffentlichten PDF-Endpunkt und genau einen eigenen GTIN-Kopf. Downloadadressen stammen weiterhin ausschließlich aus veröffentlichten Links; ein tatsächliches `download="…pdf"` darf einen Originalendpunkt ohne PDF-Dateiendung kennzeichnen.
+
+Eine Familienseite bestätigt keine Gerätevariante. Sie darf nur zu ihrem eigenen veröffentlichten Familiendatenblatt führen: eindeutiger Familienkopf, passende Originaladresse, anschließend vollständige PDF-Auswertung mit genau einer eigenen beschrifteten Typenzeile und passender Variante. Fehlende, benachbarte, doppelte oder abgeschnittene Zeilen bleiben offen. Zubehör, dessen vollständige Identität nicht belegt ist, wird nicht allein durch den Familiennamen bestätigt.
+
+Beobachtete Browserquellen dürfen Herstellerseite und CDN unter derselben ausdrücklich registrierten Herstellerwurzel verbinden. Beide HTTPS-Ziele bleiben auf öffentliche Adressen beschränkt. Originalhash, Aufnahmealter, tatsächlicher DOM-Link und Artikel-/Variantenprüfung bleiben Pflicht. Die Herkunft bleibt eine Clientbeobachtung und muss zusätzlich pro Datei manuell bestätigt werden; keine unabhängige Herstellerbestätigung behaupten.
+
+Produktprüfung und Vorschlagsweg verwenden denselben PDF-Annahmeleser wie der Export. Ein Original kann damit nicht mehr als vorschlagsfähig erscheinen, wenn es beim anschließenden Einlesen scheitert. `PDF_INTAKE_UNSUPPORTED` bezeichnet die technische Grenze bei Verschlüsselung, ungültigen Bytes oder Seitenlimit. Keine Entschlüsselung, kein Ignorieren der Verschlüsselung und kein Umschreiben des Originals. Eine veröffentlichte regulär lesbare alternative Herstellerunterlage darf normal geprüft werden. Eine HTTP-200-Ausfallseite bleibt ein Quellenfehler, kein fachlicher Datenblatt-Nichtfund.
+
+Nur ältere konkret betroffene Bindungsbefunde werden nach dieser Korrektur einmal wieder bearbeitbar. Aktuelle unveränderte Fehlversuche, HTTP-Sperren, fremde Hersteller, Artikelkonflikte und Variantenlücken bleiben gesperrt. Neue Dateien ausschließlich zur manuellen Einzelprüfung vorschlagen.
+
 ## Quellen- und Prüffehler (V19)
 
 Große HTML-Tabellen ohne die gesuchte Kennung dürfen eine anderweitig eindeutig gebundene Produktseite nicht sperren. Sobald die Kennung in einer überlangen Tabelle vorkommt, bleibt die Größen-/Eindeutigkeitsgrenze verbindlich. Beschriftete Katalogtabellen mit Bezeichnung, Beschreibung und Bestellnummer können genau eine eigene Modellzeile an deren veröffentlichtes PDF binden; Umbrüche innerhalb einer Zelle sind erlaubt. Eine Nachbarzeile oder ein anders gebundenes Original wird nicht durch einen allgemeinen Seitenhinweis akzeptiert.

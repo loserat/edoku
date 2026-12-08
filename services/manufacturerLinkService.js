@@ -4,7 +4,7 @@ const {query}=require('../src/api/manufacturerLinkSchemas');
 const {readJson}=require('./jsonService');
 const {downloadResource}=require('./mcpDocumentSourceService');
 const {trustedPage,aliasFor}=require('./manufacturerSourcePolicy');
-const {productPageLinks,pdfLinks,productFragment,pageEvidence,systemManualEvidence,manualLabel}=require('./manufacturerPageService');
+const {productPageLinks,pdfLinks,productFragment,pageEvidence,familyDocumentEvidence,systemManualEvidence,manualLabel}=require('./manufacturerPageService');
 const {loadProjectWorkspace}=require('./projectWorkspaceService');
 const {createDocumentAssistantService}=require('./documentAssistantService');
 const store=require('./projectDataStoreService');
@@ -14,7 +14,7 @@ function compact(result) {
  if(encodedBytes(result)>6144||result.state==='found'&&!result.candidates.length)throw fault('Rechercheantwort zu groß; kürzere Produktadresse verwenden.',413,'RESPONSE_LIMIT');
  return result;
 }
-const POLICY='manufacturer_link_discovery_v4';
+const POLICY='manufacturer_link_discovery_v5';
 function blocked(base,reason,error){
  return compact({...base,state:'blocked',reason,candidates:[],resolution:require('./workflowBlockerService').verificationResolution({state:'unclear',reason}),
   ...(Number.isInteger(error?.httpStatus)?{sourceFailure:{code:error.code,httpStatus:error.httpStatus}}:{})});
@@ -53,7 +53,9 @@ function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) 
    try {
     base.htmlRequests++;const page=await sourceLoader(args.manufacturerPageUrl,{kind:'html',projectHtml:true,maxBytes:768*1024});
     if(!trustedPage(row.hersteller,page.finalUrl,extra))return respond(blocked(base,'manufacturer_redirect_unconfirmed'));
-    let html=page.bytes.toString('utf8');const fragment=productFragment(html,page.finalUrl);
+    let html=page.bytes.toString('utf8');
+    if(require('./manufacturerPageService').unavailablePage(html))return respond(blocked(base,'SOURCE_TEMPORARILY_UNAVAILABLE'));
+    const fragment=productFragment(html,page.finalUrl);
     if(fragment){
      base.htmlRequests++;const part=await sourceLoader(fragment,{kind:'html',projectHtml:true,maxBytes:768*1024});
      if(new URL(part.finalUrl).origin!==new URL(page.finalUrl).origin)return respond(blocked(base,'manufacturer_fragment_redirect_unconfirmed'));
@@ -67,12 +69,13 @@ function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) 
      if(direct.reason)bindingFailures.push(direct.reason);
      const alias=!direct.matched&&documentModel?pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ,documentModel}):null;
      const system=lists[0].leistungsbereich==='Brandschutzabschottungen'&&args.category==='Bedienungsanleitungen'?systemManualEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ}):null;
-     if(!direct.matched&&!direct.familyTarget&&!alias?.matched&&!system)return null;
+     const family=args.category==='Datenblätter'&&familyDocumentEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ,manufacturer:row.hersteller});
+     if(!direct.matched&&!direct.familyTarget&&!alias?.matched&&!system&&!family)return null;
      const manual=manualLabel(link.label);
      const sheet=/datenblatt|datasheet|data.sheet|pdf_datasheets|pro-doc-dat|produktinfo|product.info/i.test(link.label+' '+link.sourceUrl);
      // Guides can be general product attachments; the existing verifier remains binding.
      if(args.category==='Bedienungsanleitungen'&&!manual)return null;
-     return {...link,kind:manual?'manual':sheet?'datasheet':'unclassified',binding:system?'system_component':direct.familyTarget||direct.matched&&!direct.documentModel?'product_article':'confirmed_article_alias',rank:args.category==='Datenblätter'?(sheet?0:manual?2:1):0};
+     return {...link,kind:manual?'manual':sheet?'datasheet':'unclassified',binding:system?'system_component':family?'family_pdf_requires_article':direct.familyTarget||direct.matched&&!direct.documentModel?'product_article':'confirmed_article_alias',rank:args.category==='Datenblätter'?(sheet?0:manual?2:1):0};
     }).filter(Boolean).sort((a,b)=>a.rank-b.rank||a.sourceUrl.localeCompare(b.sourceUrl));
     const selected=args.category==='Datenblätter'&&candidates.some(c=>c.kind==='datasheet')?candidates.filter(c=>c.kind==='datasheet'):candidates;
     if(!selected.length){const issue=bindingFailures.find(reason=>['product_table_layout_limit','ambiguous_article_table','article_row_pdf_not_linked'].includes(reason));if(issue)return respond(blocked(base,issue));}

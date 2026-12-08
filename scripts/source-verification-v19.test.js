@@ -122,7 +122,8 @@ test('Grafisches Logo: Bindestrich im vollständigen Herstellernamen benötigt w
  }});
  try{
   const data={category:'Datenblätter',manufacturerPageUrl:pageUrl,sourceUrl:pdfUrl,deviceReferences:[{listId:'devices',position:1,manufacturer:maker,model}]};
-  const check=async(text,html='<h1>System</h1><h2>BNW-S</h2><a href="'+pdfUrl+'">BNW-S Datenblatt</a>')=>createProductDocumentVerificationService(f.root,{sourceLoader:async url=>({finalUrl:url,bytes:Buffer.from(url===pdfUrl?'%PDF-synthetic':html)}),extract:async()=>({pages:[{page:1,text}],totalPages:1,truncated:false})}).check('alice','same','origin-'+Math.random().toString(16).slice(2),data);
+  const original=await PDFDocument.create();original.addPage();const bytes=Buffer.from(await original.save());
+  const check=async(text,html='<h1>System</h1><h2>BNW-S</h2><a href="'+pdfUrl+'">BNW-S Datenblatt</a>')=>createProductDocumentVerificationService(f.root,{sourceLoader:async url=>({finalUrl:url,bytes:url===pdfUrl?bytes:Buffer.from(html)}),extract:async()=>({pages:[{page:1,text}],totalPages:1,truncated:false})}).check('alice','same','origin-'+Math.random().toString(16).slice(2),data);
   const valid=await check('BNW-S\nTechnische Daten');assert.equal(valid.report.state,'matched');assert.equal(valid.report.targets[0].manufacturerEvidence,'manufacturer_accessory_origin');
   assert.equal((await check('BNW-S\nManufacturer: Other factory')).report.state,'unclear');
   assert.equal((await check('BNW-S2\nTechnische Daten')).report.state,'unclear');

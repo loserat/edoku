@@ -2,16 +2,15 @@
 <html lang="de">
   <head>
     <%- include("partials/head", { pageTitle: "Registrieren" }) %>
+    <link rel="stylesheet" href="/css/components/auth.css">
   </head>
-  <body>
+  <body class="auth-clean-page">
     <%- include("partials/themeVariables") %>
-    <main id="main-content" tabindex="-1" class="auth-page">
+    <main id="main-content" tabindex="-1" class="auth-page auth-clean-layout">
       <%- include("partials/authIntro") %>
       <section class="auth-card">
         <div class="auth-brand">
-          <img class="auth-logo" src="/img/icons/edoku-app-icon.svg?v=2" alt="" width="48" height="48">
           <div>
-            <p class="eyebrow">edoku</p>
             <h1><%= systemSettings.selfRegistrationEnabled ? "Registrieren" : "Registrierung geschlossen" %></h1>
           </div>
         </div>
@@ -26,13 +25,13 @@
           </label>
           <label>
             <span>E-Mail</span>
-            <input type="text" name="email" autocomplete="username" required>
+            <input type="text" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
           </label>
-          <label>
-            <span>Passwort</span>
-            <input type="password" name="password" autocomplete="new-password" minlength="<%= passwordMinLength %>" maxlength="<%= passwordMaxLength %>" aria-describedby="register-password-hint" required>
+          <div class="auth-password-block">
+            <label for="register-password"><span>Passwort</span></label>
+            <div class="auth-password-field" data-auth-password><input id="register-password" type="password" name="password" autocomplete="new-password" minlength="<%= passwordMinLength %>" maxlength="<%= passwordMaxLength %>" aria-describedby="register-password-hint" required><button type="button" class="auth-password-toggle" data-password-toggle aria-controls="register-password" aria-pressed="false" aria-label="Passwort anzeigen" hidden>Anzeigen</button></div>
             <small id="register-password-hint" class="field-hint">Mindestens <%= passwordMinLength %> Zeichen; keine reinen Leerzeichen.</small>
-          </label>
+          </div>
           <button type="submit">Konto erstellen</button>
         </form>
         <% } %>
@@ -41,5 +40,6 @@
     </main>
     <%- include("partials/footer") %>
     <script src="/js/app.js"></script>
+    <script src="/js/auth.js"></script>
   </body>
 </html>

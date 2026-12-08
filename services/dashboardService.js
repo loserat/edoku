@@ -132,11 +132,13 @@ function buildDashboardStats({ projekt, leistungsbereiche, matrix, geraetelisten
     },
     geraetelisten: {
       gesamt: listen.length,
+      positionen: activeLists.reduce((total, list) => total + (list.positionen?.length || 0), 0),
       aktiv: activeLists.length,
       leer: activeLists.filter((liste) => !liste.positionen || liste.positionen.length === 0).length
     },
     brandschutz: {
       gesamt: brandschutzEintraege.length,
+      aktiv: activeBrandschutz.length,
       fehlendePflichtangaben: missingBrandschutzFields,
       unvollstaendig: missingBrandschutz
     },

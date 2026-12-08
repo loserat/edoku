@@ -2,7 +2,6 @@ const {protocolKind,resolveProtocolTarget,assertProtocolPdf}=require('./projectP
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { PDFDocument } = require("pdf-lib");
 const { getProject, connection } = require("./dbService");
 const store = require("./projectDataStoreService");
 const { dataFilesForProject, upsertProjectFromData } = require("./projectArchiveService");
@@ -287,8 +286,8 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
       if (data.projectDocument.documentId && !matrix.some(entry => entry.id === data.projectDocument.documentId && entry.aktiv && entry.formularart === "Text")) throw fault("Das Textkapitel ist nicht aktiv oder unterstützt keine Projekttexte.", 409, "DOCUMENT_TARGET_CHANGED");
     }
     if (mime === "application/pdf") {
-      try { const pdf = await PDFDocument.load(upload.buffer); if (pdf.getPageCount() < 1 || pdf.getPageCount() > 1000) throw Error(); }
-      catch { throw fault("Die PDF-Datei ist beschädigt, verschlüsselt oder zu umfangreich.", 415, "INVALID_PDF"); }
+      const acceptance=await require('./pdfAcceptanceService').inspectPdf(upload.buffer);
+      if(!acceptance.ok){const error=fault(acceptance.reason==='PDF_ENCRYPTED'?"Die verschlüsselte Original-PDF wird vom Vorschlags-/Exportleser nicht unterstützt. Eine regulär lesbare Herstellerunterlage verwenden.":"Die PDF-Datei ist beschädigt oder zu umfangreich.",415,"INVALID_PDF");error.pdfReason=acceptance.reason;throw error;}
     }
     const digest = hash(upload.buffer);
     const duplicates = db.prepare("SELECT * FROM document_proposals WHERE job_id=? AND sha256=? ORDER BY created_at,id").all(jobId, digest);

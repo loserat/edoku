@@ -1,107 +1,44 @@
 <!doctype html>
-<html lang="de">
-  <head>
-    <%- include("partials/head", { pageTitle: "Projektübersicht" }) %>
-  </head>
-  <body>
-    <%- include("partials/header", { active }) %>
-    <main id="main-content" tabindex="-1" class="page wide dashboard-page">
-      <div class="page-title dashboard-title">
-        <div>
-          <p class="eyebrow"><%= stats.projekt.projektnummer !== "-" ? stats.projekt.projektnummer : "Aktuelles Projekt" %></p>
-          <h1>Projektübersicht</h1>
-          <p class="page-subtitle">Der Stand deiner Dokumentation. Die nächsten Schritte im Blick.</p>
-        </div>
-        <a class="button-link secondary" href="/projekt"><%- include("partials/icon", { name: "edit" }) %> Stammdaten</a>
-      </div>
-      <%- include("partials/flash", { flash }) %>
-      <%- include("partials/photoWarnings", { photoWarnings: stats.photoWarnings }) %>
-
-      <div class="dashboard-overview">
-        <section class="completion-panel" aria-label="Erfassungsstand der Dokumentation">
-          <div class="completion-main">
-            <div>
-              <p class="eyebrow">Dokumentationsstand</p>
-              <h2><%= stats.projekt.projektname %></h2>
-              <% if (stats.completion.scope.known) { %><p><%= stats.completion.data.missing ? stats.completion.data.missing + " Angaben offen" : "Angaben vollständig" %> · <%= stats.completion.documents.missing ? stats.completion.documents.missing + " Unterlagen offen" : "Unterlagen vollständig" %></p><% } else { %><p class="completion-scope" role="status">Dokumentationsumfang noch offen</p><% } %>
-            </div>
-            <% if (stats.completion.scope.known) { %><strong><%= stats.completion.percent %><span>%</span></strong><% } %>
-          </div>
-          <% if (stats.completion.scope.known) { %>
-          <div class="completion-bar" role="progressbar" aria-label="Erfassungsstand" aria-valuenow="<%= stats.completion.percent %>" aria-valuemin="0" aria-valuemax="100">
-            <span style="width: <%= stats.completion.percent %>%"></span>
-          </div>
-          <p class="completion-note">Angaben und freigegebene Unterlagen zählen. PDF-Erzeugung und fachliche Abnahme bleiben separat.</p>
-          <% } else { %>
-          <p class="completion-note">Leistungsbereiche wählen und Materialliste oder Gerätebestand erfassen. Danach erscheint der Gesamtfortschritt.</p>
-          <% } %>
-          <div class="documentation-progress-parts">
-            <% (stats.completion.scope.known ? [['Angaben', stats.completion.data], ['Unterlagen', stats.completion.documents]] : [['Stammdaten', stats.completion.checks.find(check => check.id === 'project')]]).forEach(([label, part]) => { %>
-              <div><span><%= label %></span><strong><%= part.done %> / <%= part.total %></strong><progress max="100" value="<%= part.percent %>" aria-label="<%= label %>"></progress></div>
-            <% }) %>
-          </div>
-          <details class="completion-details"><summary>Details zum Stand</summary>
-          <div class="completion-checks">
-            <% stats.completion.checks.filter(check => check.applicable).forEach((check) => { %>
-              <div class="<%= check.missing ? "warning" : "success" %>">
-                <span><%= check.label %></span>
-                <strong><% if (check.applicable) { %><%= check.percent %><small>%</small><% } else { %>-<% } %></strong>
-                <small><%= check.label === "Exportdateien" && !stats.export.gesamt ? "Noch keine Exportliste" : check.hint %></small>
-              </div>
-            <% }) %>
-          </div>
-          </details>
-        </section>
-        <section class="next-step-panel">
-          <div class="next-step-top"><span class="step-symbol"><%- include("partials/icon", { name: "arrow-right" }) %></span><span class="eyebrow">Als Nächstes</span><span class="step-count">Schritt <%= stats.nextStep.nr %> / <%= stats.workflow.length %></span></div>
-          <div>
-            <h2><%= stats.nextStep.titel %></h2>
-            <p><%= stats.nextStep.beschreibung %></p>
-          </div>
-          <a class="button-link primary" href="<%= stats.nextStep.href %>">Weiterarbeiten <%- include("partials/icon", { name: "arrow-right" }) %></a>
-        </section>
-      </div>
-
-      <section class="dashboard-workflow" aria-labelledby="workflow-heading">
-        <div class="dashboard-section-head"><h2 id="workflow-heading">Arbeitsschritte</h2><span class="muted"><%= stats.workflow.filter((step) => step.status === "fertig").length %> von <%= stats.workflow.length %> bearbeitet</span></div>
-        <div class="workflow-board">
-          <% stats.workflow.forEach((step) => { %>
-            <a class="workflow-step <%= step.status %>" href="<%= step.href %>" <%- step.nr === stats.nextStep.nr ? 'aria-current="step"' : '' %>>
-              <span class="workflow-number"><% if (step.status === "fertig") { %><%- include("partials/icon", { name: "check" }) %><% } else { %><%= step.nr %><% } %></span>
-              <span class="workflow-content"><strong><%= step.titel %></strong><small><%= step.kennzahl %></small></span>
-              <span class="workflow-status"><%= step.status === "fertig" ? "Bearbeitet" : step.status === "in-arbeit" ? "In Arbeit" : "Offen" %></span>
-              <%- include("partials/icon", { name: "arrow-right", className: "workflow-arrow" }) %>
-            </a>
-          <% }) %>
-        </div>
-      </section>
-
-      <section class="dashboard-details" aria-labelledby="details-heading">
-        <div class="dashboard-section-head"><h2 id="details-heading">Projekt im Detail</h2><span class="muted">Angaben und Nachweise</span></div>
-        <div class="dashboard-grid">
-          <article class="dashboard-card dashboard-project-card">
-            <header class="dashboard-card-head"><span class="dashboard-card-symbol"><%- include("partials/icon", { name: "project" }) %></span><h3>Projekt</h3><a class="text-link" href="/projekt">Bearbeiten</a></header>
-            <dl>
-              <% [["Projektname", stats.projekt.projektname], ["Projektnummer", stats.projekt.projektnummer], ["Auftraggeber", stats.projekt.auftraggeber], ["Liegenschaft", stats.projekt.liegenschaft], ["Baumaßnahme", stats.projekt.baumassnahme]].forEach(([label, value]) => { %>
-                <dt><%= label %></dt><dd><%= value %></dd>
-              <% }) %>
-            </dl>
-          </article>
-          <article class="dashboard-card">
-            <header class="dashboard-card-head"><span class="dashboard-card-symbol"><%- include("partials/icon", { name: "grid" }) %></span><h3>Leistungsbereiche</h3><a class="text-link" href="/leistungsbereiche">Öffnen</a></header>
-            <p class="metric"><%= stats.leistungsbereiche.aktiv %><span>aktiv</span></p>
-            <% if (stats.leistungsbereiche.liste.length) { %>
-              <ul class="compact-list"><% stats.leistungsbereiche.liste.forEach((item) => { %><li><%= item %></li><% }) %></ul>
-            <% } else { %><p class="muted">Noch keine Leistungsbereiche ausgewählt.</p><% } %>
-          </article>
-          <%- include("partials/metricCard", { title: "Dokumente", icon: "documentation", href: "/export#matrix", rows: [{ label: "Aktive Matrixeinträge", value: stats.dokumente.aktiv }, { label: "Einzel-PDFs", value: stats.dokumente.export }, { label: "Pflichtdokumente", value: stats.dokumente.pflicht }, { label: "Pflicht fehlt", value: stats.dokumente.fehlendePflicht, tone: "warning" }] }) %>
-          <%- include("partials/metricCard", { title: "Gerätelisten", icon: "list", href: "/geraetelisten", rows: [{ label: "Gesamt", value: stats.geraetelisten.gesamt }, { label: "Aktiv", value: stats.geraetelisten.aktiv }, { label: "Ohne Positionen", value: stats.geraetelisten.leer }] }) %>
-          <%- include("partials/metricCard", { title: "Brandschutz", icon: "shield", href: "/brandschutz", rows: [{ label: "Brandschottungen", value: stats.brandschutz.gesamt }, { label: "Unvollständig", value: stats.brandschutz.unvollstaendig, tone: "warning" }] }) %>
-          <%- include("partials/metricCard", { title: "Exportstatus", icon: "export", href: "/export", rows: [{ label: "Einzel-PDFs", value: stats.export.gesamt }, { label: "Vorhanden", value: stats.export.vorhanden, tone: "success" }, { label: "Offen / fehlerhaft", value: stats.export.fehlt, tone: "warning" }, { label: "PDF-Seiten vorhanden", value: stats.export.seiten }] }) %>
-        </div>
-      </section>
-    </main>
-    <%- include("partials/footer") %>
-    <script src="/js/app.js"></script>
-  </body>
-</html>
+<html lang="de"><head><%- include('partials/head', { pageTitle: 'Projektübersicht' }) %><link rel="stylesheet" href="/css/components/project-overview.css"></head><body>
+<%- include('partials/header', { active }) %>
+<% const progress = stats.completion, known = progress.scope.known, pending = progress.review.pending;
+const checkLinks = { project:'/projekt', areas:'/leistungsbereiche', source:'/assistent', materials:'/assistent?ansicht=uebersicht', devices:'/geraetelisten', firestops:'/brandschutz', facts:'/assistent?ansicht=uebersicht', answers:'/assistent?ansicht=uebersicht', validation:'/assistent?ansicht=uebersicht', datasheets:'/assistent?ansicht=datenblaetter', documents:'/assistent?ansicht=uebersicht' };
+const checkIcons = { project:'project', areas:'grid', devices:'list', firestops:'shield', datasheets:'documentation', documents:'paperclip' };
+const focus = !known ? (progress.scope.missing.includes('service_areas') ? {title:'Leistungsbereiche festlegen',text:'Wähle die Bereiche, die zu diesem Projekt gehören.',href:'/leistungsbereiche',action:'Bereiche auswählen'} : {title:'Dokumentationsumfang erfassen',text:'Erfasse Geräte und Material. Danach lässt sich der Gesamtfortschritt bewerten.',href:'/geraetelisten',action:'Geräte erfassen'}) : pending ? {title:pending === 1 ? 'Eine Datei wartet auf dich' : pending + ' Dateien warten auf dich',text:'Sieh dir die vorgeschlagenen Originale an und entscheide für jede Datei einzeln.',href:'/assistent?ansicht=dateien',action:'Dateien prüfen'} : progress.complete ? {title:'Dokumentation erfasst',text:'Prüfe jetzt die Ausgabe und bereite deine Projektdokumentation zur Weitergabe vor.',href:'/export',action:'Zur Ausgabe'} : {title:stats.nextStep.titel,text:stats.nextStep.beschreibung,href:stats.nextStep.href,action:'Weiterarbeiten'};
+const checks = progress.checks.filter(check => check.applicable);
+%>
+<main id="main-content" tabindex="-1" class="page wide dashboard-page project-overview">
+  <%- include('partials/flash', { flash }) %>
+  <header class="overview-heading"><div><p class="overview-eyebrow">Projektübersicht<% if (stats.projekt.projektnummer !== '-') { %><span> / </span><%= stats.projekt.projektnummer %><% } %></p><h1><%= stats.projekt.projektname === '-' ? 'Dein Projekt' : stats.projekt.projektname %></h1><p><%= stats.projekt.auftraggeber !== '-' ? stats.projekt.auftraggeber : 'Projektstatus und nächste Schritte' %></p></div><a class="button-link secondary overview-button" href="/projekt"><%- include('partials/icon',{name:'edit'}) %> Stammdaten</a></header>
+  <% if (stats.photoWarnings.length) { %><a class="overview-warning" href="/brandschutz"><%- include('partials/icon',{name:'shield'}) %><span><strong>Brandschutzfotos prüfen</strong><small><%= stats.photoWarnings.length %> Brandschutz-Fotoverweis<%= stats.photoWarnings.length === 1 ? ' ist' : 'e sind' %> nicht erreichbar. Ordne die Originale erneut zu.</small></span><%- include('partials/icon',{name:'arrow-right'}) %></a><% } %>
+  <div class="overview-hero">
+    <section class="overview-progress overview-panel" aria-labelledby="progress-title">
+      <div class="overview-panel-top"><h2 id="progress-title">Dokumentationsstand</h2><span class="overview-status <%= !known ? '' : progress.complete ? 'is-complete' : 'is-working' %>"><span aria-hidden="true"></span><%= !known ? 'Umfang offen' : progress.complete ? 'Vollständig erfasst' : 'In Bearbeitung' %></span></div>
+      <% if (known) { %>
+      <div class="overview-progress-value"><strong><%= progress.percent %><span>%</span></strong><p><%= progress.complete ? 'Alle erforderlichen Angaben und Unterlagen sind erfasst.' : 'Angaben und freigegebene Unterlagen' %><small>PDF-Ausgabe und fachliche Abnahme werden separat geprüft.</small></p></div>
+      <div class="completion-bar" role="progressbar" aria-label="Erfassungsstand" aria-valuenow="<%= progress.percent %>" aria-valuemin="0" aria-valuemax="100"><span style="width:<%= progress.percent %>%"></span></div>
+      <div class="overview-progress-parts"><% [['Angaben',progress.data,'/assistent?ansicht=uebersicht'],['Unterlagen',progress.documents,'/assistent?ansicht=datenblaetter']].forEach(([label,part,href]) => { %><a href="<%= href %>"><span><%= label %></span><strong><%= part.done %><small> / <%= part.total %></small></strong><span class="overview-part-note"><%= part.missing ? part.missing + ' offen' : 'Vollständig' %><%- include('partials/icon',{name:'arrow-right'}) %></span></a><% }) %></div>
+      <% } else { %>
+      <div class="overview-unknown"><span class="overview-unknown-icon"><%- include('partials/icon',{name:'documentation'}) %></span><h3>Dokumentationsumfang noch offen</h3><p>Leistungsbereiche und Gerätebestand legen fest, welche Angaben und Unterlagen zu deinem Projekt gehören.</p></div>
+      <p class="overview-progress-note">Der Gesamtfortschritt erscheint, sobald dieser Umfang bekannt ist.</p>
+      <% } %>
+    </section>
+    <section class="overview-focus overview-panel" aria-labelledby="focus-title"><div class="overview-focus-label"><span class="overview-focus-icon"><%- include('partials/icon',{name:pending && known ? 'file' : 'arrow-right'}) %></span><span>Dein nächster Schritt</span></div><div><h2 id="focus-title"><%= focus.title %></h2><p><%= focus.text %></p></div><a href="<%= focus.href %>" class="button-link overview-button"><%= focus.action %><%- include('partials/icon',{name:'arrow-right'}) %></a><% if (pending && known) { %><small>Jede Freigabe erfolgt ausschließlich unter „Dateien prüfen“.</small><% } %></section>
+  </div>
+  <section class="overview-metrics" aria-label="Projektkennzahlen">
+    <% const metrics = [
+      {label:'Dateien zur Prüfung',value:pending,detail:pending ? 'Manuelle Einzelprüfung' : 'Keine Datei wartet auf dich',href:'/assistent?ansicht=dateien',icon:'file',tone:pending ? 'attention' : ''},
+      {label:'Unterlagen offen',value:known ? progress.documents.missing : '—',detail:known ? 'Für den erfassten Umfang' : 'Umfang noch nicht ermittelt',href:'/assistent?ansicht=datenblaetter',icon:'documentation'},
+      {label:'Gerätepositionen',value:stats.geraetelisten.positionen,detail:stats.geraetelisten.aktiv === 1 ? '1 aktive Liste' : stats.geraetelisten.aktiv + ' aktive Listen',href:'/geraetelisten',icon:'list'},
+      {label:'Einzel-PDFs vorhanden',value:stats.export.vorhanden,detail:!known ? 'Ausgabe separat vorbereiten' : stats.export.gesamt ? 'von ' + stats.export.gesamt + ' geplanten PDFs' : 'Noch keine Ausgabe geplant',href:'/export#pdf-dokumentation',icon:'export'}
+    ]; metrics.forEach(metric => { %><a class="overview-metric <%= metric.tone || '' %>" href="<%= metric.href %>"><div><span class="overview-metric-label"><%= metric.label %></span><%- include('partials/icon',{name:metric.icon}) %></div><strong><%= metric.value %></strong><small><%= metric.detail %><%- include('partials/icon',{name:'arrow-right'}) %></small></a><% }) %>
+  </section>
+  <div class="overview-detail-grid">
+    <section class="overview-panel overview-checks" aria-labelledby="checks-title"><header class="overview-section-heading"><div><h2 id="checks-title">Vollständigkeit nach Bereich</h2><p>Angaben und Nachweise im Detail</p></div></header><div class="overview-check-list"><% checks.forEach(check => { %><a class="overview-check" href="<%= checkLinks[check.id] || '/assistent' %>"><span class="overview-check-icon <%= check.missing ? 'is-open' : 'is-done' %>"><%- include('partials/icon',{name:check.missing ? checkIcons[check.id] || 'documentation' : 'check'}) %></span><span class="overview-check-name"><strong><%= check.label %></strong><small><%= check.done %> von <%= check.total %> vollständig</small></span><span class="overview-check-state <%= check.missing ? 'is-open' : 'is-done' %>"><%= check.missing ? check.missing + ' offen' : 'Vollständig' %></span><%- include('partials/icon',{name:'arrow-right'}) %></a><% }) %></div><p class="overview-check-note">Gezählt werden Angaben und freigegebene Unterlagen. Erzeugte PDFs erhöhen den Dokumentationsstand nicht.</p></section>
+    <aside class="overview-project-column">
+      <section class="overview-panel overview-project" aria-labelledby="project-title"><header class="overview-section-heading"><h2 id="project-title">Projektdaten</h2><a href="/projekt" aria-label="Projektstammdaten bearbeiten"><%- include('partials/icon',{name:'edit'}) %></a></header><dl><% [['Projektnummer',stats.projekt.projektnummer],['Auftraggeber',stats.projekt.auftraggeber],['Liegenschaft',stats.projekt.liegenschaft],['Baumaßnahme',stats.projekt.baumassnahme]].forEach(([label,value]) => { %><div><dt><%= label %></dt><dd><%= value === '-' ? 'Noch nicht hinterlegt' : value %></dd></div><% }) %></dl></section>
+      <section class="overview-panel overview-areas" aria-labelledby="areas-title"><header class="overview-section-heading"><h2 id="areas-title">Leistungsbereiche</h2><span><%= stats.leistungsbereiche.aktiv %></span></header><% if (stats.leistungsbereiche.liste.length) { %><ul><% stats.leistungsbereiche.liste.forEach(area => { %><li><span aria-hidden="true"></span><%= area %></li><% }) %></ul><% } else { %><p>Noch keine Leistungsbereiche ausgewählt.</p><% } %><a class="overview-text-link" href="/leistungsbereiche">Bereiche verwalten<%- include('partials/icon',{name:'arrow-right'}) %></a></section>
+      <% if (stats.leistungsbereiche.liste.includes('Brandschutzabschottungen')) { %><a class="overview-fire overview-panel" href="/brandschutz"><span class="overview-fire-icon"><%- include('partials/icon',{name:'shield'}) %></span><span><strong>Brandschutz</strong><small><%= stats.brandschutz.aktiv %> aktive Schottungen · <%= stats.brandschutz.unvollstaendig %> unvollständig</small></span><%- include('partials/icon',{name:'arrow-right'}) %></a><% } %>
+    </aside>
+  </div>
+</main><%- include('partials/footer') %><script src="/js/app.js"></script></body></html>

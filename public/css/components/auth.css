@@ -1,0 +1,40 @@
+/* Shared entry screen; the authenticated application keeps its existing layout. */
+.auth-clean-page { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; background:var(--bg); }
+.auth-clean-page .auth-clean-layout { box-sizing:border-box; width:100%; min-width:0; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:26px; padding:48px 24px; background:transparent; }
+.auth-clean-layout .auth-intro { display:flex; flex-direction:column; align-items:center; align-self:center; padding:0; gap:10px; background:transparent; border:0; }
+.auth-clean-layout .auth-wordmark { display:flex; align-items:center; gap:11px; font-size:29px; font-weight:650; letter-spacing:-1px; color:var(--text); text-decoration:none; }
+.auth-clean-layout .auth-wordmark img { width:44px; height:44px; border-radius:12px; }
+.auth-clean-layout .auth-product-tag { display:block; margin:0; padding:0; border:0; color:var(--muted); font-size:12px; letter-spacing:.1px; }
+.auth-clean-layout .auth-card { box-sizing:border-box; width:100%; max-width:410px; min-width:0; margin:0; padding:30px; border:1px solid var(--line); border-radius:20px; background:var(--surface-solid); box-shadow:0 12px 40px #17203308; backdrop-filter:none; }
+.auth-clean-layout .auth-brand { display:block; margin:0 0 8px; text-align:center; }
+.auth-clean-layout .auth-card h1 { margin:0; font-size:23px; font-weight:600; line-height:1.3; letter-spacing:-.6px; overflow-wrap:anywhere; }
+.auth-clean-layout .auth-subtitle { margin:0 0 26px; color:var(--muted); font-size:13px; line-height:1.6; text-align:center; }
+.auth-clean-layout .stack-form { display:grid; gap:18px; margin:0; }
+.auth-clean-layout .stack-form > label { display:grid; gap:7px; min-width:0; }
+.auth-clean-layout .stack-form > label > span { margin:0; font-size:12px; font-weight:500; }
+.auth-clean-layout .auth-card input { width:100%; min-width:0; box-sizing:border-box; min-height:46px; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text); font:inherit; font-size:14px; }
+.auth-clean-layout .auth-card input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.auth-password-block { display:grid; gap:7px; min-width:0; }
+.auth-clean-layout .auth-password-block label span { font-size:12px; font-weight:500; margin:0; }
+.auth-password-field { position:relative; min-width:0; }
+.auth-clean-layout .auth-password-field[data-toggle-ready] input { padding-right:86px; }
+.auth-clean-layout .auth-password-toggle { position:absolute; right:6px; top:50%; transform:translateY(-50%); margin:0; padding:6px 9px; min-width:65px; min-height:32px; border:0; border-radius:6px; background:transparent; color:var(--muted); font-size:11px; font-weight:500; box-shadow:none; }
+.auth-clean-layout .auth-password-toggle:hover { background:var(--surface-muted); color:var(--text); }
+.auth-clean-layout .auth-password-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.auth-clean-layout .auth-password-toggle[hidden] { display:none; }
+.auth-clean-layout button[type="submit"] { width:100%; min-height:46px; padding:11px 16px; margin:4px 0 0; border-radius:10px; font-size:14px; font-weight:500; }
+.auth-clean-layout .meta-line { margin:22px 0 0; font-size:12px; line-height:1.6; text-align:center; color:var(--muted); }
+.auth-clean-layout .meta-line a { display:inline-block; padding:3px 1px; color:var(--accent-dark); }
+.auth-clean-layout .field-hint { font-size:11px; line-height:1.5; }
+.auth-clean-layout .flash-toast-stack { position:static; inset:auto; transform:none; width:100%; max-width:none; margin:0 0 20px; z-index:auto; }
+.auth-clean-layout .notice { margin:0; width:100%; max-width:none; box-sizing:border-box; padding:12px; text-align:left; font-size:12px; line-height:1.6; border-radius:10px; }
+.auth-clean-page .lab-floating { position:static; flex:none; align-self:center; width:32px; height:32px; margin:0 auto 16px; transform:none; opacity:.7; }
+.auth-clean-page .lab-floating:hover { opacity:1; }
+.auth-clean-page .lab-floating img { width:21px; height:21px; }
+@media(max-width:480px) {
+ .auth-clean-page .auth-clean-layout { padding:32px 16px; gap:22px; }
+ .auth-clean-layout .auth-card { padding:24px 20px; border-radius:16px; }
+ .auth-clean-layout .auth-card h1 { font-size:21px; }
+ .auth-clean-layout .auth-wordmark { font-size:27px; }
+ .auth-clean-layout .auth-card input { font-size:16px; }
+}

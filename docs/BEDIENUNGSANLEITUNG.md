@@ -37,6 +37,12 @@ In **Export** und **Einstellungen** stehen die jeweiligen Reiter direkt unter de
 
 Der Assistent zeigt offene Punkte des aktuell geöffneten Projekts. Material und bestätigte Angaben ergänzen, Vorschläge tatsächlich ansehen und Dateien einzeln manuell übernehmen. Ein externer MCP-Agent folgt edokus Aufgabensteuerung; die GUI startet keinen eigenen KI-Dienst. [Aktueller Ablauf](DOKU_ASSISTENT.md).
 
+### Projektübersicht
+
+Unter **Übersicht** steht der Name des geöffneten Projekts über seinem Dokumentationsstand. Der Gesamtfortschritt zählt vorhandene Angaben und freigegebene Unterlagen; bei offenem Umfang erscheint zunächst keine Prozentzahl. **Dein nächster Schritt** führt zu einer passenden Aktion. Warten Dateien auf die Einzelprüfung, öffnet **Dateien prüfen** direkt die entsprechende Ansicht im Doku-Assistenten.
+
+Die Kennzahlen für Dateien zur Prüfung, offene Unterlagen, Gerätepositionen und vorhandene Einzel-PDFs sind direkt verlinkt. Unter **Vollständigkeit nach Bereich** zeigen die Zeilen die erfassten und fehlenden Angaben; jede Zeile öffnet ihren Bearbeitungsbereich. Projektdaten und Leistungsbereiche sind daneben sichtbar. PDF-Ausgabe und fachliche Abnahme bleiben getrennt vom Dokumentationsfortschritt. Die Übersicht verändert keine Projektdaten und gibt keine Datei frei.
+
 ## 1. Anmelden und orientieren
 
 1. Die von deiner Organisation bereitgestellte edoku-Adresse im Browser öffnen.
@@ -311,6 +317,14 @@ Neue Konten und Passwortprobleme bearbeitet der Systemadmin unter **Einstellunge
 
 Die Selbstregistrierung ist standardmäßig geschlossen. Sie wird nicht für die normale Nutzung eines zugewiesenen Kontos benötigt. Nach der Arbeit auf gemeinsam genutzten Geräten über das Benutzermenü abmelden. Details für Kontoverantwortliche: [Benutzerverwaltung](BEDIENUNGSANLEITUNG.md#konten-und-berechtigungen).
 
+### Aktive Anmeldungen
+
+Unter **Einstellungen → Benutzer / Mein Profil → Aktive Anmeldungen** oder direkt im Benutzermenü siehst du deine angemeldeten Browser. **Dieses Gerät** markiert die aktuelle Sitzung. Systemadmins können unter **Alle Benutzer** zusätzlich die Sitzungen anderer Konten sehen und nach Benutzer oder Firma suchen.
+
+**Abmelden** beendet genau die ausgewählte Sitzung. **Hier abmelden** beendet die aktuelle. **Alle anderen abmelden** betrifft ausschließlich deine übrigen Sitzungen; dieses Gerät und API-/MCP-Zugänge bleiben bestehen. Die Aktionen verlangen eine Bestätigung und sind gegen fremde Formularaufrufe geschützt. Benutzer mit Nur-lesen-Rolle dürfen ihre eigenen Anmeldungen ebenfalls beenden.
+
+Geräte- und Browserangaben sind grobe Hinweise des Browsers. Ältere Anmeldungen können unbekannte Angaben haben; die letzte Aktivität wird erst mit neuer Erfassung verfügbar und höchstens alle fünf Minuten gespeichert. Kein Standort, keine IP-Adresse und keine rohe Browserkennung werden dafür gespeichert. **Aktualisieren** lädt den Stand neu; es gibt keine automatische Dauerabfrage.
+
 ## 15. Häufige Fragen und Fehlermeldungen
 
 | Beobachtung | Bedeutung und nächster Schritt |
@@ -478,7 +492,7 @@ Anhang-Bearbeitungsfenster behalten Schließen und die unteren Aktionen erreichb
 
 ## Große Gerätelisten und Abschluss
 
-Ab mehr als 100 Positionen verwendet die Gerätebearbeitung Seiten mit je höchstens 50 Positionen. Die Suche läuft über die gesamte ausgewählte Liste. Änderungen pro Position mit „Speichern“ übernehmen, bevor du die Seite wechselst. Bei einem Konflikt bleiben die Eingaben sichtbar: eigenen Text sichern, den aktuellen Stand neu laden und vergleichen. Ein neuer Eintrag erscheint am Listenende. Dokumentbezüge werden in dieser Ansicht nicht verändert.
+Ab mehr als 100 Positionen verwendet die Gerätebearbeitung Seiten mit je höchstens 50 Positionen. Die Suche läuft über die gesamte ausgewählte Liste. Änderungen pro Position mit „Speichern“ übernehmen, bevor du die Seite wechselst. Bei einem Konflikt bleiben die Eingaben sichtbar: eigenen Text sichern, den aktuellen Stand neu laden und vergleichen. Ein neuer Eintrag erscheint am Listenende und öffnet direkt seine Bearbeitung. Links wechseln **Aktiv** und **Alle** zwischen den dokumentierten und allen Listen; das Suchfeld findet Listennamen. Rechts zeigt die Übersicht Hersteller, Typ, Beschreibung und vorhandene Unterlagen. **Bearbeiten** öffnet die vollständigen Felder zentriert, längere Beschreibungen sind mehrzeilig. **Speichern** aktualisiert die Zeile ohne Seitenreset. **Abbrechen** fragt bei ungespeicherten Eingaben nach. Auf dem Smartphone stehen die Positionen als Karten untereinander. Auch kleinere Projekte erreichen diese Ansicht über **Kompakte Ansicht**. Dokumentbezüge werden in dieser Ansicht nicht verändert.
 
 Unter Doku-Assistent → Ausgabe zeigt „Was fehlt bis zur Ausgabe?“ die vorhandenen Prüfungen und direkte Links zu offenen Aufgaben, Artikeln und Dateien. Eine technisch erzeugte PDF ersetzt keine fehlenden Unterlagen und keine fachliche Abnahme. Im Dateiprüffenster bietet „Vergleichen“ verwandte Dateien desselben Auftrags; zwei Originale lassen sich nebeneinander prüfen. Die Freigabe erfolgt weiterhin nur in der Einzelprüfung.
 
@@ -490,3 +504,10 @@ Unter Einstellungen → Sicherung sehen Systemadmins den letzten bereitgestellte
 Unter **Doku-Assistent → Dateien prüfen** öffnet sich die Einzelprüfung zentriert. Die PDF startet vollständig eingepasst; über **Breite** lässt sie sich größer lesen, **Einpassen** zeigt wieder die ganze Seite. Seitenpfeile und **Original** stehen direkt über der Vorschau. Die rechte Seitenleiste bietet **Datei**, **Zuordnung**, **Quelle** und **Vergleich**. Am Desktop bleiben die Einzelentscheidung und die Reiter erreichbar, während längere Angaben innerhalb der Seitenleiste scrollen. Auf schmalen Bildschirmen stehen Vorschau und Angaben untereinander.
 
 Erst nach eigener Sichtung und Bestätigung lässt sich diese eine Datei freigeben. Bei Browserbelegen ist zusätzlich die eigene Quellenprüfung erforderlich. Technische Prüfsperren bleiben verbindlich und werden nicht durch eine Sichtungsbestätigung aufgehoben. Ablehnen und Zurückziehen öffnen die jeweilige Begründung; ohne Absenden wird keine Entscheidung gespeichert.
+
+
+### Anmeldung
+
+Benutzername oder E-Mail und das bestehende Passwort eingeben, dann **Anmelden** wählen. Über **Anzeigen** neben dem Passwort lässt sich die Eingabe kurz sichtbar machen; **Verbergen** verdeckt sie wieder. Beim Absenden und Verlassen der Seite wird die Anzeige zurückgesetzt. Fehlermeldungen erscheinen direkt in der Anmeldekarte. Passwortmanager können die bestehenden Felder weiterhin ausfüllen; die Anmeldung funktioniert auch ohne JavaScript.
+
+**Registrieren** erscheint nur bei aktivierter Selbstregistrierung. Andernfalls legt die Systemadministration neue Konten an. Die geänderte Gestaltung setzt keine Zugangsdaten zurück und aktiviert die Registrierung nicht automatisch.

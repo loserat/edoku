@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.8.9 – Projektübersicht
+
+Die Übersicht bündelt den Dokumentationsstand in einem ruhigen Projekt-Dashboard. Angaben, freigegebene Unterlagen, offene Dateiprüfungen, Gerätepositionen und erzeugte Einzel-PDFs sind klar getrennt. Direkt verlinkte Statuszeilen ersetzen die ausklappbaren Details und die lange Schrittkachel-Liste. Projektdaten und Leistungsbereiche bleiben sichtbar.
+
+Bei ausstehenden Dateiprüfungen führt die nächste Aktion direkt zu „Dateien prüfen“. Neue Projekte zeigen weiterhin „Dokumentationsumfang noch offen“ ohne Gesamtprozent. Kleine Bildschirme, dunkle Themes und Nutzung ohne JavaScript werden unterstützt. Fortschrittsberechnung, technische Produktprüfung, Dateifreigaben, API/MCP und Datenbankschema unverändert.
+
+## 0.8.8 – Kompakte Gerätelisten
+
+Listen stehen in einer durchsuchbaren Seitenleiste mit Aktiv-/Alle-Auswahl. Große Projekte starten automatisch in der kompakten Ansicht; kleinere Projekte können sie über „Kompakte Ansicht“ öffnen. Rechts zeigen lesbare Gerätezeilen Hersteller, Typ, Beschreibung und zugeordnete Unterlagen. Auf schmalen Bildschirmen werden daraus Karten.
+
+„Bearbeiten“ öffnet ein zentriertes Fenster mit vollständigen Feldern. Speichern aktualisiert die Position ohne Seitenreset; Abbrechen schützt ungespeicherte Eingaben. Fehler lassen Eingaben sichtbar, neue Positionen öffnen sich direkt zur Bearbeitung. Suche über die gesamte Liste, Seiten mit höchstens 50 Positionen, stabile Nummern und Konfliktschutz bleiben erhalten. Dokumentbezüge, API/MCP, Datenbankschema und manuelle Dateifreigaben unverändert.
+
+## 0.8.7 – Herstellerquellen und PDF-Annahme
+
+- Produktüberschriften ohne H1 und ausgewählte GTIN-Datenblätter korrekt zuordnen; Nachbarartikel und widersprüchliche Varianten bleiben gesperrt.
+- Veröffentlichte Download-Dateinamen und Browserbelege auf Hersteller-CDNs unterstützen, mit unverändertem Originalhash und zusätzlicher manueller Herkunftsprüfung.
+- Familienunterlagen nur mit exakter eigener beschrifteter Typenzeile bestätigen. Ausfallseiten bleiben Quellenfehler.
+- Verschlüsselte oder ungültige Originale im Vorschlags-/Exportleser eindeutig als technische Sperre ausweisen. Keine Originale entschlüsseln oder umschreiben.
+- Bestehende Daten, Quellenhistorie und Dateifreigaben erhalten. API/MCP können weiterhin ausschließlich Dateivorschläge anlegen.
+
+
+## 0.8.6 – Aktive Anmeldungen
+
+Unter Einstellungen → Benutzer / Mein Profil sowie im Benutzermenü zeigt „Aktive Anmeldungen“ die angemeldeten Browser mit Benutzer, Firma, grobem Gerät/System, Anmeldezeit, letzter Aktivität und Gültigkeit. Benutzer sehen nur ihre eigenen Sitzungen, Systemadmins können zusätzlich nach Benutzern und Firmen suchen. Listen sind seitenweise begrenzt und bleiben auf schmalen Bildschirmen lesbar.
+
+Einzelne Anmeldungen oder alle anderen eigenen Sitzungen lassen sich bewusst beenden. Das aktuelle Gerät wird markiert; das Beenden anderer Sitzungen lässt es angemeldet. API-/MCP-Zugänge und Dateifreigaben bleiben getrennt. Bestehende Anmeldungen bleiben gültig; fehlende historische Geräte-/Aktivitätsangaben werden nicht erfunden. Neue Logins speichern ausschließlich grobe Browser-/Systemlabels und eine auf fünf Minuten gedrosselte Aktivität, keine IP-Adressen oder rohe Browserkennung. Zusatzdaten werden mit der Sitzung gelöscht. API-/MCP-Verträge unverändert.
+
+## 0.8.5 – Klarer Anmeldebildschirm
+
+Anmeldung und Registrierung verwenden eine kompakte zentrierte Karte mit ruhigem Hintergrund, klaren Eingabefeldern und sichtbaren Rückmeldungen direkt am Formular. Die bisherige große Einführungsfläche entfällt; die vorhandene Fußmarke bleibt bei aktiviertem Branding erhalten und überlagert keine Felder oder Hinweise.
+
+Das Passwort lässt sich bewusst anzeigen und wieder verbergen. Beim Absenden oder Verlassen der Seite wird es wieder verdeckt. Benutzername/Passwort, Browser-Autovervollständigung, Anmeldung ohne JavaScript, Registrierungsfreigabe und sämtliche serverseitigen Schutzregeln bleiben erhalten. Keine Änderung von Konten, Projektdaten, Dateifreigaben, API/MCP oder Datenbankschema.
+
 ## 0.8.4 – Ruhigeres Fenster zur Dateiprüfung
 
 Das zentrierte Prüffenster nutzt einen kompakten Dateikopf, eine größere PDF-Fläche und eine klar abgegrenzte Seitenleiste. Reiter für Datei, Zuordnung, Quelle und Vergleich sowie der feste Entscheidungsbereich bleiben am Desktop erreichbar. Allgemeine Hinweise werden kurz bei der Einzelentscheidung angezeigt; unklare Browserquellen und technische Prüfsperren bleiben ausdrücklich hervorgehoben.

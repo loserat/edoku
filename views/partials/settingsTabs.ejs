@@ -13,8 +13,8 @@
 %>
 <nav class="settings-top-tabs" aria-label="Einstellungsbereiche">
   <% for (const section of sections) { %>
-    <% if (auditActive || typeof backupActive !== 'undefined' && backupActive) { %>
-      <a href="/einstellungen#<%= section.key %>"><%- include("icon", { name: section.icon }) %><span><%= section.label %></span></a>
+    <% if (auditActive || typeof backupActive !== 'undefined' && backupActive || typeof accountSessionsActive !== 'undefined' && accountSessionsActive) { %>
+      <a href="/einstellungen#<%= section.key %>"<% if(typeof accountSessionsActive !== 'undefined' && accountSessionsActive && section.key === 'benutzer'){ %> aria-current="page"<% } %>><%- include("icon", { name: section.icon }) %><span><%= section.label %></span></a>
     <% } else { %>
       <button type="button" data-settings-tab="<%= section.key %>" aria-controls="<%= section.panel %>" aria-pressed="<%= section.key === "system" %>"<% if (section.alias) { %> data-settings-alias="<%= section.alias %>"<% } %>><%- include("icon", { name: section.icon }) %><span><%= section.label %></span></button>
     <% } %>

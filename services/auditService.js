@@ -10,6 +10,8 @@ const ACTIONS = new Map([
   ["/einstellungen/benutzer", "account.create"], ["/export/final", "documentation.export"]
 ]);
 function actionFor(req) {
+  if (req.method === 'POST' && req.path === '/konto/anmeldungen/andere-beenden') return 'account.sessions.revoke_others';
+  if (req.method === 'POST' && /^\/konto\/anmeldungen\/[a-f0-9]{64}\/beenden$/.test(req.path)) return 'account.session.revoke';
   if (req.assistantAuditEvent) return req.assistantAuditEvent;
   if (req.method === "POST" && /^\/api\/v1\/projects\/[^/]+\/export-jobs(?:\/|$)/.test(req.originalUrl || "")) return "documentation.background.request";
   if (req.method === "POST" && /^\/api\/v1\/projects(?:\?|$)/.test(req.originalUrl || "")) return "api.project.create";

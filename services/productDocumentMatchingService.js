@@ -9,12 +9,12 @@ function hasIdentifier(text,id){
  const pattern=[...code].map((c,i)=>/\s|-/.test(c)?'[ \\t-]*':escape(c)+(/[\p{L}\p{N}]/u.test(c)&&/[\p{L}\p{N}]/u.test(code[i+1]||'')?'[ \\t]*':'')).join('');
  return new RegExp('(?<![\\p{L}\\p{N}])'+pattern+'(?![\\p{L}\\p{N}])','iu').test(normal(text));
 }
-const label=/(?<![\p{L}])(?:art(?:ikel)?[.\s-]*(?:nr\.?|nummer|no\.?)|best(?:ell|\.)[.\s-]*(?:nr\.?|nummer|code)|order\s*(?:no\.?|number)|article\s*(?:no\.?|number)|catalog(?:ue)?\s*(?:no\.?|number)|katalognummer|item\s*(?:no\.?|number)|r[eé]f[eé]rence|modellcode|model\s+code|modell(?:[.\s-]*(?:nr\.?|nummer))?|model|typ(?:e)?|produktname|product\s*(?:name|code)|12nc|sku|mpn)(?![\p{L}])\s*\)?\s*[:#-]?\s*([^\n]{1,100})/giu;
+const label=/(?<![\p{L}])(?:art(?:ikel)?[.\s-]*(?:nr\.?|nummer|no\.?)|best(?:ell|\.)[.\s-]*(?:nr\.?|nummer|code)|order\s*(?:no\.?|number)|article\s*(?:no\.?|number)|catalog(?:ue)?\s*(?:no\.?|number)|katalognummer|item\s*(?:no\.?|number)|r[eé]f[eé]rence|modellcode|model\s+code|modell(?:[.\s-]*(?:nr\.?|nummer))?|model|typ(?:e)?|produktname|product\s*(?:name|code)|codul\s+modelului|cod\s+de\s+catalog|12nc|sku|mpn)(?![\p{L}])\s*\)?\s*[:#-]?\s*([^\n]{1,100})/giu;
 function labeledIds(text){return [...String(text).matchAll(label)].map(m=>{
  let value=m[1];
  // Common PDF layout: Item number | GTIN, then article | GTIN on the next row.
  if(/^\s*(?:GTIN|EAN)\s*$/i.test(value))value+=' '+(String(text).slice(m.index+m[0].length).match(/^[ \t]*\n[ \t]*([^\n]{1,120})/)?.[1]||'');
- const strict=/^(?:modellcode|model\s+code|katalognummer|best\.)/i.test(m[0]);
+ const strict=/^(?:modellcode|model\s+code|codul\s+modelului|cod\s+de\s+catalog|katalognummer|best\.)/i.test(m[0]);
  return {text:value,index:m.index,...(strict?{strict:true}:{} )};
 });}
 function labeledGtins(text){
@@ -191,16 +191,38 @@ function zz330TradeNameEvidence(pages,target) {
  }
  return null;
 }
+function familyTableEvidence(pages,target){
+ const hits=[];let limited=false;
+ for(const p of pages){
+  if(p.tableLayoutTruncated){limited=true;continue;}
+  const rows=p.tableLines||p.text.split('\n').map(line=>({cells:line.trim().split(/\s{2,}|\t+/).map((text,index)=>({text,x:index*100}))}));
+  for(let i=0;i<rows.length;i++){
+   const head=rows[i].cells;if(head.length<2||! /^(?:typ|type|modell|model)$/i.test(head[0].text.trim()))continue;
+   let started=false;
+   for(let j=i+1;j<Math.min(rows.length,i+61);j++){
+    const cells=rows[j].cells,first=cells[0];
+    const ownFamily=first&&plain(first.text).startsWith(target.familyDocument.family)&&Math.abs(first.x-head[0].x)<=8;
+    if(!ownFamily){if(started)break;continue;}
+    started=true;
+    if(plain(first.text)===plain(target.model)&&cells.length>=2)hits.push({page:p.page,text:'Typ: '+first.text+'\n'+cells.slice(1).map(c=>c.text).join(' · ')});
+    if(j===i+60)limited=true;
+   }
+  }
+ }
+ return hits.length>1?{state:'ambiguous',reason:'ambiguous_article_table'}:limited?{state:'limited',reason:'product_table_layout_limit'}:hits.length===1?{state:'matched',evidence:hits[0]}:{state:'not_found'};
+}
 function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,targets,compatibility}){
  const results=targets.map(t=>{
   const brand=plain(t.manufacturer),publishers=t.publisherNames||require('./manufacturerSourcePolicy').publisherNames(t.manufacturer),brandInPdf=pages.some(p=>publishers.some(name=>hasIdentifier(p.text,name))||(brand==='obobettermann'&&hasIdentifier(p.text,'OBO')));
-  const modelCodes=pages.flatMap(p=>[...p.text.matchAll(/\b(?:MODELLCODE|MODEL\s+CODE)\s*[:#-]?\s*([^\n]{1,100})/gi)].map(m=>m[1].trim()));
+  const modelCodes=pages.flatMap(p=>[...p.text.matchAll(/\b(?:MODELLCODE|MODEL\s+CODE|CODUL\s+MODELULUI)\s*[:#-]?\s*([^\n]{1,100})/gi)].map(m=>m[1].trim()));
   const modelCodeConflict=modelCodes.length>0&&!/^\d+$/.test(t.documentModel||t.model)&&!modelCodes.some(value=>plain(value)===plain(t.documentModel||t.model));
   let evidence,via='pdf_article';
-  const generic=t.pageArticleConfirmed&&sourceLinked&&!manual&&!truncated?require('./genericProductEvidenceService').findArticleEvidence(pages,t.documentModel||t.model):{state:'not_found'};
+  const familyHeader=t.familyDocument&&pages.some(p=>[...p.text.split('\n'),...(p.tableLines||[]).filter(row=>row.cells.length===1).map(row=>row.cells[0].text)].some(line=>plain(line.replace(/\bsystem\b/gi,'')).replaceAll(plain(t.familyDocument.manufacturer),'')===t.familyDocument.family));
+  const generic=(t.pageArticleConfirmed||familyHeader)&&sourceLinked&&!manual&&!truncated?(t.familyDocument?familyTableEvidence(pages,t):require('./genericProductEvidenceService').findArticleEvidence(pages,t.documentModel||t.model)):{state:'not_found'};
   if(generic.state==='matched'){evidence=generic.evidence;via=evidence.strategy==='labeled_property_block'?'pdf_article':evidence.strategy==='labeled_product_column'?'pdf_product_column':'pdf_article_table';}
   for(const p of pages){
    if(evidence||['ambiguous','limited'].includes(generic.state))break;
+   if(t.familyDocument)continue;
    if(t.familyTarget){
     const brandMatches=String(t.manufacturer).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()==='frankische';
     // Older conduit sheets append the five-digit EN classification to the

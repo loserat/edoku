@@ -11,7 +11,10 @@ test('Seitensuche begrenzt nur die Ansicht, nicht Bestand oder stabile Positions
   const lists=rows(1000), before=JSON.stringify(lists), result=pageView(lists,{seite:'20'});
   assert.equal(result.rows.length,50); assert.equal(result.rows[0].pos,951); assert.equal(result.total,1000);
   assert.deepEqual(pageView(lists,{q:'TEST-999'}).rows.map(row=>row.pos),[999]);
-  assert.equal(pageView(lists,{seite:'99999999999'}).page,20); assert.equal(JSON.stringify(lists),before);
+  assert.equal(pageView(lists,{seite:'99999999999'}).page,20);
+  const deepEdit=pageView(lists,{bearbeiten:'999'});assert.equal(deepEdit.page,20);assert.equal(deepEdit.editPosition,999);
+  assert.equal(pageView(lists,{bearbeiten:'1001'}).editPosition,null);
+  assert.equal(pageView(lists,{listen:'alle'}).showAllLists,true);assert.equal(pageView(lists).showAllLists,false); assert.equal(JSON.stringify(lists),before);
   assert.throws(()=>validateEdit(lists,{listId:'devices',position:'1',rowToken:rowToken('devices',lists[0].positionen[0]),fields:{datenblattId:'other'}}),/Felder/);
   assert.throws(()=>validateEdit(lists,{listId:'devices',position:'2',rowToken:rowToken('devices',lists[0].positionen[0]),fields:{typ:'x'}}),/geändert/);
   lists[0].positionen[0].beschreibung=0;
@@ -29,6 +32,8 @@ test('Große GUI speichert nur eine Position; andere Seiten, Bezüge, Nullwerte 
     const after=await readJson(files.geraetelisten,[]),expected=structuredClone(before);expected[0].positionen[0].typ='GEÄNDERT'; assert.deepEqual(after,expected);
     const stale=await ui.request('/geraetelisten/position',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});assert.equal(stale.status,409);assert.deepEqual(await readJson(files.geraetelisten,[]),expected);
     const searched=await ui.request('/geraetelisten?ansicht=seiten&liste=devices&q=TEST-999');assert.equal(searched.status,200);assert.equal((searched.text.match(/data-device-row-form/g)||[]).length,1);assert.ok(searched.text.includes('value="TEST-999"'));
+    const inactive=await ui.request('/geraetelisten?ansicht=seiten&liste=untouched&bearbeiten=9');assert.equal(inactive.status,200);assert.ok(inactive.text.includes('open data-dialog-fallback'));assert.equal((inactive.text.match(/data-device-row-form/g)||[]).length,0);assert.ok(inactive.text.includes('schreibgeschützt'));
+    const deep=await ui.request('/geraetelisten?ansicht=seiten&liste=devices&bearbeiten=999');assert.equal(deep.status,200);assert.ok(deep.text.includes('id="device-dialog-999"'));assert.ok(deep.text.includes('open data-dialog-fallback'));assert.deepEqual(await readJson(files.geraetelisten,[]),expected);
     const foreign=await ui.request('/geraetelisten?liste=not-accessible');assert.equal(foreign.status,200);assert.ok(!foreign.text.includes('bob same'));
   }finally{await f.cleanup();}
 });

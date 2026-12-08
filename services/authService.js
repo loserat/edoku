@@ -142,7 +142,10 @@ function startSession(res, userId, options = {}) {
   // HTTP dates have second precision. Use the same absolute date for database
   // and cookie; Express would recompute expires if maxAge were also supplied.
   const expiresAt = new Date(Math.floor((Date.now() + sessionHours * 60 * 60 * 1000) / 1000) * 1000);
-  createSession(token, userId, expiresAt.toISOString());
+  require('./dbService').connection().transaction(() => {
+    createSession(token, userId, expiresAt.toISOString());
+    require('./sessionOverviewService').recordSession(token, res.req);
+  })();
   res.cookie(SESSION_COOKIE, token, cookieOptions(res.req, expiresAt));
 }
 
@@ -177,6 +180,7 @@ function attachUser(req, res, next) {
   const token = req.cookies ? req.cookies[SESSION_COOKIE] : "";
   const session = token ? getSession(token) : null;
   if (session && new Date(session.expires_at) > new Date() && session.status !== "disabled") {
+    require('./sessionOverviewService').touchSession(token);
     req.user = {
       id: session.user_id,
       email: session.email,
@@ -233,5 +237,6 @@ module.exports = {
   registerUser,
   requireAuth,
   requireSystemAdmin,
-  startSession
+  startSession,
+  sessionCookieName: SESSION_COOKIE
 };

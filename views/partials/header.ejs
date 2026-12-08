@@ -46,6 +46,7 @@
           <a href="/einstellungen#mein-profil" role="menuitem">Mein Profil</a>
           <% if (user.role === "systemadmin") { %>
             <a href="/einstellungen#benutzer" role="menuitem">Benutzerverwaltung</a>
+            <a href="/konto/anmeldungen" role="menuitem">Aktive Anmeldungen</a>
           <% } %>
           <form action="/logout" method="post">
             <%- include("formSecurity") %>

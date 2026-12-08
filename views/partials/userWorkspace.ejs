@@ -1,4 +1,5 @@
 <section id="benutzerverwaltung" class="settings-panel user-workspace" data-settings-panel="benutzer" data-user-workspace hidden>
+ <div class="users-session-shortcut"><a class="secondary compact-button" href="/konto/anmeldungen"><%- include('icon',{name:'shield'}) %> Aktive Anmeldungen</a></div>
  <% if(isSystemAdmin){ %><nav class="user-workspace-tabs" aria-label="Benutzerbereich"><button type="button" class="secondary" data-user-view="accounts" aria-pressed="true">Benutzerverwaltung</button><button type="button" class="secondary" data-user-view="profile" aria-pressed="false">Mein Profil</button></nav><% } %>
  <% if(isSystemAdmin){ %><div data-user-view-panel="accounts"><%- include('userManagement') %></div><% } %>
  <div data-user-view-panel="profile" <%= isSystemAdmin?'hidden':'' %>><%- include('userProfile') %></div>

@@ -4,6 +4,12 @@ edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen
 
 HTTP-API **3.31.0**, MCP **3.32.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
 
+## Quellen-/Prüfkorrekturen V20
+
+Produktprüfung V20 und Herstellerlinks V5 korrigieren eigene Produktköpfe ohne H1, exakt ausgewählte GTIN-Endpunkte und veröffentlichte PDF-Downloadnamen. Ein Familiendatenblatt ist zunächst nur ein Kandidat (`binding=family_pdf_requires_article`); erst die eigene eindeutige Typenzeile im Original kann die Variante bestätigen. Browserbelege unterstützen die gleiche registrierte Herstellerwurzel einschließlich CDN und behalten die zusätzliche manuelle Herkunftsprüfung. Unveränderte Parameter, Rechte und Größenlimits; keine automatische Artikelentscheidung.
+
+Prüf- und Vorschlagsweg verwenden dieselbe PDF-Annahme. `PDF_INTAKE_UNSUPPORTED` ist eine technische Sperre, keine Aufforderung an den Benutzer, belegte Artikel neu zu bestätigen. Echte Hersteller-Ausfallseiten und HTTP-Sperren bleiben Quellenprobleme. Nur konkret korrigierte ältere Bindungsfälle werden einmal wieder bearbeitbar. [Belege und Grenzen](PRODUKTPRUEFUNG.md#quellenbindung-und-pdf-annahme-v20). Dateien bleiben ausschließlich pending bis zur manuellen GUI-Einzelprüfung.
+
 ## Mandantenbezogener Projektzugriff ab 0.5.0
 
 Projektlisten enthalten die innerhalb des eigenen Mandanten und der Schlüsselrechte zugänglichen Projekte. Lese- und Schreibzugriffe verwenden denselben Originalbestand; keine Projektkopien. Fremde Mandanten bleiben gesperrt. Mehrdeutige Projektkennungen innerhalb eines Mandanten liefern einen Konflikt, statt einen Bestand zu erraten. `/me` benennt weiterhin das tatsächliche Konto. Neue Projekt- und Idempotenzbelege gehören dem tatsächlich handelnden Benutzer.

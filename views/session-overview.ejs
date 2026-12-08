@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head><%- include('partials/head',{pageTitle:'Aktive Anmeldungen'}) %><link rel="stylesheet" href="/css/components/session-overview.css"></head>
+<body>
+<%- include('partials/header',{active}) %>
+<%- include('partials/settingsTabs',{isSystemAdmin,auditActive:false,accountSessionsActive:true}) %>
+<main id="main-content" tabindex="-1" class="page wide compact-work-page session-page">
+  <header class="session-heading"><div><a class="session-back" href="/einstellungen#benutzer">Benutzerbereich</a><h1>Aktive Anmeldungen <span class="session-count"><%= state.total %></span></h1><p>Behalte im Blick, wer auf welchem Gerät angemeldet ist.</p></div><a class="secondary" href="/konto/anmeldungen?<%= new URLSearchParams({scope:state.scope,q:state.search,page:String(state.page)}) %>">Aktualisieren</a></header>
+  <%- include('partials/flash',{flash}) %>
+  <section class="session-panel" aria-label="Angemeldete Geräte">
+    <div class="session-toolbar">
+      <nav class="session-scopes" aria-label="Anmeldungen auswählen"><a href="/konto/anmeldungen" <%= state.scope==='mine'?'aria-current=page':'' %>>Meine Anmeldungen</a><% if(isSystemAdmin){ %><a href="/konto/anmeldungen?scope=all" <%= state.scope==='all'?'aria-current=page':'' %>>Alle Benutzer</a><% } %></nav>
+      <form method="get" action="/konto/anmeldungen" class="session-search"><input type="hidden" name="scope" value="<%= state.scope %>"><label for="session-search" class="session-sr">Benutzer oder Firma suchen</label><input id="session-search" type="search" name="q" maxlength="100" placeholder="Benutzer oder Firma suchen" value="<%= state.search %>"><button type="submit" class="secondary">Suchen</button><% if(state.search){ %><a href="/konto/anmeldungen?scope=<%= state.scope %>">Zurücksetzen</a><% } %></form>
+    </div>
+    <div class="session-rows">
+    <% for(const item of state.rows){ const when=value=>new Date(value).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}); %>
+      <article class="session-row" data-session-row="<%= item.id %>">
+        <div class="session-device"><span class="session-device-icon" aria-hidden="true"><% if(item.agent?.device==='Mobilgerät'||item.agent?.device==='Tablet'){ %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4"/></svg><% }else{ %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/></svg><% } %></span><div><h2><%= item.agent ? item.agent.browser+' · '+item.agent.os : 'Gerät nicht erfasst' %></h2><span class="session-muted"><%= item.agent?.device || 'Vorhandene Anmeldung' %></span><% if(item.current){ %><span class="session-current">Dieses Gerät</span><% } %></div></div>
+        <div class="session-person"><strong><%= item.name || item.login %></strong><span><%= item.login %></span><span class="session-muted"><%= item.company %></span></div>
+        <dl class="session-times"><div><dt>Angemeldet</dt><dd><time datetime="<%= item.createdAt %>"><%= when(item.createdAt) %></time></dd></div><div><dt>Letzte Aktivität</dt><dd><% if(item.lastActiveAt){ %><time datetime="<%= item.lastActiveAt %>"><%= when(item.lastActiveAt) %></time><% }else{ %>Noch nicht erfasst<% } %></dd></div><div><dt>Gültig bis</dt><dd><time datetime="<%= item.expiresAt %>"><%= when(item.expiresAt) %></time></dd></div></dl>
+        <form method="post" action="/konto/anmeldungen/<%= item.id %>/beenden" data-confirm="<%= item.current?'Auf diesem Gerät wirklich abmelden?':'Diese Anmeldung von '+(item.name || item.login)+' wirklich beenden?' %>"><%- include('partials/formSecurity',{projectDataRevision:''}) %><input type="hidden" name="scope" value="<%= state.scope %>"><button type="submit" class="secondary session-revoke"><%= item.current?'Hier abmelden':'Abmelden' %></button></form>
+      </article>
+    <% } %>
+    <% if(!state.rows.length){ %><p class="session-empty">Keine passenden aktiven Anmeldungen gefunden.</p><% } %>
+    </div>
+    <% if(state.pages>1){ %><nav class="session-pages" aria-label="Anmeldungsseiten"><% if(state.page>1){ %><a class="secondary" href="/konto/anmeldungen?<%= new URLSearchParams({scope:state.scope,q:state.search,page:String(state.page-1)}) %>">Zurück</a><% } %><span>Seite <%= state.page %> von <%= state.pages %></span><% if(state.page<state.pages){ %><a class="secondary" href="/konto/anmeldungen?<%= new URLSearchParams({scope:state.scope,q:state.search,page:String(state.page+1)}) %>">Weiter</a><% } %></nav><% } %>
+  </section>
+  <section class="session-footer"><div><h2>Meine anderen Anmeldungen</h2><p>Dieses Gerät bleibt angemeldet. API- und MCP-Zugänge bleiben bestehen.</p></div><form action="/konto/anmeldungen/andere-beenden" method="post" data-confirm="Alle anderen eigenen Anmeldungen beenden? Dieses Gerät bleibt angemeldet."><%- include('partials/formSecurity',{projectDataRevision:''}) %><button type="submit" class="secondary session-revoke" <%= state.ownOtherCount?'':'disabled' %>>Alle anderen abmelden<% if(state.ownOtherCount){ %> (<%= state.ownOtherCount %>)<% } %></button></form></section>
+  <p class="session-note">Geräteangaben stammen vom Browser und können ungenau sein. Aktivität wird höchstens alle fünf Minuten gespeichert. Angaben älterer Anmeldungen können fehlen. API- und MCP-Zugänge verwaltest du unter <a href="/einstellungen#api">API & MCP</a>.</p>
+</main>
+<script src="/js/app.js"></script>
+</body></html>

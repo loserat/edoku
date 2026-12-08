@@ -609,6 +609,8 @@ app.post("/logout", (req, res) => {
   res.redirect("/login");
 });
 
+// Own login security remains available to read-only accounts; project writes stay blocked.
+app.use(require('./src/routes/session-overview.routes')());
 app.use(blockViewerWrites);
 app.use((req,res,next) => {
   const accountPaths = new Set(['/einstellungen/profil','/einstellungen/ersteller','/einstellungen/unterschrift','/einstellungen/unterschrift/entfernen','/einstellungen/mandant','/einstellungen/ersteller-logo','/einstellungen/ersteller-logo/loeschen']);

@@ -20,7 +20,7 @@ function registerDeviceEditor(app, { root, requireAuth, currentFiles, readJson }
       if (!list) throw Object.assign(new Error('Geräteliste wurde nicht gefunden.'), { status: 404 });
       const row = await integration.changePosition(auth(req), res.locals.currentProjectId, list.id, null, '"' + res.locals.projectDataRevision + '"', { beschreibung: '' });
       const updated = await readJson(files.geraetelisten, []);
-      res.redirect(pageView(updated, { liste: list.id, seite: Math.ceil(((list.positionen?.length || 0) + 1) / 50) }).href() + '#position-' + row.pos);
+      res.redirect(pageView(updated, { liste: list.id, position: row.pos }).href() + '&bearbeiten=' + row.pos + '#device-dialog-' + row.pos);
     } catch (error) { next(error); }
   });
 }

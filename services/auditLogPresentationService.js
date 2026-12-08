@@ -3,6 +3,7 @@ const LABELS = { login:'Anmeldung',registration:'Registrierung',logout:'Abmeldun
 Object.assign(LABELS,{'assistant.job.create':'Dokumentationsauftrag angelegt','assistant.answers':'Rückfrage beantwortet','assistant.document.approve':'Datei einzeln freigegeben','assistant.document.reject':'Datei abgelehnt','assistant.job.close':'Dokumentationsauftrag abgeschlossen'});
 const RESULTS = {attempt:'Versuch',success:'Erfolgreich',warning:'Mit Hinweisen',failure:'Fehlgeschlagen',interrupted:'Unterbrochen'};
 const OUTCOMES = [['all','Alle'],['success','Erfolgreich'],['error','Fehler'],['warning','Hinweise'],['attempt','Versuche']];
+Object.assign(LABELS, {'account.session.revoke':'Anmeldung gezielt beendet','account.sessions.revoke_others':'Andere eigene Anmeldungen beendet'});
 function groupFor(event) {
   if (['login','logout','registration'].includes(event) || event.startsWith('api.token.')) return 'access';
   if (event.startsWith('account.')) return 'accounts';
