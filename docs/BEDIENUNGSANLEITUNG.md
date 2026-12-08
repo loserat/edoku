@@ -506,6 +506,12 @@ Unter **Doku-Assistent → Dateien prüfen** öffnet sich die Einzelprüfung zen
 Erst nach eigener Sichtung und Bestätigung lässt sich diese eine Datei freigeben. Bei Browserbelegen ist zusätzlich die eigene Quellenprüfung erforderlich. Technische Prüfsperren bleiben verbindlich und werden nicht durch eine Sichtungsbestätigung aufgehoben. Ablehnen und Zurückziehen öffnen die jeweilige Begründung; ohne Absenden wird keine Entscheidung gespeichert.
 
 
+### Abmelden und Fehlermeldungen
+
+Über das Benutzermenü **Abmelden** beendet edoku deine aktuelle Anmeldung. War die Seite beispielsweise nach einem Update nicht mehr aktuell, erscheint **Abmelden bestätigen** mit deinem Namen. **Jetzt abmelden** beendet nur diese Sitzung; **Angemeldet bleiben** kehrt zur Übersicht zurück. Andere Geräte bleiben angemeldet.
+
+Zentrale Fehlerseiten erklären den nächsten Schritt direkt in einer kompakten Karte. Bei abgelaufener Sicherheitsprüfung die angebotene Seite neu laden und die Aktion bewusst wiederholen. Fehlgeschlagene Speichervorgänge werden nicht automatisch erneut gesendet. Bei fehlender Anmeldung führt der Rückweg zur Anmeldung; interne technische Details erscheinen nicht auf der Fehlerseite.
+
 ### Anmeldung
 
 Benutzername oder E-Mail und das bestehende Passwort eingeben, dann **Anmelden** wählen. Über **Anzeigen** neben dem Passwort lässt sich die Eingabe kurz sichtbar machen; **Verbergen** verdeckt sie wieder. Beim Absenden und Verlassen der Seite wird die Anzeige zurückgesetzt. Fehlermeldungen erscheinen direkt in der Anmeldekarte. Passwortmanager können die bestehenden Felder weiterhin ausfüllen; die Anmeldung funktioniert auch ohne JavaScript.

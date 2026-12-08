@@ -604,6 +604,12 @@ app.post("/register", async (req, res) => {
   }
 });
 
+// GET beendet keine Anmeldung; alte Formulare erhalten einen frischen POST.
+app.get('/logout', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!req.user) return res.redirect('/login');
+  res.render('logout');
+});
 app.post("/logout", (req, res) => {
   endSession(req, res);
   res.redirect("/login");
@@ -1770,12 +1776,7 @@ app.get("/anhaenge/preview", requireAuth, async (req, res, next) => {
 });
 
 app.use((req, res) => {
-  res.status(404).render("placeholder", {
-    active: "",
-    title: "Nicht gefunden",
-    heading: "Seite nicht gefunden",
-    text: "Diese Route ist im edoku nicht vorhanden."
-  });
+  res.status(404).set('Cache-Control', 'no-store').render('errorPage', { errorPage: require('./services/errorPageService').errorPage({ status:404 }, req) });
 });
 
 app.use((error, req, res, _next) => {
@@ -1784,16 +1785,15 @@ app.use((error, req, res, _next) => {
   // enthalten. Nur begrenzte technische Metadaten protokollieren.
   console.error("Anfrage fehlgeschlagen:", { status: error.status || 500, code: String(error.code || error.type || "REQUEST_FAILED").slice(0, 64) });
   if (res.headersSent) return _next(error);
+  if (error.code === 'CSRF_TOKEN_INVALID' && req.method === 'POST' && req.path === '/logout' && !(req.headers.accept || '').includes('application/json')) {
+    return res.set('Cache-Control', 'no-store').redirect(303, '/logout');
+  }
   const status = error.status || 500;
   const message = error.type?.startsWith("entity.") ? "Die Anfrage ist ungültig oder überschreitet die zulässige Größe."
-    : error.code && !["WRITE_FAILED","READ_FAILED"].includes(error.code) ? "Die Datei konnte nicht verarbeitet werden. Bitte die Eingabe und Zugriffsrechte prüfen." : error.message || "Ein unerwarteter Fehler ist aufgetreten.";
+    : error.code && !["WRITE_FAILED","READ_FAILED","CSRF_TOKEN_INVALID","CSRF_ORIGIN_INVALID"].includes(error.code) ? "Die Datei konnte nicht verarbeitet werden. Bitte die Eingabe und Zugriffsrechte prüfen." : error.message || "Ein unerwarteter Fehler ist aufgetreten.";
   if ((req.headers.accept || "").includes("application/json")) return res.status(status).json({ ok: false, error: message });
-  res.status(status).render("placeholder", {
-    active: "",
-    title: "Fehler",
-    heading: "Fehler",
-    text: message
-  });
+  const errorPage = require('./services/errorPageService').errorPage(error, req);
+  res.status(errorPage.status).set('Cache-Control', 'no-store').render('errorPage', { errorPage });
 });
 
 const server = app.listen(PORT, () => {

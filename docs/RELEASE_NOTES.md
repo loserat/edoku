@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.8.10 – Sicher abmelden und klare Fehlerseiten
+
+Alte Logout-Formulare, etwa nach einem Serverupdate, führen zu einer kurzen Abmeldebestätigung mit frischer Sicherheitsprüfung. GET meldet niemanden ab; erst der ausdrücklich bestätigte POST beendet die aktuelle Sitzung. Andere Anmeldungen, Projekte und Dateifreigaben bleiben erhalten. Fremde Herkunft bleibt gesperrt.
+
+Zentrale HTML-Fehlerseiten verwenden eine kompakte Karte mit passender Erklärung und sicherem Rückweg. Fehler 403/404/409/412/413/429/500/503 werden verständlich eingeordnet; interne Pfade oder technische Ausnahmeinhalte bleiben verborgen. Fehlgeschlagene Schreibanfragen werden nicht automatisch wiederholt. JSON-Antworten, API/MCP und Datenbankschema unverändert.
+
 ## 0.8.9 – Projektübersicht
 
 Die Übersicht bündelt den Dokumentationsstand in einem ruhigen Projekt-Dashboard. Angaben, freigegebene Unterlagen, offene Dateiprüfungen, Gerätepositionen und erzeugte Einzel-PDFs sind klar getrennt. Direkt verlinkte Statuszeilen ersetzen die ausklappbaren Details und die lange Schrittkachel-Liste. Projektdaten und Leistungsbereiche bleiben sichtbar.
