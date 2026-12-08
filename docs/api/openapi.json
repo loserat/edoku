@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "edoku Integrations-API",
-    "version": "3.31.0",
+    "version": "3.32.0",
     "description": "Mandantenbezogen zugängliche Projektdaten mit tatsächlichem Benutzerakteur, belegte Chatantworten, interne Projekttextentwürfe mit Exportstandard intern, versionierte Kapitelentwürfe mit verpflichtender GUI-Einzelfreigabe und dauerhafte PDF-/ZIP-Aufträge. Projektänderungen benötigen If-Match und SQLite; Chatantworten/Ablösungen die zuletzt gelesene Auftragsversion. Anlage und Kapitelvorbereitung benötigen Idempotency-Key. Ein technischer Export ersetzt keine fachliche Freigabe."
   },
   "servers": [
@@ -50925,7 +50925,7 @@
                           "pageHtml"
                         ],
                         "additionalProperties": false,
-                        "description": "Beobachteter Browserbeleg, kein unabhängig bestätigter Herkunftsnachweis: tatsächlich geladene Produktseite, deren sichtbarer Artikelausschnitt mit veröffentlichtem PDF-Link, Aufnahmezeit und SHA-256 der unveränderten lokalen Original-PDF. Keine Cookies, Skripte oder Loginformulare. Benötigt lokale Originaldatei bzw. Multipart-Upload; Quelle zusätzlich manuell je Datei bestätigen."
+                        "description": "Beobachteter Browserbeleg, kein unabhängig bestätigter Herkunftsnachweis: tatsächlich geladene Produktseite, deren sichtbarer Artikelausschnitt mit veröffentlichtem PDF-Link, Aufnahmezeit und SHA-256 der unveränderten Original-PDF. Keine Cookies, Skripte oder Loginformulare. Original über registrierte Hersteller-PDF-URL serverseitig abrufen oder lokal als Datei/Multipart übergeben; tatsächliche Bytes müssen zum Browser-Hash passen. Quelle zusätzlich manuell je Datei bestätigen."
                       },
                       "fireProtectionDocument": {
                         "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",
@@ -53407,7 +53407,7 @@
                             "pageHtml"
                           ],
                           "additionalProperties": false,
-                          "description": "Beobachteter Browserbeleg, kein unabhängig bestätigter Herkunftsnachweis: tatsächlich geladene Produktseite, deren sichtbarer Artikelausschnitt mit veröffentlichtem PDF-Link, Aufnahmezeit und SHA-256 der unveränderten lokalen Original-PDF. Keine Cookies, Skripte oder Loginformulare. Benötigt lokale Originaldatei bzw. Multipart-Upload; Quelle zusätzlich manuell je Datei bestätigen."
+                          "description": "Beobachteter Browserbeleg, kein unabhängig bestätigter Herkunftsnachweis: tatsächlich geladene Produktseite, deren sichtbarer Artikelausschnitt mit veröffentlichtem PDF-Link, Aufnahmezeit und SHA-256 der unveränderten Original-PDF. Keine Cookies, Skripte oder Loginformulare. Original über registrierte Hersteller-PDF-URL serverseitig abrufen oder lokal als Datei/Multipart übergeben; tatsächliche Bytes müssen zum Browser-Hash passen. Quelle zusätzlich manuell je Datei bestätigen."
                         },
                         "fireProtectionDocument": {
                           "description": "Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.",

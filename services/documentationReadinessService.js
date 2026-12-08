@@ -93,6 +93,7 @@ function createDocumentationReadinessService(root, { db = connection() } = {}) {
         firestopMissing++;
         add('FIRESTOP_REQUIREMENT_MISSING', rule.definition.id, `Brandschutz-Pflichtunterlage fehlt: ${rule.definition.title}.`, { definition: rule.definition });
       }
+      datasheetCoverage ||= await createDatasheetCoverageService(root).inspect(userId, projectId, { data });
       for (const job of jobs) {
         const firestopRules = firestopRequirements(data, job.requirements, job.id);
         const firestopIds = new Set(firestopRules.map(rule => rule.requirementId).filter(Boolean));
@@ -101,7 +102,7 @@ function createDocumentationReadinessService(root, { db = connection() } = {}) {
           add('FIRESTOP_REQUIREMENT_MISSING', `${job.id}:${rule.definition.id}`, `Brandschutz-Pflichtunterlage fehlt: ${rule.definition.title}.`, { jobId: job.id, definition: rule.definition });
         }
         for (const original of job.questions) {
-          const question = require('./questionResolutionService').project(data, job, original);
+          const question = require('./questionResolutionService').project(data, job, original, { datasheetCoverage });
           if (question?.required) add("ANSWER_REQUIRED", `${job.id}:${question.id}`, question.prompt, { jobId: job.id, questionId: question.id, targets: question.targets || [] });
         }
         for (const document of job.documents) if (document.state === "pending") pending.push({ jobId: job.id, proposalId: document.id, title: document.title });
@@ -200,7 +201,6 @@ function createDocumentationReadinessService(root, { db = connection() } = {}) {
       const latestResult = latest ? JSON.parse(latest.result) : null;
       const currentSourcesInvalid = entries.some(entry => entry.attachmentId && entry.status !== "vorhanden");
       const currentExport = latestResult?.summary?.complete && !currentSourcesInvalid ? latestResult.summary : exportSummary;
-      datasheetCoverage ||= await createDatasheetCoverageService(root).inspect(userId, projectId, { data });
       const progress = require('./documentationProgressService').buildProgress(data, { coverage: datasheetCoverage.summary, issues, requirements, pendingFiles: pending.length, facts: [...progressFacts.values()] });
       return {
         progress,

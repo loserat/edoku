@@ -3,11 +3,19 @@ const normal=value=>String(value||'').normalize('NFKC').toLocaleLowerCase('de').
 const plain=value=>normal(value).replace(/[^a-z0-9äöü]/g,'');
 const escape=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const millimetres=value=>Number(String(value).replace(/(?<=\d)\.(?=\d{3}(?:[.,]|$))/g,'').replace(',','.'));
+function identifierPattern(id){
+ const code=normal(id).trim();
+ return [...code].map((c,i)=>/\s|-/.test(c)?'[ \\t-]*':escape(c)+(/[\p{L}\p{N}]/u.test(c)&&/[\p{L}\p{N}]/u.test(code[i+1]||'')?'[ \\t]*':'')).join('');
+}
 function hasIdentifier(text,id){
  if(!id)return false;
- const code=normal(id).trim();
- const pattern=[...code].map((c,i)=>/\s|-/.test(c)?'[ \\t-]*':escape(c)+(/[\p{L}\p{N}]/u.test(c)&&/[\p{L}\p{N}]/u.test(code[i+1]||'')?'[ \\t]*':'')).join('');
- return new RegExp('(?<![\\p{L}\\p{N}])'+pattern+'(?![\\p{L}\\p{N}])','iu').test(normal(text));
+ return new RegExp('(?<![\\p{L}\\p{N}])'+identifierPattern(id)+'(?![\\p{L}\\p{N}])','iu').test(normal(text));
+}
+// Attached product components belong to the identifier, unlike a separated
+// brand/label or ordinary prose. Keep the general text matcher unchanged.
+function hasProductIdentifier(text,id){
+ if(!id)return false;
+ return new RegExp('(?<![\\p{L}\\p{N}])(?<![\\p{L}\\p{N}][-/_.\\u2010-\\u2015][ \\t]*)'+identifierPattern(id)+'(?![\\p{L}\\p{N}]|[-/_.\\u2010-\\u2015][ \\t]*[\\p{L}\\p{N}])','iu').test(normal(text));
 }
 const label=/(?<![\p{L}])(?:art(?:ikel)?[.\s-]*(?:nr\.?|nummer|no\.?)|best(?:ell|\.)[.\s-]*(?:nr\.?|nummer|code)|order\s*(?:no\.?|number)|article\s*(?:no\.?|number)|catalog(?:ue)?\s*(?:no\.?|number)|katalognummer|item\s*(?:no\.?|number)|r[eé]f[eé]rence|modellcode|model\s+code|modell(?:[.\s-]*(?:nr\.?|nummer))?|model|typ(?:e)?|produktname|product\s*(?:name|code)|codul\s+modelului|cod\s+de\s+catalog|12nc|sku|mpn)(?![\p{L}])\s*\)?\s*[:#-]?\s*([^\n]{1,100})/giu;
 function labeledIds(text){return [...String(text).matchAll(label)].map(m=>{
@@ -191,6 +199,20 @@ function zz330TradeNameEvidence(pages,target) {
  }
  return null;
 }
+function labeledProductHeadingEvidence(pages,target) {
+ const id=target.documentModel||target.model;
+ if(plain(id).length<4)return null;
+ const headings=[];
+ for(const page of pages)for(const line of page.text.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,3)){
+  const value=line.match(/^(?:Produktdatenblatt|Product\s+data\s*sheet)\s*[|:]\s*(.{1,100})$/i)?.[1]?.trim();
+  if(value)headings.push({page:page.page,text:line,value});
+ }
+ // Only an exact, explicitly labeled page header identifies this product.
+ // A mixed-product document or attached prefix/suffix must not establish it.
+ if(!headings.length||headings.some(x=>plain(x.value)!==plain(id)||!hasProductIdentifier(x.value,id)))return null;
+ // Do not borrow variant attributes from unrelated tables or recommendations.
+ return {page:headings[0].page,text:headings[0].text};
+}
 function familyTableEvidence(pages,target){
  const hits=[];let limited=false;
  for(const p of pages){
@@ -239,7 +261,7 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
    }
    const row=tableArticle(p.text,t.documentModel||t.model);
    if(row){
-    const own=labeledIds(p.text).every(x=>hasIdentifier(x.text,t.documentModel||t.model)||/^(?:GTIN|EAN)\b/i.test(x.text));
+    const own=labeledIds(p.text).every(x=>hasProductIdentifier(x.text,t.documentModel||t.model)||/^(?:GTIN|EAN)\b/i.test(x.text));
     evidence={page:p.page,text:row.single&&own?p.text:row.text};via='pdf_article_table';break;}
    const gira=giraOrderRow(p.text,t);
    if(gira&&sourceLinked){evidence={page:p.page,...gira};via='pdf_article_table';break;}
@@ -249,10 +271,10 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
    if(conduit){evidence={page:p.page,...conduit};via='pdf_article_table';break;}
    const vertical=verticalProductTable(p.text,t.documentModel||t.model);
    if(vertical){evidence={page:p.page,text:vertical};via='pdf_product_column';break;}
-   const candidates=labeledIds(p.text).filter(x=>hasIdentifier(x.text,t.documentModel||t.model)&&(!x.strict||plain(x.text)===plain(t.documentModel||t.model)));
+   const candidates=labeledIds(p.text).filter(x=>hasProductIdentifier(x.text,t.documentModel||t.model)&&(!x.strict||plain(x.text)===plain(t.documentModel||t.model)));
    if(candidates.length){const at=candidates[0].index;let window=p.text.slice(at,at+500);
     const identifiers=labeledIds(p.text).filter(x=>x.index>at);if(identifiers.length)window=p.text.slice(at,Math.min(at+500,identifiers[0].index));
-    const unique=labeledIds(p.text).every(x=>hasIdentifier(x.text,t.documentModel||t.model));
+    const unique=labeledIds(p.text).every(x=>hasProductIdentifier(x.text,t.documentModel||t.model));
     if(unique)window=p.text;
     evidence={page:p.page,text:window};break;
    }
@@ -268,9 +290,13 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
     if(heading){evidence={page:p.page,text:p.text};via='pdf_manufacturer_heading';break;}
    }
   }
-  if(!evidence&&generic.state!=='ambiguous'&&t.pageArticleConfirmed&&sourceLinked&&plain(t.documentModel||t.model).length>=4)for(const p of pages){const heading=p.text.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8).find(x=>plain(x)===plain(t.documentModel||t.model));if(heading){const at=p.text.indexOf(heading),next=labeledIds(p.text).find(x=>x.index>at&&!hasIdentifier(x.text,t.documentModel||t.model));evidence={page:p.page,text:p.text.slice(at,next?.index)};via='pdf_product_heading';break;}}
+  if(!evidence&&!manual&&!truncated&&t.pageArticleConfirmed&&sourceLinked&&brandInPdf){
+   const heading=labeledProductHeadingEvidence(pages,t);
+   if(heading){evidence=heading;via='pdf_product_heading';}
+  }
+  if(!evidence&&generic.state!=='ambiguous'&&t.pageArticleConfirmed&&sourceLinked&&plain(t.documentModel||t.model).length>=4)for(const p of pages){const heading=p.text.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8).find(x=>plain(x)===plain(t.documentModel||t.model));if(heading){const at=p.text.indexOf(heading),next=labeledIds(p.text).find(x=>x.index>at&&!hasProductIdentifier(x.text,t.documentModel||t.model));evidence={page:p.page,text:p.text.slice(at,next?.index)};via='pdf_product_heading';break;}}
   if(!evidence&&t.documentModel&&/^\d{13,14}$/.test(t.documentModel))for(const p of pages){if(labeledGtins(p.text).includes(t.documentModel)){evidence={page:p.page,text:p.text};via='pdf_article';break;}}
-  const onPage=t.pageArticleConfirmed||labeledIds(pageText).some(x=>hasIdentifier(x.text,t.documentModel||t.model));
+  const onPage=t.pageArticleConfirmed||labeledIds(pageText).some(x=>hasProductIdentifier(x.text,t.documentModel||t.model));
   if(!evidence&&manual&&sourceLinked&&onPage&&brandInPdf&&!t.accessoryDocument&&!modelCodeConflict){
    // Explicit product-specific manufacturer link is stronger than a fuzzy family name.
    evidence={page:pages[0]?.page||1,text:pageText+'\n'+pages.map(p=>p.text).join('\n')};via='manufacturer_product_manual_link';
@@ -321,4 +347,4 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
  });
  return {state:results.length&&results.every(x=>x.state==='matched')?'matched':'unclear',targets:results,totalPages,pagesChecked:pages.length,truncated:Boolean(truncated),fullTextReturned:false};
 }
-module.exports={matchDocument,hasIdentifier,labeledIds,labeledGtins,primaryArticle,variantFound,normal,plain,zz330TradeNameTarget};
+module.exports={matchDocument,hasIdentifier,hasProductIdentifier,labeledIds,labeledGtins,primaryArticle,variantFound,normal,plain,zz330TradeNameTarget};

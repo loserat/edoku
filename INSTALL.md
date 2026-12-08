@@ -1,9 +1,9 @@
 # Installation
 
-Aktueller App-Stand: `0.3.2`, API/MCP `3.15.0`. [Release Notes](docs/RELEASE_NOTES.md) · [Versionen](docs/VERSIONIERUNG.md). Bestehende Installationen ausschließlich nach [Update-Anleitung](docs/UPDATE.md) mit Sicherung aktualisieren.
+Aktueller App-Stand: `0.8.12`, HTTP-API `3.32.0`, MCP `3.33.0`. [Release Notes](docs/RELEASE_NOTES.md) · [Versionen](docs/VERSIONIERUNG.md). Bestehende Installationen ausschließlich nach [Update-Anleitung](docs/UPDATE.md) mit Sicherung aktualisieren.
 
 
-Stand: 27.11.2026. Diese Anleitung beschreibt eine Neuinstallation des aktuellen Arbeitsstands für Entwicklung, Tests und lokalen Betrieb. Bei einer vorhandenen Installation zuerst [Update und Datenerhalt](docs/UPDATE.md) lesen. Quellstand, freigegebener Git-Stand und laufende Installation sind getrennt; die Versionsanhebung allein veröffentlicht oder aktiviert nichts. Den gewünschten Branch beziehungsweise Commit vor dem Bauen ausdrücklich auswählen. Die reine Nutzung erklärt die [Bedienungsanleitung](docs/BEDIENUNGSANLEITUNG.md).
+Stand: 08.12.2026. Diese Anleitung beschreibt eine Neuinstallation des aktuellen Arbeitsstands für Entwicklung, Tests und lokalen Betrieb. Bei einer vorhandenen Installation zuerst [Update und Datenerhalt](docs/UPDATE.md) lesen. Quellstand, freigegebener Git-Stand und laufende Installation sind getrennt; die Versionsanhebung allein veröffentlicht oder aktiviert nichts. Den gewünschten Branch beziehungsweise Commit vor dem Bauen ausdrücklich auswählen. Die reine Nutzung erklärt die [Bedienungsanleitung](docs/BEDIENUNGSANLEITUNG.md).
 
 ## Online-Testinstanz mit Coolify
 
@@ -137,7 +137,7 @@ Die automatisierten Prüfungen werden in [docs/TESTS.md](docs/TESTS.md) beschrie
 
 Für produktiven Serverbetrieb müssen unter anderem HTTPS, sichere Secrets, Härtung der Sessions, Benutzerrollen, Backups und Reverse-Proxy-Konfiguration geprüft werden.
 
-Selbstregistrierung ist standardmäßig geschlossen. Neue Passwörter müssen 12 bis 256 Zeichen enthalten und dürfen nicht nur aus Leerzeichen bestehen; vorhandene Passwörter werden beim Update nicht geändert. Systemadmins können Benutzer in der Anwendung sperren, wieder aktivieren, Rollen ändern und Passwörter zurücksetzen. Details: [Benutzerverwaltung](docs/BEDIENUNGSANLEITUNG.md#konten-und-berechtigungen). Für öffentliche Installationen sollten die bekannten Startpasswörter direkt nach dem ersten Start geändert und nicht benötigte Konten gesperrt werden.
+Selbstregistrierung ist standardmäßig geschlossen. Neue Passwörter müssen 12 bis 256 Zeichen enthalten und dürfen nicht nur aus Leerzeichen bestehen; vorhandene Passwörter werden beim Update nicht geändert. Systemadmins können Benutzer in der Anwendung sperren, wieder aktivieren, Rollen ändern und Passwörter zurücksetzen. Details: [Benutzerverwaltung](docs/BEDIENUNGSANLEITUNG.md#konten-und-berechtigungen). Öffentliche Neuinstallationen verwenden den zuvor privat festgelegten eigenen Erstzugang; bekannte Demo-Konten sind dafür nicht vorgesehen. Bei übernommenen Entwicklungsinstallationen vorhandene Konten und Passwörter gezielt durch den Systemadmin prüfen.
 
 ## Serverbetrieb: Cookie-Optionen
 

@@ -2,22 +2,26 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.11` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
-| HTTP-API | `3.31.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
-| MCP-Server | `3.32.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
+| Anwendung | `0.8.12` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| HTTP-API | `3.32.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
+| MCP-Server | `3.33.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
 | Aufgabenvertrag | `2.12` | `services/documentationWorkflowService.js` |
 | Ausführung | `autonomous_workflow_v3` | `services/autonomousWorkflowService.js` |
 | Datenblatt-Fehlerfolge | `datasheet_recovery_v1` | `services/datasheetRecoveryService.js` |
 | Kandidatenauswahl | `article_candidate_decisions_v1` | `services/articleCandidateService.js` |
 | Belegabgleich | `article_evidence_review_v1` | `services/articleRecoveryService.js` |
-| Herstellerlinks | `manufacturer_link_discovery_v5` | `services/manufacturerLinkService.js` |
+| Herstellerlinks | `manufacturer_link_discovery_v6` | `services/manufacturerLinkService.js` |
 | Fortschritt | `documentation_inputs_v3` | `services/documentationProgressService.js` |
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v20` | `services/productDocumentVerificationService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v21` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v2` | `services/documentationMaterialPolicy.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
+
+## Quellen und Fortsetzung 0.8.12
+
+Produktprüfung V21 sichert vollständige Modellkennungen und trennt frühere Prüfcaches. Herstellerlinks V6 erkennen veröffentlichte ABB-Library-Endpunkte und eindeutig dynamische Ladeansichten. Kontrollierte Herstellerschreibweisen und Wiederverwendung vorhandener Identitätsfragen verbessern die Fortsetzung. API 3.32.0 / MCP 3.33.0 ermöglichen tatsächliche Browserbelege mit sicher nachgeladenen Originalbytes über bestehende Felder; Hashbindung und zusätzliche manuelle Quellenprüfung bleiben Pflicht. Remote-MCP nutzt seine bestehenden authentifizierten Arbeits-/Bodygrenzen statt der zusätzlichen GUI-IP-Schreibgrenze. Dateientscheidungen und Datenbankschema bleiben erhalten.
 
 ## Reset-Einstieg 0.8.11
 

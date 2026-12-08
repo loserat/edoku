@@ -1,5 +1,15 @@
 # Release Notes
 
+## 0.8.12 – Herstellerquellen und zuverlässige Fortsetzung
+
+Die Produktprüfung V21 unterscheidet vollständige Kennungen von abweichenden Präfix-/Suffixvarianten. Frühere positive Prüfcaches werden für neue Prüfungen nicht als aktueller Befund übernommen; bereits erteilte Freigaben bleiben erhalten.
+
+Tatsächliche Browserbelege können mit der öffentlichen Hersteller-Originaladresse auch über den Remote-MCP weitergegeben werden. Der Server lädt sichere Originalbytes nach und bindet sie an den exakten PDF-Hash; Browserherkunft und zusätzliche manuelle Quellenprüfung bleiben sichtbar und erforderlich. Dynamisch geladene Produktansichten werden als technische Leselücke eingeordnet.
+
+Bekannte Herstellerschreibweisen mit Umlaut oder Transliteration verwenden dieselben registrierten Quellen. Exakte Administratorprofile und ausdrückliche Sperren bleiben erhalten. Tatsächlich veröffentlichte ABB-Library-Endpunkte ohne PDF-Dateiendung werden bei der Linkermittlung berücksichtigt; Erreichbarkeit, Artikel und Variante werden anschließend regulär geprüft. Veraltete oder nicht passende Unterlagen bleiben offen.
+
+Bestehende Identitätsfragen behalten ihre Kennung, wenn eine ausgefüllte Grundbezeichnung die tatsächliche Variante noch nicht klärt. Remote-MCP verwendet seine vorhandenen authentifizierten Arbeits- und Bodygrenzen, sodass die zusätzliche Formular-IP-Grenze Leseaufrufe nicht als GUI-Schreibvorgänge abweist. Keine Datenmigration, automatische Artikelentscheidung oder Dateifreigabe.
+
 ## 0.8.11 – Werkseinstellungen unter Erweitert
 
 Der Reset-Einstieg steht für Systemadmins am Ende von Einstellungen → System unter dem standardmäßig geschlossenen Bereich „Erweitert“. Er liegt außerhalb der normalen Einstellungsformulare und ist erst nach bewusstem Öffnen sichtbar. Das Öffnen löscht und speichert nichts; Passwort, Vorschau und ausdrückliche Löschbestätigungen bleiben unverändert. Keine Änderung an Resetlogik, Daten, API/MCP oder Datenbankschema.

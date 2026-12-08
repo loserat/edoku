@@ -17,14 +17,39 @@ const sources={
  kleinhuis:['kleinhuis.de'],isoled:['isoled.de','isoled.info','isoled.shop'],striebeljohn:['striebelundjohn.com','abb.com'],
  walther:['walther-werke.de','walther-electric.de'],signify:['signify.com','lighting.philips.com','lighting.philips.de']
 };
+// Verified official publisher roots. These additions require an exact known
+// name/spelling; they deliberately do not extend legacy prefix matching.
+const verifiedPublishers={
+ dehn:{domains:['dehn.de']},eltako:{domains:['eltako.com']},exsys:{domains:['exsys.de']},
+ glamox:{domains:['glamox.com']},iguzzini:{domains:['iguzzini.com']},
+ jeanmuller:{domains:['jeanmueller.de','jeanmueller.com']},
+ merten:{domains:['se.com'],names:['Schneider Electric']},
+ rean:{domains:['rean-connectors.com'],names:['Neutrik AG']},
+ sommercable:{domains:['sommercable.com']}
+};
 const key=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+// Only known publisher spellings are equivalent. Do not globally collapse ae/oe/ue:
+// that could merge unrelated brands or override an administrator's exact profile.
+const publisherSpellings={
+ buschjaeger:['Busch-Jäger','Busch-Jaeger'],
+ weidmuller:['Weidmüller','Weidmueller'],
+ telegartner:['Telegärtner','Telegaertner'],
+ frankische:['Fränkische','Fraenkische'],
+ jeanmuller:['Jean Müller','Jean Mueller']
+};
+const spellingKeys=Object.fromEntries(Object.entries(publisherSpellings).flatMap(([canonical,names])=>names.map(name=>[key(name),canonical])));
+const publisherKey=value=>spellingKeys[key(value)]||key(value);
+function namedProfile(manufacturer,registry){
+ const normalized=key(manufacturer),canonical=publisherKey(manufacturer);
+ return Object.keys(registry).find(name=>key(name)===normalized)||Object.keys(registry).find(name=>publisherKey(name)===canonical);
+}
 function domainsFor(manufacturer,extra={}){
- const normalized=key(manufacturer),k=({obobettermann:'obo',abbstotz:'abb',abbstriebeljohn:'striebeljohn'})[normalized]||normalized,registry={...sources,...extra};
- const own=Object.keys(extra).find(x=>key(x)===normalized)||Object.keys(extra).find(x=>key(x)===k);
+ const normalized=publisherKey(manufacturer),k=({obobettermann:'obo',abbstotz:'abb',abbstriebeljohn:'striebeljohn'})[normalized]||normalized,registry={...sources,...verifiedPublishers,...extra};
+ const own=namedProfile(manufacturer,extra)||Object.keys(extra).find(x=>publisherKey(x)===k);
  if(own)return profile(extra[own]).domains;
- const exact=Object.keys(registry).find(x=>key(x)===normalized)||Object.keys(registry).find(x=>key(x)===k);
+ const exact=namedProfile(manufacturer,registry)||Object.keys(registry).find(x=>publisherKey(x)===k);
  const alias=exact||Object.keys(sources).find(x=>x.length>=4&&k.startsWith(x));
- return profile((exact?({...sources,...extra})[exact]:sources[alias])||[]).domains;
+ return profile((exact?registry[exact]:sources[alias])||[]).domains;
 }
 function profile(value){
  const allowed=Array.isArray(value)?{domains:value,names:[]}:value;
@@ -37,7 +62,7 @@ function profile(value){
  const names=(allowed.names||[]).map(name=>{if(typeof name!=='string'||!name.trim()||name.length>200||/[\u0000-\u001f]/u.test(name))throw Object.assign(Error('publisher_configuration_invalid'),{code:'PUBLISHER_CONFIGURATION_INVALID'});return name.trim();});
  return {domains:[...new Set(domains)],names:[...new Set(names)]};
 }
-function configuredProfile(manufacturer,extra){const own=Object.keys(extra).find(n=>key(n)===key(manufacturer));return own?profile(extra[own]):null;}
+function configuredProfile(manufacturer,extra){const own=namedProfile(manufacturer,extra);return own?profile(extra[own]):null;}
 function trustedPage(manufacturer,url,extra){try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&domainsFor(manufacturer,extra).some(host=>u.hostname===host||u.hostname.endsWith('.'+host));}catch{return false;}}
 // A publisher may serve originals on its own CDN subdomain. Both URLs must
 // independently pass trust and share an explicitly registered publisher root.
@@ -57,8 +82,9 @@ function aliasFor(manufacturer,model,extra={}){
 }
 function confirmedAlias(manufacturer,model,documentModel,extra={}){return aliasFor(manufacturer,model,extra)===documentModel;}
 function publisherNames(manufacturer,extra={}){
- const name=key(manufacturer);
- return [...new Set([manufacturer,...(configuredProfile(manufacturer,extra)?.names||[]),...(({rm:['R&M','Reichle & De-Massari'],abbstotz:['ABB'],abbstriebeljohn:['ABB','STRIEBEL & JOHN'],striebeljohn:['STRIEBEL & JOHN','ABB'],berker:['Berker','Hager']})[name]||[])])];
+ const name=key(manufacturer),configured=configuredProfile(manufacturer,extra),verified=verifiedPublishers[publisherKey(manufacturer)];
+ const names=configured?configured.names:(verified?.names||[]);
+ return [...new Set([manufacturer,...names,...(publisherSpellings[publisherKey(manufacturer)]||[]),...(({rm:['R&M','Reichle & De-Massari'],abbstotz:['ABB'],abbstriebeljohn:['ABB','STRIEBEL & JOHN'],striebeljohn:['STRIEBEL & JOHN','ABB'],berker:['Berker','Hager']})[name]||[])])];
 }
 function trustSnapshot(manufacturer,urls,extra={}){return urls.slice(0,8).map(url=>({url,trusted:trustedPage(manufacturer,url,extra)}));}
 function registryRetry(record,target,extra={}){

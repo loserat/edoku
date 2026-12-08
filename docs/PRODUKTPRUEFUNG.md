@@ -1,5 +1,23 @@
 # Herstellerunterlagen prüfen
 
+## Vollständige Modellkennungen V21
+
+Produktregel `manufacturer_pdf_article_variant_v21` unterscheidet eine vollständige Kennung von einer längeren Kennung mit unmittelbar verbundenen Modell-/Variantenbestandteilen. Beispielsweise bestätigen weder `MOD-100-L` noch `X-MOD-100` das Ziel `MOD-100`; dasselbe gilt für verbundene Bestandteile mit Schrägstrich, Unterstrich, Punkt oder typografischem Strich. Zulässige Trennzeichen und Zwischenräume innerhalb derselben Kennung bleiben unterstützt. Der allgemeine Hersteller-/Textabgleich wird dadurch nicht pauschal eingeschränkt.
+
+Ein ausdrücklich beschrifteter PDF-Seitenkopf wie `Produktdatenblatt | MOD-100` kann die eigene vollständige Kennung belegen. Er muss in den ersten drei Textzeilen stehen und auf allen erkannten Artikelköpfen dieselbe exakte Kennung nennen. Herstellerbeleg, konkrete Produktseite, Original-Link und vollständige PDF-Extraktion bleiben erforderlich. Zusätzliche Varianten werden aus diesem Kopf nicht abgeleitet.
+
+Die Prüfung verwendet eine neue Richtlinienkennung, damit frühere positive Prüfberichte nicht als aktueller Cachetreffer weiterlaufen. Bestehende Originale, bereits erteilte Freigaben, Gerätewerte und Quellenhistorie bleiben erhalten. Neue Vorschläge und spätere reguläre Einzelprüfungen müssen die vollständige aktuelle Artikel-/Variantenprüfung bestehen.
+
+Ein tatsächlicher Browserbeleg kann mit der öffentlich erreichbaren Hersteller-Originaladresse übergeben werden. Fehlen Uploadbytes, lädt der Server die PDF erst nach Prüfung der gemeinsamen registrierten Herstellerwurzel sicher nach. SHA-256, unveränderte Originalbytes, tatsächlicher DOM-Link, Aufnahmealter und Artikel-/Variantenprüfung bleiben verbindlich. Ein solcher Beleg bleibt eine Clientbeobachtung und benötigt weiterhin eine zusätzliche ausdrückliche manuelle Quellenbestätigung je Datei. Kompakte Prüfergebnisse müssen diese schwächere Herkunft einschließlich Browserbelegkennung anzeigen. Der Remote-MCP bekommt dadurch keinen Zugriff auf lokale Serverdateien und keinen allgemeinen Dateiupload.
+
+## Herstellerlinks V6 und Schreibweisen
+
+Bekannte Herstellerschreibweisen mit Umlaut oder dessen Transliteration werden kontrolliert demselben registrierten Publisher zugeordnet. Administratorprofile und explizite Sperren bleiben führend; die Artikelbezeichnung und Gerätehersteller werden nicht verändert. Fremde Domains, abweichende Artikel und unbestätigte Varianten bleiben gesperrt.
+
+Ein tatsächlich auf einer offiziellen Seite veröffentlichter ABB-Library-Link über `search.abb.com/library/Download.aspx` darf auch ohne `.pdf`-Dateiendung als Kandidat ermittelt werden. Host, Pfad, Dokumentkennung und Parameter müssen eindeutig zum unterstützten Downloadweg passen. Unbekannte oder doppelte Parameter sowie Weiterleitungs-/Dateipfadparameter werden nicht geraten oder übernommen. Erst die gewöhnliche Quellen-, PDF-, Artikel- und Variantenprüfung entscheidet über einen Dateivorschlag; anschließend bleibt die manuelle Einzelprüfung erforderlich. Ein veralteter oder nicht erreichbarer Download zählt nicht als gefundene passende Unterlage.
+
+Eine eindeutig erkannte dynamische Ladeansicht ohne statisch gebundene Unterlage ist eine technische Leselücke (`SOURCE_DYNAMIC_CONTENT`). Sie beweist nicht das Fehlen einer Hersteller-PDF. Tatsächliche Browserbeobachtung oder eine andere offizielle Quelle dürfen gezielt weiterhelfen; keine Skripte serverseitig ausführen und keine Zugriffsprüfung umgehen.
+
 ## Quellenbindung und PDF-Annahme V20
 
 Produktregel `manufacturer_pdf_article_variant_v20` und Herstellerlinks `manufacturer_link_discovery_v5` verwenden unveränderte API-/MCP-Felder und Rechte. Der eigene erste Produktkopf kann ohne H1 als H2/H3 vorliegen; spätere Nachbartitel ersetzen keinen Produktkopf. Ein bestätigter GTIN-Alias in ausgewählten Katalogseiten benötigt denselben Produkt-/Familienbezug im veröffentlichten PDF-Endpunkt und genau einen eigenen GTIN-Kopf. Downloadadressen stammen weiterhin ausschließlich aus veröffentlichten Links; ein tatsächliches `download="…pdf"` darf einen Originalendpunkt ohne PDF-Dateiendung kennzeichnen.

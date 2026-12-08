@@ -29,13 +29,16 @@ function openResponse(target,signal,{kind='pdf'}={}){
     req.on('error',reject);
   });
 }
-async function downloadResource(sourceUrl,{lookup=dns.lookup,request=openResponse,timeoutMs=20000,maxBytes=MAX_BYTES,kind='pdf',projectHtml=false}={}){
+async function downloadResource(sourceUrl,{lookup=dns.lookup,request=openResponse,timeoutMs=20000,maxBytes=MAX_BYTES,kind='pdf',projectHtml=false,assertUrl}={}){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   let current=sourceUrl;
   const transferLimit=kind==='html'&&projectHtml?4*1024*1024:maxBytes;
   const limitError=()=>failure('SOURCE_FILE_LIMIT',kind==='html'?'Herstellerseite überschreitet die begrenzte HTML-Prüfung.':'Das PDF darf höchstens 14 MiB groß sein.');
   try{
     for(let hop=0;hop<=5;hop++){
+      // Optional server-owned publisher policy runs before DNS and every
+      // redirected request; it never replaces the public-address checks.
+      if(assertUrl)await assertUrl(current);
       const target=await destination(current,lookup,controller.signal),response=await request(target,controller.signal,{kind});
       try{
         const status=response.statusCode;

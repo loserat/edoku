@@ -3,7 +3,7 @@ const {execFile}=require('node:child_process');
 const {promisify}=require('node:util');
 const run=promisify(execFile);
 const {downloadResource}=require('./mcpDocumentSourceService');
-const {trustedPage,aliasFor,publisherNames,domainsFor}=require('./manufacturerSourcePolicy');
+const {trustedPage,samePublisher,aliasFor,publisherNames,domainsFor}=require('./manufacturerSourcePolicy');
 const {matchDocument,zz330TradeNameTarget,hasIdentifier}=require('./productDocumentMatchingService');
 const {dataFilesForProject}=require('./projectArchiveService');
 const {readJson,writeJson}=require('./jsonService');
@@ -11,7 +11,7 @@ const {assertSafePath}=require('./pathService');
 const {resolveDeviceReferences,referenceKey}=require('./deviceDocumentService');
 const store=require('./projectDataStoreService');
 const {fault}=require('../src/api/validation');
-const POLICY='manufacturer_pdf_article_variant_v20';
+const POLICY='manufacturer_pdf_article_variant_v21';
 function retryCompatibilityAfterPolicyChange(record,target){
  const v=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
  return record.outcome==='blocked'&&(!v||Number(v)<17)&&/^OBO(?: Bettermann)?$/i.test(target.manufacturer)&&target.model==='GK-OTGRW'&&/^passend für GK-\d{5}(?:RW|CW|LGR)$/.test(target.variant||'')
@@ -146,8 +146,9 @@ const technical=category=>['Datenblätter','Bedienungsanleitungen'].includes(cat
 function compactVerification(report){
  if(!report)return undefined;
  const {policy,state,reason,sha256,checkedAt,pagesChecked,totalPages,truncated,cacheHit,sourceFailure}=report,targets=report.targets||[];
- return {policy,state,reason,resolution:require('./workflowBlockerService').verificationResolution(report),sha256,checkedAt,pagesChecked,totalPages,truncated,cacheHit,...(report.source?.assurance?{sourceAssurance:report.source.assurance,manualSourceReviewRequired:report.source.manualSourceReviewRequired,browserReceipt:report.source.receipt}:{}),targetCount:report.targetCount??targets.length,matchedTargets:report.matchedTargets??targets.filter(x=>x.state==='matched').length,
-  ...(sourceFailure?{sourceFailure}:{}),...(report.source?.compatibility?{compatibilitySource:report.source.compatibility}:{}),targets:targets.slice(0,3).map(({listId,position,manufacturer,model,documentModel,variant,variantRequired,variantMatched,state,reason,via,page,manufacturerEvidence,gtin,variantEvidence,evidenceStrategy})=>({listId,position,manufacturer,model,documentModel,variant,variantRequired,variantMatched,state,reason,via,page,manufacturerEvidence,gtin,...(variantEvidence?{variantEvidence}:{}),...(evidenceStrategy?{evidenceStrategy}:{})})),fullTextReturned:false,fileApproval:'manual_gui_per_file'};
+ const assurance=report.source?.assurance??report.sourceAssurance,compatibility=report.source?.compatibility??report.compatibilitySource;
+ return {policy,state,reason,resolution:require('./workflowBlockerService').verificationResolution(report),sha256,checkedAt,pagesChecked,totalPages,truncated,cacheHit,...(assurance?{sourceAssurance:assurance,manualSourceReviewRequired:report.source?.manualSourceReviewRequired??report.manualSourceReviewRequired,browserReceipt:report.source?.receipt??report.browserReceipt}:{}),targetCount:report.targetCount??targets.length,matchedTargets:report.matchedTargets??targets.filter(x=>x.state==='matched').length,
+  ...(sourceFailure?{sourceFailure}:{}),...(compatibility?{compatibilitySource:compatibility}:{}),targets:targets.slice(0,3).map(({listId,position,manufacturer,model,documentModel,variant,variantRequired,variantMatched,state,reason,via,page,manufacturerEvidence,gtin,variantEvidence,evidenceStrategy})=>({listId,position,manufacturer,model,documentModel,variant,variantRequired,variantMatched,state,reason,via,page,manufacturerEvidence,gtin,...(variantEvidence?{variantEvidence}:{}),...(evidenceStrategy?{evidenceStrategy}:{})})),fullTextReturned:false,fileApproval:'manual_gui_per_file'};
 }
 async function extractPdf(file){
  try{
@@ -190,6 +191,18 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
   let page,pdf,browser;
   try{
    if(data.browserSource){
+    if(!bytes){
+     // Remote clients send no server path or arbitrary file upload. Download
+     // only a registered publisher's original, then bind its actual bytes to
+     // the browser receipt; the observed page remains a weaker source class.
+     if(!expected.every(t=>samePublisher(t.manufacturer,data.manufacturerPageUrl,data.sourceUrl,extra)))return {report:fail('unclear','BROWSER_SOURCE_PUBLISHER_UNCONFIRMED'),bytes:null,revision};
+     const assertUrl=url=>{
+      if(!expected.every(t=>samePublisher(t.manufacturer,data.manufacturerPageUrl,url,extra)))throw Object.assign(Error('Browser-Original darf nur innerhalb derselben registrierten Herstellerwurzel geladen werden.'),{code:'SOURCE_PUBLISHER_UNCONFIRMED'});
+     };
+     const original=await sourceLoader(data.sourceUrl,{kind:'pdf',assertUrl});
+     if(!expected.every(t=>samePublisher(t.manufacturer,data.manufacturerPageUrl,original.finalUrl,extra)))return {report:fail('unclear','BROWSER_SOURCE_PUBLISHER_UNCONFIRMED'),bytes:null,revision};
+     bytes=original.bytes;
+    }
     browser=await require('./browserSourceService').validateBrowserSource(data.browserSource,data,bytes,expected,extra,clock(),{allowExpired:storedOriginal});
     page={finalUrl:data.manufacturerPageUrl,bytes:Buffer.from(browser.html)};
    }else page=await sourceLoader(data.manufacturerPageUrl,{kind:'html',maxBytes:768*1024,projectHtml:true});

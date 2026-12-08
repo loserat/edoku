@@ -188,3 +188,18 @@ test('Gleichzeitige Bodies sind vor dem Einlesen begrenzt und Finish/Close geben
   a.response.emit('finish');a.response.emit('close');const c=run('c');assert.equal(c.error,undefined);assert.equal(run('d').error.status,429);
   b.response.emit('close');assert.equal(run('d').error,undefined);
 });
+
+test('Nur ausdrücklich delegierter MCP-Endpunkt verwendet seine eigene Arbeitsgrenze', () => {
+  const {createBodyLimiter}=require('../services/requestSecurityService'),EventEmitter=require('node:events');
+  const limiter=createBodyLimiter({maxActive:1,maxPerIp:1,delegatedPaths:['/mcp']});
+  const run=route=>{const response=new EventEmitter();response.set=()=>{};let error;limiter({method:'POST',ip:'shared',path:route},response,e=>{error=e;});return{response,error};};
+  const form=run('/login');assert.equal(form.error,undefined);
+  assert.equal(run('/anhaenge/upload').error.status,429);
+  for(let i=0;i<3;i++)assert.equal(run('/mcp').error,undefined,'MCP hat eine eigene authentifizierte Aufnahmegrenze');
+  assert.equal(run('/mcp-other').error.status,429,'Keine Präfixfreigabe');
+  form.response.emit('finish');assert.equal(run('/login').error,undefined);
+  const strict=createBodyLimiter({maxActive:1,maxPerIp:1});
+  const response=new EventEmitter();response.set=()=>{};
+  strict({method:'POST',ip:'same',path:'/mcp'},response,error=>assert.equal(error,undefined));
+  strict({method:'POST',ip:'same',path:'/mcp'},response,error=>assert.equal(error.status,429,'Ohne ausdrückliche Delegation bleibt die Grenze aktiv'));
+});

@@ -4,7 +4,7 @@ const {query}=require('../src/api/manufacturerLinkSchemas');
 const {readJson}=require('./jsonService');
 const {downloadResource}=require('./mcpDocumentSourceService');
 const {trustedPage,aliasFor}=require('./manufacturerSourcePolicy');
-const {productPageLinks,pdfLinks,productFragment,pageEvidence,familyDocumentEvidence,systemManualEvidence,manualLabel}=require('./manufacturerPageService');
+const {productPageLinks,pdfLinks,productFragment,pageEvidence,familyDocumentEvidence,systemManualEvidence,manualLabel,dynamicProductPage}=require('./manufacturerPageService');
 const {loadProjectWorkspace}=require('./projectWorkspaceService');
 const {createDocumentAssistantService}=require('./documentAssistantService');
 const store=require('./projectDataStoreService');
@@ -14,7 +14,7 @@ function compact(result) {
  if(encodedBytes(result)>6144||result.state==='found'&&!result.candidates.length)throw fault('Rechercheantwort zu groß; kürzere Produktadresse verwenden.',413,'RESPONSE_LIMIT');
  return result;
 }
-const POLICY='manufacturer_link_discovery_v5';
+const POLICY='manufacturer_link_discovery_v6';
 function blocked(base,reason,error){
  return compact({...base,state:'blocked',reason,candidates:[],resolution:require('./workflowBlockerService').verificationResolution({state:'unclear',reason}),
   ...(Number.isInteger(error?.httpStatus)?{sourceFailure:{code:error.code,httpStatus:error.httpStatus}}:{})});
@@ -77,8 +77,18 @@ function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) 
      if(args.category==='Bedienungsanleitungen'&&!manual)return null;
      return {...link,kind:manual?'manual':sheet?'datasheet':'unclassified',binding:system?'system_component':family?'family_pdf_requires_article':direct.familyTarget||direct.matched&&!direct.documentModel?'product_article':'confirmed_article_alias',rank:args.category==='Datenblätter'?(sheet?0:manual?2:1):0};
     }).filter(Boolean).sort((a,b)=>a.rank-b.rank||a.sourceUrl.localeCompare(b.sourceUrl));
-    const selected=args.category==='Datenblätter'&&candidates.some(c=>c.kind==='datasheet')?candidates.filter(c=>c.kind==='datasheet'):candidates;
+    // Product-owned resources must not disappear behind accessory data sheets
+    // merely because their own download anchor has no visible text. Ranking
+    // is only discovery: the existing article/PDF verifier remains mandatory.
+    const productPage=new URL(page.finalUrl),productPath=productPage.pathname.replace(/\/$/,'');
+    const ownResource=link=>{
+     const pdf=new URL(link.sourceUrl);
+     return productPath.split('/').filter(Boolean).length>=2&&pdf.origin===productPage.origin&&pdf.pathname.startsWith(productPath+'/');
+    };
+    candidates.sort((a,b)=>Number(ownResource(b)&&b.kind!=='manual')-Number(ownResource(a)&&a.kind!=='manual')||a.rank-b.rank||a.sourceUrl.localeCompare(b.sourceUrl));
+    const selected=args.category==='Datenblätter'&&candidates.some(c=>c.kind==='datasheet')?candidates.filter(c=>c.kind==='datasheet'||c.kind==='unclassified'&&!c.label.trim()&&ownResource(c)):candidates;
     if(!selected.length){const issue=bindingFailures.find(reason=>['product_table_layout_limit','ambiguous_article_table','article_row_pdf_not_linked'].includes(reason));if(issue)return respond(blocked(base,issue));}
+    if(!selected.length&&dynamicProductPage(html))return respond(blocked(base,'SOURCE_DYNAMIC_CONTENT'));
     return respond({...base,state:selected.length?'found':'not_found',reason:selected.length?null:'no_bound_pdf_link',productPages:selected.length?[]:productPageLinks(html,page.finalUrl,row.typ),candidateCount:selected.length,moreCandidates:selected.length>3,candidates:selected.slice(0,3).map(({rank,...link})=>link),
       ...(selected.length?{}:{resolution:{code:links.length?'ARTICLE_SOURCE_UNCONFIRMED':'PDF_NOT_PUBLISHED',owner:'agent',askUser:false,continueIndependent:true,nextAction:links.length?'inspect_article_binding':'locate_product_page'}}),
       nextStep:selected.length?'Exakten Kandidaten mit dieser Herstellerseite an edoku_propose_document übergeben; bestehende Artikel-/Variantenprüfung und manuelle Einzelfreigabe bleiben erforderlich.':links.length?'PDF-Links vorhanden, aber keine passende Artikel-/Unterlagenbindung bestätigt. Einzelbefund und alternative offizielle Produktseite prüfen; keinen leeren Kandidaten vorschlagen.':'Kein veröffentlichter PDF-Link gefunden. Andere offizielle Produktquelle prüfen; unabhängige Aufgaben fortsetzen.'});

@@ -123,11 +123,14 @@ function createResourceGuard({ maxActive = 2, maxPerUser = 1, checkStorage = asy
   };
 }
 
-function createBodyLimiter({ maxActive = 8, maxPerIp = 2 } = {}) {
+function createBodyLimiter({ maxActive = 8, maxPerIp = 2, delegatedPaths = [] } = {}) {
+  // Only application-owned routes with their own pre-body admission and size
+  // limits may delegate. Remote MCP authenticates before counting by user.
+  const delegated = new Set(delegatedPaths);
   let active = 0;
   const clients = new Map();
   return (req, res, next) => {
-    if (safeMethods.has(req.method)) return next();
+    if (safeMethods.has(req.method) || delegated.has(req.path)) return next();
     const count = clients.get(req.ip) || 0;
     if (active >= maxActive || count >= maxPerIp) {
       res.set("Retry-After", "1");

@@ -1,31 +1,27 @@
 # Dokumentation
 
-Quellstand **0.8.2** · HTTP-API **3.31.0** / MCP **3.32.0**. [Änderungen](RELEASE_NOTES.md) · [Update und Datenerhalt](UPDATE.md).
+Produktstand **0.8.12** · HTTP-API **3.32.0** · MCP **3.33.0**. Die Versionsangabe beschreibt den dokumentierten Softwarestand; lokale Aktivierung und Online-Bereitstellung werden getrennt nachgewiesen. [Änderungen](RELEASE_NOTES.md) · [Prüfstand und Grenzen](TESTS.md).
 
-## Nutzung
+## Anwender
 
-- [Bedienungsanleitung](BEDIENUNGSANLEITUNG.md): Projekte, Gerätelisten, Anhänge und Ausgabe.
-- [Doku-Assistent](DOKU_ASSISTENT.md): Material, Rückfragen und manuelle Dateiprüfung.
-- [Herstellerunterlagen prüfen](PRODUKTPRUEFUNG.md).
-- [Konten und Rollen](BEDIENUNGSANLEITUNG.md#konten-und-berechtigungen), [Brandschutzfotos](BEDIENUNGSANLEITUNG.md#fotos-und-brandschottungsfotos), [Projektpakete](BEDIENUNGSANLEITUNG.md#projektpakete-und-archive).
-- [Darstellung](BEDIENUNGSANLEITUNG.md#oberflaeche-und-darstellung) und [Software-/Schnittstellenversionen](VERSIONIERUNG.md#versionsanzeige).
+Mit der [Bedienungsanleitung](BEDIENUNGSANLEITUNG.md) beginnen: Projekte, Gerätelisten, Anhänge, Konten und Ausgabe. Der [Doku-Assistent](DOKU_ASSISTENT.md) führt durch Materialerfassung, Rückfragen und manuelle Dateiprüfung. Für Herstellerunterlagen gilt die [Produktprüfung](PRODUKTPRUEFUNG.md).
 
-## API und MCP
-
-- [Überblick und Agentenablauf](API_MCP.md).
-- [HTTP-API](API.md), [Docker und MCP-Client](CODEX_DOCKER_MCP.md).
-- [Erzeugte Referenz](api/README.md): 72 HTTP-Operationen und 61 MCP-Werkzeuge.
+[Beispieldokumentation](beispiele/edoku-beispieldokumentation.pdf) und [Screenshots](screenshots/README.md) zeigen die Ausgabe und die wichtigsten Ansichten.
 
 ## Installation und Betrieb
 
-- [Installation](../INSTALL.md), [Coolify](COOLIFY.md).
-- [Updates und Datenerhalt](UPDATE.md), [Vollsicherung und Wiederherstellung](UPDATE.md).
-- [Sicherheit](SICHERHEIT.md), [SQLite-Projektdaten](TECHNIK.md#lokale-projektspeicherung).
+- [Installation](../INSTALL.md) und [Bereitstellung mit Coolify](COOLIFY.md).
+- [Updates, Datenerhalt, Sicherung und Wiederherstellung](UPDATE.md).
+- [Sicherheit und Zugriffsgrenzen](SICHERHEIT.md).
+
+## Integration
+
+Der [API-/MCP-Überblick](API_MCP.md) erklärt Schnittstellen und Agentenablauf. Für die Anbindung folgen die [HTTP-API](API.md), [Docker und MCP-Client](CODEX_DOCKER_MCP.md) sowie die [erzeugte Schnittstellenreferenz](api/README.md).
 
 ## Entwicklung
 
-- [Architektur](TECHNIK.md), [Tests](TESTS.md), [Versionierung](VERSIONIERUNG.md).
-- [Release Notes](RELEASE_NOTES.md) und [Changelog](../CHANGELOG.md).
-- [Beispiel-PDF](beispiele/edoku-beispieldokumentation.pdf) und [Screenshots](screenshots/README.md).
+- [Architektur und Projektspeicherung](TECHNIK.md).
+- [Prüfstand, Testabdeckung und Standardprüfungen](TESTS.md).
+- [Versionierung](VERSIONIERUNG.md), [Release Notes](RELEASE_NOTES.md) und [Changelog](../CHANGELOG.md).
 
-Diese Dokumentation beschreibt das Produkt und seine Nutzung. Persönliche Agentenregeln, Tagesberichte, Planungen und konkrete Betriebsnachweise gehören nicht zum öffentlichen Repository. Technische Prüfungen ersetzen keine fachliche Anlagenabnahme.
+Diese Dokumentation beschreibt das Produkt und seine Nutzung. Persönliche Agentenregeln, Planungen und konkrete Betriebsnachweise bleiben intern. Technische Prüfungen ersetzen keine fachliche Anlagenabnahme.

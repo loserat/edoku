@@ -1,6 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http');
 const {fixture,mcpClient}=require('./helpers/integrationFixture');
 const {createRemoteMcpHandler,MAX_BODY_BYTES}=require('../services/remoteMcpService');
+const {createBodyLimiter}=require('../services/requestSecurityService');
 const {PROTOCOL_VERSION_META_KEY,CLIENT_CAPABILITIES_META_KEY}=require('@modelcontextprotocol/server');
 const {createIntegrationSettingsService}=require('../services/integrationSettingsService');
 const {MCP_VERSION}=require('../services/interfaceVersions');
@@ -112,13 +113,13 @@ test('Lang laufende und abgebrochene Werkzeugaufrufe bleiben bis Arbeitsende beg
  const key=n=>'edoku_'+String(n).repeat(24)+'.'+'a'.repeat(64);
  for(let n=1;n<=3;n++)tokensByKey.set(key(n),{user:{id:String(n),role:'user'},token:{scopes:['projects:read']}});
  const api=http.createServer((req,res)=>pending.push(()=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify({success:true,data:{userId:'synthetic'}}));}));await new Promise(resolve=>api.listen(0,'127.0.0.1',resolve));
- const app=express();app.set('trust proxy','loopback');app.all('/mcp',createRemoteMcpHandler({apiBaseUrl:'http://127.0.0.1:'+api.address().port,publicOrigin:'https://edoku.test',tokens:{authenticate:value=>tokensByKey.get(value)},settings:{read:async()=>({apiEnabled:true,remoteMcpEnabled:true})},maxActive:2,maxPerUser:1}));
+ const app=express();app.set('trust proxy','loopback');app.use(createBodyLimiter({maxPerIp:1,delegatedPaths:['/mcp']}));app.all('/mcp',createRemoteMcpHandler({apiBaseUrl:'http://127.0.0.1:'+api.address().port,publicOrigin:'https://edoku.test',tokens:{authenticate:value=>tokensByKey.get(value)},settings:{read:async()=>({apiEnabled:true,remoteMcpEnabled:true})},maxActive:2,maxPerUser:1}));
  const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));const f={base:'http://127.0.0.1:'+server.address().port,key:{token:key(1)}};
  const waitFor=async(fn)=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(resolve=>setTimeout(resolve,10));}throw Error('Testarbeit wurde nicht gestartet');};
  let first;try{
   first=http.request(f.base+'/mcp',{method:'POST',headers:{...tls,Authorization:'Bearer '+key(1),Accept:'application/json, text/event-stream','Content-Type':'application/json','MCP-Protocol-Version':'2025-11-25'}},res=>res.resume());first.on('error',()=>{});first.end(JSON.stringify(message('tools/call',{name:'edoku_identity',arguments:{}})));await waitFor(()=>pending.length===1);
-  assert.equal((await call(f,'edoku_identity')).status,429);first.destroy();await new Promise(resolve=>setTimeout(resolve,30));assert.equal((await call(f,'edoku_identity')).status,429);
-  const second=call(f,'edoku_identity',{}, {token:key(2)});await waitFor(()=>pending.length===2);assert.equal((await call(f,'edoku_identity',{}, {token:key(3)})).status,429);
+  const busy=await call(f,'edoku_identity');assert.equal(busy.status,429);assert.equal(busy.data.error.data.code,'MCP_BUSY');first.destroy();await new Promise(resolve=>setTimeout(resolve,30));assert.equal((await call(f,'edoku_identity')).status,429);
+  const second=call(f,'edoku_identity',{}, {token:key(2)});await waitFor(()=>pending.length===2);const full=await call(f,'edoku_identity',{}, {token:key(3)});assert.equal(full.status,429);assert.equal(full.data.error.data.code,'MCP_BUSY');
   pending.splice(0).forEach(done=>done());assert.equal((await second).status,200);await new Promise(resolve=>setTimeout(resolve,30));
   const again=call(f,'edoku_identity');await waitFor(()=>pending.length===1);pending.splice(0).forEach(done=>done());assert.equal((await again).status,200);
  }finally{first?.destroy();pending.splice(0).forEach(done=>done());server.closeAllConnections();api.closeAllConnections();await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>api.close(resolve))]);}

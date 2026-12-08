@@ -1,22 +1,45 @@
 # Tests
 
-## Projektarchiv ab 0.8.2
+## Prüfstand 0.8.12 – 08.12.2026
+
+Der bereinigte Stand wurde mit getrennten Testdaten geprüft und anschließend lokal aktiviert und als gesund verifiziert. HTTP-API **3.32.0**, MCP **3.33.0**, Produktprüfung **V21** und Linkermittlung **V6** gehören zu diesem Stand.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Node-Anwendungstests | **741 bestanden**, null Fehler; ein optionaler Wiederholungstest mit privat bereitgestelltem OBO-Original übersprungen |
+| Zusätzliche Node-Vertrags-/Dokumentationstests | **2 bestanden** |
+| Python-Sicherungsprüfungen und Sicherungsstatus | **8 + 1 bestanden** |
+| MCP-Startertests | **8 bestanden** |
+| Native APFS-Wartung auf macOS | **5/5 bestanden**; Linux-Auslassungen wurden damit separat geprüft |
+| Quellprüfung und Dokumentationsvertrag | `npm run check` und `npm run docs:check` erfolgreich |
+
+Ein echtes Walther-Original wurde über den tatsächlichen Remote-MCP-Transport in einem **getrennten synthetischen Projekt** als offener Dateivorschlag (`pending`) angelegt. Diese Probe erzeugte keinen Vorschlag im Liveprojekt und keine Dateifreigabe; die manuelle Einzelprüfung einschließlich zusätzlicher Quellenbestätigung bleibt erforderlich.
+
+Vollständige Sicherungen und getrennte Wiederherstellungsproben begleiteten die lokale Aktivierung. Alle **21 Datenbanktabellen** einschließlich sämtlicher Zeilen sowie persistente Dateien, Rechercheoriginale, Zugänge, Verbindungskonfiguration und bestehende Dateientscheidungen blieben erhalten. Ein Online-Rollout ist ein eigener, separat zu prüfender Schritt.
+
+Das sind technische Prüf- und lokale Betriebsnachweise. Sie belegen keine vollständige Browserpraxis, fachliche Anlagenabnahme oder allgemeine Beschaffbarkeit von Herstelleroriginalen. Konkrete Betriebsbelege und private Instanzdetails bleiben intern.
+
+## Frühere Prüfstände und versionsbezogene Testabdeckung
+
+Die folgenden Abschnitte halten frühere Prüfergebnisse und die damals eingeführte Testabdeckung fest. Ihre Versions-, Mengen- und Bereitstellungsangaben sind **historisch** und ersetzen nicht den oben genannten Prüfstand. Hinweise zu zusätzlich erforderlichen Praxisprüfungen bleiben gültig. Die allgemeinen [Standardprüfungen](#standardprüfungen) folgen darunter.
+
+### Projektarchiv ab 0.8.2
 
 `project-lifecycle.test.js` testet die echten GUI-Wege für ein fremd zum aktuell geöffneten ausgewähltes eigenes Projekt und das aktuell geöffnete Projekt: Archivieren/Wiederaktivieren, korrekter Filter, unveränderte Projektauswahl, Originaldatei-Hashes, alle übrigen Datenbanktabellen einschließlich Geräte/Vorschläge/Freigaben/Zugänge, Mandanten-/Besitzerbindung, CSRF, Viewer, veraltete Revisionen, Wiederholungen und Ausschluss gelöschter Projekte. Die vorhandene Mandantenprüfung verwendet die tatsächlich gerenderten projektbezogenen Aktionsfelder; beide Aktionen müssen im Audit erscheinen.
 
 Im Browser zusätzlich: zentrierte Bestätigung mit Projektname, Abbrechen/Escape ohne POST, bewusste Aktion, Archivfilter, Wiederaktivierung aus dem Archiv, paralleles zweites Fenster mit sichtbarem Konflikt und breite/schmale Hell-/Dunkel-Ansichten. Produktionsdaten nicht als Testbestand verwenden.
 
-## Konfliktrücksetzung ab 0.8.1
+### Konfliktrücksetzung ab 0.8.1
 
 `area-settings-gui.test.js` provoziert einen echten konkurrierenden SQLite-Commit und prüft unmittelbar vor dem Senden der 409-JSON-Antwort, dass die globalen Formularbytes bereits wiederhergestellt sind. Fremde Projektänderungen, ursprüngliche Formatierung und Rohmetadaten bleiben erhalten; keine Wartezeit zur Kaschierung einer verspäteten Rücksetzung.
 
-## Listen und Abschluss ab 0.8.0
+### Listen und Abschluss ab 0.8.0
 
 `device-editor.test.js` prüft die begrenzte Seitenausgabe mit 1.000 künstlichen Positionen, Suche außerhalb der sichtbaren Seite, gezieltes Speichern, erhaltene Fremdpositionen/Metadaten/Nullwerte/Dokumentbezüge sowie abgewiesene Altstände. `readiness-gui.test.js` prüft offene und ungültige Sicherungsnachweise, Abschlussdarstellung ohne Änderung der Fortschrittslogik, belegte Vergleichsbezüge und geschützte echte GUI-Wege ohne Dateifreigabe. `test_backup_status.py` prüft die Ableitung eines minimalen Nachweises aus zusammenpassenden Sicherungs-/Wiederherstellungsbelegen und das Abweisen unvollständiger Proben.
 
 Ergänzend im Browser: Seitensuche, zwei aufeinanderfolgende Zeilenspeicherungen, Navigation mit ungespeicherten Eingaben, Konflikt ohne Datenverlust, zwei getrennte PDF-Vorschauen sowie breite/schmale Hell-/Dunkel-Ansichten tatsächlich bedienen. Safari und VPS getrennt vom lokalen Chromiumlauf ausweisen.
 
-## Performance und Refactoring ab 0.7.1
+### Performance und Refactoring ab 0.7.1
 
 `pdf-responsive.test.js` prüft konkurrierend geänderte Projektrevisionen vor der PDF-Veröffentlichung und die Bereinigung unvollständiger temporärer Dateien. `assessment-reuse.test.js` vergleicht wiederverwendete und eigenständige vollständige Pläne, neue Angaben und getrennte Benutzer. `dependency-lookup.test.js` prüft die ursprüngliche First-Match-Semantik bei überlappenden und doppelten Aufgaben-/Anforderungskennungen. `request-timing.test.js` prüft datensparsame technische Zeitmeldungen, ausgeschaltete Diagnose und fehlertolerantes Protokollieren.
 
@@ -24,41 +47,41 @@ Ergänzend im Browser: Seitensuche, zwei aufeinanderfolgende Zeilenspeicherungen
 
 `npm run benchmark -- /tmp/edoku-performance` ist ein manueller Vergleichslauf mit passenden Node-Abhängigkeiten in einer getrennten Testumgebung. Er erzeugt ausschließlich künstliche temporäre Konten/Projekte mit 10/100/1000 Positionen, misst acht Wiederholungen nach zwei Aufwärmaufrufen sowie echte lokale MCP-Werkzeugaufrufe und konkurrierende Bereitschaftsabfragen während der PDF-Erzeugung. Median/P95, Antwortgröße und PDF-Seiten-/Inhaltsprüfsummen landen in `measurements.json`. Grenzen: kleine lokale Stichprobe, keine Internet-/VPS- oder Mehrbenutzer-Lastabnahme; 1000-Positionen-Fälle prüfen Lesen und PDF-Ausgabe, keine Aufhebung bestehender Formulargrößenlimits. Benchmark nicht parallel zu anderen Lasttests ausführen. Echte Runtime-Verzeichnisse nicht einbinden. Der Lauf gehört nicht zu `npm test`.
 
-## Einheitliche Oberfläche ab 0.7.0
+### Einheitliche Oberfläche ab 0.7.0
 
 `gui-consistency.test.js` liest die wesentlichen GUI-Wege mit isolierten künstlichen Projekten, Konten, Schlüsseln und Dateientscheidungen. Der Test prüft erhaltene Bestandsdaten, unveränderte Original-PDFs und die weiterhin ausstehende Einzeldateiprüfung. Browserprüfungen ergänzen das: breite und schmale Hell-/Dunkel-Ansichten, eigene Theme-Werte, Suche/Sortierung ohne POST, Speicherung einschließlich ausgeblendeter Zeilen, dauerhaft sichtbare Fehler, bewusste Formulare sowie erreichbare Dialogaktionen und Vorschauen. Chromium-Nachweise sind keine Safari-Abnahme; tatsächliche Browser und Grenzen im jeweiligen internen Prüfnachweis nennen.
 
-## Benutzerprofile ab 0.6.3
+### Benutzerprofile ab 0.6.3
 
 `user-profile.test.js` prüft Profilrevisionen, gezielte Kontaktänderungen, getrennte Konten, erhaltene Signaturen und unbekannte Rohmetadaten, No-op, Validierung, parallele Änderungen, Signaturwechsel und Legacykompatibilität. `user-profile-gui.test.js` prüft echte GUI-HTTP-Wege mit isolierten künstlichen Daten, Login-/Session-/Schlüssel-/Projekt-/Freigabeerhalt, zwei Kontaktadressen, Rollen/CSRF, alte Stände, Signaturprivacy und unlesbare Fremdprofile. Tatsächlicher Browserlauf zusätzlich: E-Mail-Suche, Profil-/Zugriffstrennung, eigenes Profil ohne Adminliste, alte Links, Abbrechen ohne Speicherung, inline Fehler, bewusster Save und schmale Ansichten. Keine echten Kontakte oder Unterschriften in Tests verwenden.
 
-## Theme-Editor ab 0.6.2
+### Theme-Editor ab 0.6.2
 
 `theme-editor-gui.test.js` prüft den echten HTTP-Speicherweg mit getrennten künstlichen Daten: lesendes Öffnen, vorhandene Designfelder, erhaltene übrige Einstellungen/Konten/Schlüssel/Dateientscheidungen, Nullwerte und Rollen/CSRF. `theme-settings.test.js` prüft zusätzlich korrekt gerenderte Nullwerte. Tatsächlicher Browserlauf: Vorlagen und vier Reiter, isolierte Hell-/Dunkel-Vorschau ohne Änderung von globalen Styles oder Browserauswahl, Hex-Synchronisierung, ungültige Felder, Verwerfen, genau ein bewusster Speichern-POST und schmale Ansichten. Keine echten Theme-Einstellungen zu Testzwecken speichern.
 
-## Leistungsbereichseditor ab 0.6.1
+### Leistungsbereichseditor ab 0.6.1
 
 `area-settings.test.js` prüft gezielte Patches, unveränderte effektive Vorgaben, Roh-/Legacy-Metadaten, Textleerung, Addieren/Entfernen, ergänzende Standards, Namenskonflikte und geschützte Umbenennungen. `area-settings-gui.test.js` prüft den echten HTTP-Weg mit getrennten künstlichen Daten: lesende Ansicht, gezielte Änderungen, erhaltene fremde Zuordnungen, Rollen, CSRF sowie veraltete Projekt-/Vorlagenstände. Tatsächliche Browserbedienung zusätzlich bei breiter und schmaler Ansicht prüfen: Filter, zentriertes Fenster, Reiter, Speichern, Fehler und Abbrechen. Keine echten Projektformulare zu Testzwecken absenden.
 
-## Systemvorgaben ab 0.6.0
+### Systemvorgaben ab 0.6.0
 
 Neue getrennte Tests prüfen Passwort-Basisverhalten, optionale Länge/Unicode/Vollwert-Sperrliste, unveränderte Altlogins und konsistente neue Sitzungsabläufe. Richtlinientests prüfen fehlende Dateien ohne Schreibzugriff, veraltete Parallelformulare, ungültige und beschädigte Konfiguration. Updateprüfungen verwenden Fake-GitHubantworten und steuerbare Timer für Quellenbindung, Stable/Beta-Vergleich, Cache/Singleflight, Fehlerzustände, Intervall und Shutdown-Abbruch; keine echten Hersteller-/GitHubabfragen. HTTP-/Browserprüfungen verwenden ausschließlich künstliche Konten und bestätigen ausdrücklich gespeicherte Vorgaben sowie erhaltene Konten/Sitzungen/Dateientscheidungen.
 
-## Log-Verlauf ab 0.5.3
+### Log-Verlauf ab 0.5.3
 
 `scripts/audit-paging.test.js` prüft echte Segmentrotation, mehr als 200 Originale, exklusive Seitenbezüge, neue Einträge zwischen Seiten, kombinierte Filter, unbekannte Cursor, Manipulation und unveränderte Dateien bei Lesezugriffen. Bestehende Auditprüfungen bleiben erhalten. `scripts/audit-log-query.test.js` prüft Eingabegrenzen, Berliner Tagesgrenze, vergangene Zeitfenster und filtererhaltende Links. Render- und getrennte Browserprüfungen umfassen ausschließlich lesende GET-Filter, Zugriffsschutz, verwandte Einträge und schmale Darstellung.
 
-## API-/MCP-Oberfläche ab 0.5.1
+### API-/MCP-Oberfläche ab 0.5.1
 
 `scripts/mcp-settings-gui.test.js` ergänzt die bestehenden Integrationsprüfungen: zentrierte Diagnose-/Zugangsdialoge, nur eigene Schlüsselmetadaten, einmalige Schlüsselanzeige, unveränderter Bestand nach lesenden Diagnose-/Katalogabrufen sowie weiterhin gesperrte Schreibaktionen für Lesekonten. Die vorhandenen Server-, Rechte-, Remote- und Einrichtungsprüfungen gelten weiter. Ein getrennter Browserlauf mit künstlichen Daten prüft Bereichswechsel, Tastatur, Dialogbedienung und schmale Darstellung. Die UI-Diagnose meldet keine ungeprüfte externe Clientverbindung.
 
-## Projektübergreifende Statusübersicht ab 0.4.9
+### Projektübergreifende Statusübersicht ab 0.4.9
 
 `scripts/projects-overview.test.js` prüft offenen Umfang ohne Prozentwert, wartende Einzelprüfungen und vollständige Unterlagen ohne erfundene fachliche Abnahme. Eine angemeldete HTTP-Prüfung mit mehreren künstlichen Konten verifiziert ausschließlich eigene Projekte, fremde/fehlende Projektkennungen, Statusabrufe ohne Projektwechsel und den unveränderten Stand von Projekten, Revisionen und Dateivorschlägen. Direkte Einstiege zur Dateiprüfung verwenden feste erlaubte Ziele, keine beliebigen Weiterleitungsadressen.
 
 `scripts/project-navigation.test.js` erhält die bisherigen Bearbeitungs-/Versionsschutzprüfungen über den ausdrücklichen Projekteditor. Ersteinrichtung ohne automatische Projektanlage bleibt in `project-onboarding.test.js` geprüft. Ein getrennter Chromium-Lauf umfasst Suche, Archivfilter, Seitenwechsel, höchstens zwei gleichzeitige Abrufe für zwölf sichtbare Zeilen, Rückfragen/Dateizähler, Verbindungsfehler ohne falschen Fortschritt und schmale Darstellung bei 320/390 Pixeln. Statusabrufe erzeugen keine PDFs und geben keine Dateien frei.
 
-## Release-Prüfstand 0.4.7 – 03.12.2026
+### Release-Prüfstand 0.4.7 – 03.12.2026
 
 Im fertigen, bereinigten Docker-Abbild mit künstlichen Daten: **542 Anwendungstests, 541 bestanden, ein optionaler Herstellerabruf übersprungen, null Fehler**. Zusätzlich je acht Sicherungs-/MCP-Startertests, zwei Vertrags-/Dokumentationsprüfungen und fünf native macOS-Wartungstests erfolgreich. Unter Linux werden ausschließlich die macOS-spezifischen Wartungsprüfungen erwartungsgemäß übersprungen. Quellprüfung und erzeugter API-/MCP-Vertrag aktuell.
 
@@ -68,14 +91,14 @@ Neue Regressionen prüfen klare Aufgabenarten, direkte Kandidatenauswahl, erhalt
 
 Die lokale Aktivierung wurde mit vollständiger Vor-/Nachsicherung und getrennten Starts beider Versionen auf Wiederherstellungen geprüft. Alle 17 Tabellen, Projektdateien und Freigaben beim Wechsel unverändert. Kein Test erteilt für echte Projektdateien eine Freigabe. Lokaler Nachweis, GitHub-CI und Online-Deployment sind getrennte Zustände. Safari-Alltagsprüfung, tatsächlicher Etikettendruck und fachliche Anlagenabnahme bleiben offene Praxisprüfungen.
 
-## Quellenprüfung V19 und auftragsübergreifende Dateiansicht
+### Quellenprüfung V19 und auftragsübergreifende Dateiansicht
 
 `scripts/source-verification-v19.test.js` prüft große fremde gegenüber relevanten Produkttabellen, vollständige Artikelzeilen mit Original-Link, getrennte Artikelnummern, fremdsprachige Anleitungsbeschriftung, englische Gira-Bestellzeilen, grafische Herstellerkennzeichnung mit strengem Zubehör-Herkunftsbeleg und begrenzte Wiederaufnahme alter Fehler. Gegenproben umfassen fremde Artikel, Nachbar-PDFs, doppelte Zeilen, Varianten und Herstellerkonflikte.
 
 Ein künstlicher konkurrierender Versionswechsel muss als HTTP-409-Konflikt erhalten bleiben. Tabellenlimits und mehrdeutige Treffer dürfen nicht als angeblich unlesbare PDF erscheinen. Zwei künstliche Aufträge desselben Projekts erscheinen als eine Dateiliste mit einem Leerzustand, korrekten auftragsgebundenen Einzelprüflinks und derselben Darstellung nach Fragmentaktualisierung. Kein Test erteilt für reale Projektdateien eine Freigabe.
 
 
-## Werkseinstellungen – Quellstand 0.4.0
+### Werkseinstellungen – Quellstand 0.4.0
 
 **498 Anwendungstests, 497 bestanden, ein optionaler Herstellerabruf übersprungen, null Fehler**. Zusätzlich 8 Sicherungs- und 8 MCP-Startertests, 2 Vertrags- sowie 5 native macOS-Wartungstests bestanden. 244 JavaScript-Dateien und 54 Templates geprüft; API-/MCP-Vertrag aktuell.
 
@@ -83,13 +106,13 @@ Elf neue Tests prüfen mit getrennten künstlichen Daten: Adminrolle, Passwort/C
 
 Keine tatsächlichen Kundendaten gelöscht, keine Datei als Benutzer freigegeben. Lokales Produktabbild, Aktivierung und tatsächliche Browserabnahme bleiben gesonderte Schritte.
 
-## Reguläre Version 0.3.5
+### Reguläre Version 0.3.5
 
 Release-Kandidat 0.3.5 in einer bereinigten Kopie mit neutralen Laufzeitvorgaben geprüft: **487 Anwendungstests, 486 bestanden, ein optionaler Herstellerabruf übersprungen, null Fehler**. Zusätzlich acht Sicherungs- und acht MCP-Startertests bestanden. Zwei Vertrags-/Dokumentationstests erfolgreich; fünf APFS-Wartungstests unter Linux erwartungsgemäß übersprungen und zusätzlich auf macOS vollständig bestanden. Quellprüfung: 240 JavaScript-Dateien und 53 Templates; erzeugte API-/MCP-Referenz aktuell.
 
 Der Versionsvergleich erkennt 0.3.5 als neuer als 0.3.5-beta.5 und meldet dieselbe reguläre Version nicht erneut als Update. API 3.28.0, MCP 3.29.0, 72 REST-Operationen und 61 Werkzeuge gegenüber beta.5 unverändert. Die Tests verwenden künstliche Daten und beweisen keine fachliche Anlagenabnahme oder uneingeschränkte Beschaffbarkeit aller Herstellerunterlagen. Auslieferungsabbild, lokale Aktivierung und Veröffentlichung sind zusätzliche getrennte Nachweise.
 
-## Durchgehende Materialbearbeitung über MCP
+### Durchgehende Materialbearbeitung über MCP
 
 Quellstand 0.3.5-beta.5: **487 Anwendungstests, 486 bestanden, ein optionaler Skip, null Fehler**, zusätzlich acht Sicherungs- und acht MCP-Startertests. Quellprüfung: 240 JavaScript-Dateien und 53 Templates; Vertragsprüfung erfolgreich. Der abschließende gezielte Lauf enthält drei bestandene Tests einschließlich tatsächlich ausgeführter alternativer Quellenabrufe. Die beiden Gesamtdurchläufe benötigen 61 bzw. 62 Werkzeugaufrufe und übertragen 146.563 bzw. 152.808 Antwortbytes; größte einzelne MCP-Antwort 6.578 Bytes. Das sind gemessene Testwerte, keine allgemeine Token- oder Laufzeitgarantie.
 
@@ -97,7 +120,7 @@ Quellstand 0.3.5-beta.5: **487 Anwendungstests, 486 bestanden, ein optionaler Sk
 
 Nur der externe HTTP-Transport wird durch ausdrücklich künstliche Herstellerseiten/PDFs ersetzt. Fachprüfung, PDF-Worker, HTTP-API, MCP-Transport, Versionsschutz und Speicherung sind echt. Ein weiterer Test schützt vor falschen/überholten Gerätebezügen, gemischten Artikeln, fremden Projekten, unzulässigen Quellen, übergroßen Folgeaufrufen und veralteten ETags. Anzahlen und tatsächliche Antwortbytes werden gemessen; Modell-Tokens werden ohne Modellaufruf ausdrücklich nicht behauptet. Das ist ein deterministischer MCP-Gesamttest und keine Garantie, dass beliebige externe Agenten oder Herstellerseiten jederzeit störungsfrei funktionieren.
 
-## Allgemeine Hersteller- und PDF-Prüfung V18
+### Allgemeine Hersteller- und PDF-Prüfung V18
 
 Quellstand 0.3.5-beta.3 (02.12.2026): **477 Anwendungstests, 476 bestanden, ein optionaler Herstellerabruf übersprungen, null Fehler**. Zusätzlich acht Sicherungs- und acht MCP-Startertests bestanden; Quellsyntax (236 JavaScript-Dateien / 53 Templates), Vertragsgenerator und `docs:check` erfolgreich. Getrennte künstliche Testdaten, keine echten Dokumentfreigaben.
 
@@ -105,31 +128,31 @@ Quellstand 0.3.5-beta.3 (02.12.2026): **477 Anwendungstests, 476 bestanden, ein 
 
 Die gezielte Suite umfasst 47 bestandene Tests. Diese Zahlen sind keine Aussage zur Erreichbarkeit beliebiger realer Herstellerseiten oder zur Erkennung sämtlicher PDF-Layouts. Build, lokale Aktivierung und Online-Veröffentlichung bleiben getrennte Nachweise.
 
-## Gesamtablauf und gezielte Statusprobleme
+### Gesamtablauf und gezielte Statusprobleme
 
 `scripts/completion-flow.test.js` prüft zusammengesetzte Problemschlüssel über HTTP und echtes MCP einschließlich Rückgabe eines ausführbaren Detailabrufs, Projektgrenze, ungültigen Zielkombinationen und unveränderter Datenbankzeilen bei Leseaufrufen. Künstliche beantwortete Strukturfragen bleiben mit Historie erhalten, verdrängen keine unabhängige Artikelrecherche und erzeugen ohne unterstützten Bearbeitungsvorgang kein endloses `continue`. Keine fachliche Erfüllung oder Dateifreigabe wird aus der technischen Blockereinordnung abgeleitet.
 
-## Konsolidierter Prüfstand 0.3.4
+### Konsolidierter Prüfstand 0.3.4
 
 Der endgültige lokale Docker-Code mit HTTP-API 3.23.0, MCP 3.24.0 und Produktprüfung V16 wurde mit 455 Anwendungstests geprüft: 454 bestanden, ein optionaler Skip, null Fehler. Zusätzlich acht Sicherungs-, acht MCP-Starter-, Quellsyntax- und Vertragsprüfungen erfolgreich. Die Prüfung umfasst die nachfolgenden aktuellen Ergänzungen; frühere Zahlen bleiben ausdrücklich historische Nachweise.
 
 Der vollständige Lauf verwendet getrennte künstliche Daten. Echte Dateivorschläge, Sicherung/Wiederherstellung, lokale Installation, GitHub-Prüfung und Online-Deployment sind zusätzliche voneinander getrennte Nachweise. Erfolgreiche Tests bedeuten keine fachliche Anlagenabnahme oder uneingeschränkte Beschaffbarkeit aller Herstellerunterlagen. Gedruckte Etiketten-/Trennstreifenmaße weiterhin am eigenen Drucker prüfen.
 
-## Telegärtner-Produkttabellen V16
+### Telegärtner-Produkttabellen V16
 
 `scripts/telegaertner-table.test.js` prüft gestapelte aktuelle/alte Bestellnummern anhand künstlicher mehrzeiliger Tabellen. Positive Fälle je eigener Produktzeile und exakter Altartikelnummer; Gegenfälle mit Teilnummern, fremdem Hersteller, fehlender Produkt-/Quellenbindung, Verpackungszeilen, fehlenden Barcodes, widersprüchlichen Paarungen und doppelten Artikelzeilen. Varianten dürfen keine Nachbarfarben oder Ausführungen übernehmen. Gezielte Wiederaufnahme nur für passende V15-Prüfsperren.
 
 Der getrennte API-/MCP-Test erzeugt ein künstliches Original-PDF und durchläuft den tatsächlichen PDF-Leser. Unpassende Varianten und fremde Artikel bleiben gesperrt; ein passendes Dokument erzeugt ausschließlich pending. Vorhandene Geräte und Anhänge bleiben identisch. Keine Freigabe über API/MCP.
 
-## Browser-Originale mit beobachtetem Quellenbeleg
+### Browser-Originale mit beobachtetem Quellenbeleg
 
 API 3.23.0 / MCP 3.24.0: getrennte künstliche API-/MCP-/GUI-Fälle prüfen PDF-Hash, exakte Quellenadressen, öffentliche Herstellerziele, Belegalter und aktive Inhalte. Fremde Artikel/Varianten bleiben abgewiesen; passende Originale erzeugen nur pending. Ohne zusätzliche manuelle Quellenbestätigung keine GUI-Übernahme. Geänderte gespeicherte Belege bleiben gesperrt; spätere Einzelprüfung nutzt das ursprüngliche Original mit unverändertem Beobachtungszeitpunkt. Vollständige Browsertexte werden nicht in Standardantworten ausgegeben. Details und aktuelle datierte Nachweise bleiben intern.
 
-## Zusätzliche Dialogkorrektur in der noch unveröffentlichten 0.3.4
+### Zusätzliche Dialogkorrektur in der noch unveröffentlichten 0.3.4
 
 Nach letzter bestätigter Einzelentscheidung ohne verbleibende Vorschläge schließt das Prüffenster und lädt die Arbeitsliste einmal als Fragment. `review-navigation.test.js` führt die tatsächlichen Frontendskripte aus und prüft Freigabe/Ablehnung/Zurückziehen, eigenständige Rückkehr zur Liste, offene frühere Dateien, fehlende Zähler, fehlerhafte Speicherantworten sowie fremde Nachrichtenquellen und Aktualisierungsfehler. Der echte GUI-HTTP-Test kontrolliert nach der letzten Einzelprüfung `remainingPending=0` und `nextUrl=null`. 14 gezielte Navigations-/Arbeitsflächen-/Original-/Zurückziehungsprüfungen bestanden. Künstlicher Browsertest: erste Datei führt zur zweiten mit leerer Sichtungsbestätigung; letzte Entscheidung schließt das Fenster, entfernt den iframe und aktualisiert den Dateizähler auf null. Keine realen Dateien für Tests freigegeben. Die vollständige Suite sowie Sicherung/Wiederherstellung bleiben Voraussetzung für eine lokale Aktivierung.
 
-## Basisabnahme 0.3.4 vor der Dialogkorrektur
+### Basisabnahme 0.3.4 vor der Dialogkorrektur
 
 Der Quellstand **0.3.4** wurde am 01.12.2026 mit künstlichen Daten in einem isolierten Node-22-Container erneut geprüft: **443 Anwendungstests, 442 bestanden, ein optionaler Hersteller-Downloadtest übersprungen, null Fehler**. Zusätzlich zwei Vertragsgenerator-, acht Sicherungs- und acht MCP-Startertests bestanden. Quellsyntax (225 JavaScript-Dateien / 53 Templates), generierte Referenz und Paket-/Lock-Konsistenz geprüft; alle Fachdateien und Abhängigkeiten gegenüber beta.22 unverändert. Kein reales Projekt und keine echte Datei wurde für diese Prüfungen freigegeben.
 
@@ -139,7 +162,7 @@ Für 0.3.4 sind Paket-/Lock-Konsistenz, unveränderte Fachdateien, Quellsyntax, 
 
 Die Ordnerrücken-Tabellenansicht prüft feste Hauptabschnitte, tatsächliche Textpositionen je Informationszeile, ausgeblendete Angaben und unveränderte Tabellengeometrie bei deaktiviertem Logo. Der unabhängige Layoutkern wird ohne edoku-/DOM-/PDF-Umgebung in Node und einem isolierten Browserkontext geladen; gleiche Ausgaben, unveränderte Eingaben und Parametergrenzen werden geprüft. Die datierten Release-Nachweise unten bleiben historische Prüfstände.
 
-## Geprüfter Quellstand 0.3.3-beta.12
+### Geprüfter Quellstand 0.3.3-beta.12
 
 Der bereinigte Veröffentlichungsstand vom 30.11.2026 wurde getrennt mit künstlichen Daten geprüft: 422 Anwendungstests, davon 421 bestanden und ein bestehender optionaler Hersteller-Downloadtest übersprungen; keine Fehler. Zusätzlich zwei API-/MCP-Dokumentationstests, fünf Speicherpflegetests, acht Sicherungstests und acht MCP-Startertests bestanden. Syntax für 213 JavaScript-Dateien / 50 Templates und generierter Vertrag aktuell.
 
@@ -160,7 +183,7 @@ Automatisierte Prüfungen verwenden künstliche Projekte oder getrennte Kopien. 
 `node --test scripts/attachment-photo-types.test.js` prüft getrennte Fotolisten ohne lesende Bestandsänderung, GUI-Wechsel der Fotoart, Sperre für verknüpfte Schottfotos sowie erhaltene Datei- und Mehrfachbezüge nach Änderungen über GUI und einen echten MCP-Aufruf. Die vorhandene Brandschutz-Fotoprüfung und der PDF-/ZIP-Ende-zu-Ende-Test bleiben ergänzende Exportprüfungen.
 
 
-## Remote-MCP ab 0.3.3-beta.1
+### Remote-MCP ab 0.3.3-beta.1
 
 `npm run test:remote-mcp` prüft mit künstlichen Konten den echten HTTP-Transport: Default aus, HTTPS-/Proxy-/Host-/Origin-Prüfung, reine Bearer-Anmeldung, ungültige und abgelaufene/widerrufene Schlüssel, Rollenwechsel, beide SDK-Protokollwege, 23/61 Werkzeuge, Rechte-/Projektgrenzen, ETags, lokale Dateipfadsperre, Bodylimit und verbotene Batches. Lang laufende und abgebrochene Aufrufe bleiben bis Arbeitsende begrenzt. GUI-Tests prüfen Adminschalter und erhaltene Schlüssel; bestehende API-/Assistententests sichern weiterhin die manuelle Einzelprüfung.
 
@@ -168,7 +191,7 @@ Der Katalogtest prüft ab MCP 3.16.1 bereits den ersten Remote-Abruf auf 61 bezi
 
 HTTPS-Terminierung wird im Integrationstest durch einen vertrauten Testproxy nachgebildet. Das ersetzt keine Zertifikats-/Proxy-/Verbindungsprüfung auf dem Ziel-VPS. Browserprüfung der Remote-Konfiguration und tatsächlicher Online-Rollout werden getrennt nachgewiesen.
 
-## Nachweis zur Versionsanhebung 0.3.1
+### Nachweis zur Versionsanhebung 0.3.1
 
 Die Versionsanhebung ändert Paket-/Lock-Version und Dokumentation, keine Fachlogik oder Abhängigkeiten. Der identische beta.10-Funktionsstand wurde mit 365 Anwendungstests, acht Sicherungstests und zwei Vertragsprüfungen geprüft. Für 0.3.1 Paketkonsistenz, unveränderte Fachdateien, Syntax, `docs:check` und gezielte Vertrags-/Startprüfungen nachweisen. Eine erneute fachliche oder Browserabnahme wird daraus nicht abgeleitet.
 

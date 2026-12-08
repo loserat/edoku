@@ -1,5 +1,5 @@
 // Static published evidence only; never execute publisher scripts or follow arbitrary endpoints.
-const {hasIdentifier,labeledIds,labeledGtins,primaryArticle}=require('./productDocumentMatchingService');
+const {hasIdentifier,hasProductIdentifier,labeledIds,labeledGtins,primaryArticle}=require('./productDocumentMatchingService');
 const manualLabel=value=>/anleitung|manual|instruction|instruc[țţt]iuni|montage|install(?:ation|are)|operating|assembly/i.test(String(value||''));
 function decode(s){return String(s).replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&nbsp;/gi,' ').replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(_,v)=>{const n=v[0].toLowerCase()==='x'?parseInt(v.slice(1),16):Number(v);return n>0&&n<=0x10ffff?String.fromCodePoint(n):'';});}
 function cleanHtml(html){return html.replace(/<!--[\s\S]*?(?:-->|$)|<script\b[\s\S]*?(?:<\/script\s*>|$)|<style\b[\s\S]*?(?:<\/style\s*>|$)/gi,' ');}
@@ -31,6 +31,17 @@ function unavailablePage(html){
  const heading=pageContent(cleanHtml(html).match(/<h1\b[^>]*>[\s\S]*?<\/h1\s*>/i)?.[0]||'').trim();
  return /^(?:temporarily unavailable|service unavailable|vorübergehend nicht verfügbar)$/i.test(heading);
 }
+// An observed, standalone product-detail loading placeholder near download
+// labels proves only that static extraction is incomplete, never that no PDF
+// exists. Keep this deliberately narrower than a generic "loading" detector.
+function dynamicProductPage(html){
+ const clean=cleanHtml(html).replace(/<(nav|footer|svg)\b[\s\S]*?<\/\1\s*>/gi,' ');
+ for(const match of clean.matchAll(/(?:^|>)\s*Fetching(?:\s|&nbsp;)+Details\s*(?=<|$)/gi)){
+  const context=pageContent(clean.slice(Math.max(0,match.index-4096),match.index+match[0].length+4096));
+  if(/\b(?:downloads?|datenblatt|datasheets?)\b/i.test(context))return true;
+ }
+ return false;
+}
 function attrs(tag){const d=Object.create(null);for(const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+))/g)){const key=m[1].toLowerCase();if(!Object.hasOwn(d,key))d[key]=decode(m[2]??m[3]??m[4]);}return d;}
 function canonical(value){const u=new URL(value);u.hash='';u.searchParams.delete('attachment');u.searchParams.sort();return u.href;}
 function schneiderPdfArticle(url){
@@ -46,10 +57,24 @@ function schneiderProductUrls(pageUrl,sourceUrl,model){
    &&selected[2].toUpperCase()===model.toUpperCase()&&article.toUpperCase()===model.toUpperCase());
  }catch{return false;}
 }
+// Published ABB Library links can return PDFs without a .pdf path. Recognize
+// only the observed HTTPS wrapper and bounded document parameters; this is a
+// discovery route, not proof that the document exists or covers an article.
+function abbLibraryPdfEndpoint(u){
+ if(u.protocol!=='https:'||u.hostname!=='search.abb.com'||u.username||u.password||(u.port&&u.port!=='443')||!/^\/library\/Download\.aspx$/i.test(u.pathname))return false;
+ const values=new Map(),allowed=new Set(['action','documentid','documentpartid','languagecode','launchparam']);
+ for(const [name,value] of u.searchParams){const key=name.toLowerCase();if(!allowed.has(key)||values.has(key))return false;values.set(key,value);}
+ const document=values.get('documentid')||'';
+ return values.get('action')==='Launch'&&/^[a-z0-9][a-z0-9_-]{4,63}$/i.test(document)&&/[a-z]/i.test(document)&&/\d/.test(document)
+  &&(!values.has('documentpartid')||values.get('documentpartid')==='')
+  &&(!values.has('languagecode')||/^[a-z]{2}(?:[-_][a-z]{2})?$/i.test(values.get('languagecode')))
+  &&(!values.has('launchparam')||values.get('launchparam')===''||/^#page=[1-9]\d{0,4}$/.test(values.get('launchparam')));
+}
 // Only published anchors are considered. These endpoints return original PDFs
 // despite lacking a .pdf suffix; never synthesize or execute a download URL.
 function pdfEndpoint(u){
  if(u.pathname.toLowerCase().endsWith('.pdf'))return true;
+ if(abbLibraryPdfEndpoint(u))return true;
  if(schneiderPdfArticle(u.href))return true;
  if(u.hostname==='api.katalog.gira.de')return /^\/api\/datasheet\/getPDF\/[a-z]{2}_[A-Z]{2}\/\d{6}$/.test(u.pathname)&&!u.search;
  if(/(^|\.)fraenkische\.com$/i.test(u.hostname))return /^\/(?:index\.php\/)?(?:[a-z]{2}(?:-[A-Z]{2})?)\/download\/(?:pro-doc-dat|produktdatenblatt)-[a-z0-9-]+$/i.test(u.pathname)&&u.searchParams.get('mode')==='file';
@@ -66,6 +91,7 @@ function pdfEndpoint(u){
 }
 function originalPdfUrl(raw,base){
  let u=new URL(raw,base);const uri=u.searchParams.get('uri'),file=u.searchParams.get('file');
+ if(u.hostname==='search.abb.com'&&/^\/library\/Download\.aspx$/i.test(u.pathname)&&!abbLibraryPdfEndpoint(u))throw Error('Unsupported ABB library download');
  if(u.pathname.endsWith('.download')&&/^\/p\/\d+\.pdf$/.test(uri||'')&&file===uri.split('/').at(-1))u=new URL(uri,u.origin);
  // Only this observed, same-origin PDF.js wrapper may expose its original.
  if(/(^|\.)striebelundjohn\.com$/i.test(new URL(base).hostname)&&u.origin===new URL(base).origin&&u.pathname==='/libraries/pdf.js/web/viewer.html'&&file){
@@ -137,14 +163,14 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  const ownHeading=clean.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i)||clean.match(/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]\s*>/i);
  const heading=decode(ownHeading?.[1]?.replace(/<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>/g,' ')||'');
  const primary=primaryArticle(text.slice(0,3000));
- const inHeading=hasIdentifier(heading,wanted);
+ const inHeading=hasProductIdentifier(heading,wanted);
  // Systemzubehör nur mit eigenem Artikelabschnitt und exakt gebundenem Original-Link.
  const accessoryHeadings=[...clean.matchAll(/<h[2-6]\b[^>]*>([\s\S]*?)<\/h[2-6]\s*>/gi)]
-  .map(match=>pageContent(match[1])).filter(label=>label.length<=200&&hasIdentifier(label,wanted));
+  .map(match=>pageContent(match[1])).filter(label=>label.length<=200&&hasProductIdentifier(label,wanted));
  const accessoryLink=linkedPdf(clean,pageUrl,sourceUrl);
  const accessory=accessoryHeadings.length===1&&accessoryLink.linked&&hasIdentifier(accessoryLink.label,wanted)
   &&hasIdentifier(decode(new URL(sourceUrl).pathname.split('/').pop()),wanted);
- const direct=hasIdentifier(primary?.text||'',wanted);
+ const direct=hasProductIdentifier(primary?.text||'',wanted);
  // OBO publishes the type first and its distinct order number immediately
  // afterwards. Bind only that own header, exact product URL and exact PDF path.
  const headerNumber=/^\d{6,10}$/.test(wanted)&&/(^|\.)obo\.(?:de|global)$/i.test(new URL(pageUrl).hostname)
@@ -164,22 +190,22 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  // A variants page is selected by BOTH its product URL and its own exact PDF endpoint.
  // An accessory link or a matching row on an unrelated product page cannot select a product.
  const urlId=(value,id)=>hasIdentifier(decode(value).replace(/[./_-]/g,' '),id.replace(/[./_-]/g,' '));
- const selectedRow=[...clean.matchAll(/<div\b[^>]*class=[\"'][^\"']*\bactive\b[^\"']*\btable-product-item\b[^\"']*[\"'][^>]*>/gi)].some(m=>{const row=clean.slice(m.index,m.index+5000),value=row.match(/class=[\"'][^\"']*\bcms-col-ds-orderno\b[^\"']*[\"'][^>]*>([^<]+)/i)?.[1];return value&&hasIdentifier(decode(value),wanted);});
+ const selectedRow=[...clean.matchAll(/<div\b[^>]*class=[\"'][^\"']*\bactive\b[^\"']*\btable-product-item\b[^\"']*[\"'][^>]*>/gi)].some(m=>{const row=clean.slice(m.index,m.index+5000),value=row.match(/class=[\"'][^\"']*\bcms-col-ds-orderno\b[^\"']*[\"'][^>]*>([^<]+)/i)?.[1];return value&&hasProductIdentifier(decode(value),wanted);});
  const headerLines=text.split('\n').map(line=>line.trim()).filter(Boolean).slice(0,40);
  const ownHeaders=headerLines.flatMap((line,index)=>require('./productDocumentMatchingService').plain(line)===require('./productDocumentMatchingService').plain(wanted)&&/^(?:EAN|GTIN):\s*\d{13,14}\s*$/i.test(headerLines[index+1]||'')?[{line,gtin:labeledGtins(headerLines[index+1])[0]}]:[]);
- const fragmentArticle=productFragment(html,pageUrl)&&(labeledIds(text).some(x=>hasIdentifier(x.text,wanted))||ownHeaders.length===1);
- const aliasedArticle=documentModel&&labeledIds(text).some(x=>hasIdentifier(x.text,wanted));
+ const fragmentArticle=productFragment(html,pageUrl)&&(labeledIds(text).some(x=>hasProductIdentifier(x.text,wanted))||ownHeaders.length===1);
+ const aliasedArticle=documentModel&&labeledIds(text).some(x=>hasProductIdentifier(x.text,wanted));
  const selected=urlId(new URL(pageUrl).pathname,wanted)&&urlId(new URL(sourceUrl).pathname,wanted)&&(selectedRow||fragmentArticle||aliasedArticle);
  const gtinAlias=documentModel&&/^\d{13,14}$/.test(documentModel)&&(hasIdentifier(decode(new URL(pageUrl).pathname),documentModel)&&new RegExp('\\b(?:GTIN|EAN|Product code)\\b[\\s\\S]{0,180}\\b'+documentModel+'\\b','i').test(text)||selectedGtinDownload(clean,pageUrl,sourceUrl,documentModel));
  const selectedDownload=selectedDownloadArticle(clean,pageUrl,sourceUrl,wanted);
  const family=model.match(/^(.{4,})\s+\d+(?:[.,]\d+)?$/)?.[1];
- const familyAlias=documentModel&&family&&hasIdentifier(heading,family)&&labeledIds(text).some(x=>hasIdentifier(x.text,documentModel)&&hasIdentifier(text.slice(Math.max(0,x.index-120),x.index),model));
+ const familyAlias=documentModel&&family&&hasIdentifier(heading,family)&&labeledIds(text).some(x=>hasProductIdentifier(x.text,documentModel)&&hasProductIdentifier(text.slice(Math.max(0,x.index-120),x.index),model));
  const familyRow=!documentModel&&familyRowEvidence(clean,pageUrl,sourceUrl,model,heading);
  const matched=direct||inHeading||selected||accessory||headerNumber||articleRow||schneiderHeader||selectedDownload||Boolean(gtinAlias)||Boolean(familyAlias)||Boolean(familyRow);
  let sourceGtins=[];
  if(matched){
   // Keep GTIN evidence in the target's own labeled block, never a neighbour's row.
-  const ids=labeledIds(text),at=ids.find(x=>hasIdentifier(x.text,wanted));
+  const ids=labeledIds(text),at=ids.find(x=>hasProductIdentifier(x.text,wanted));
   if(at){const next=ids.find(x=>x.index>at.index);sourceGtins=labeledGtins(text.slice(at.index,Math.min(at.index+230,next?.index??Infinity)));}
   if(gtinAlias)sourceGtins=[documentModel];
   if(selected&&fragmentArticle&&ownHeaders.length===1)sourceGtins=[ownHeaders[0].gtin];
@@ -263,4 +289,4 @@ function systemManualEvidence({html,pageUrl,sourceUrl,model}){
   ||!/montageanleitung|installation\s+(?:manual|instructions)/i.test(link.label)||!hasIdentifier(link.label,heading))return null;
  return {systemModel:heading,pageArticleConfirmed:true};
 }
-module.exports={productPageLinks,pdfLinks,decode,cleanHtml,projectPageHtml,pageContent,unavailablePage,linkedPdf,productFragment,pageEvidence,familyDocumentEvidence,systemManualEvidence,schneiderProductUrls,manualLabel};
+module.exports={productPageLinks,pdfLinks,decode,cleanHtml,projectPageHtml,pageContent,unavailablePage,dynamicProductPage,linkedPdf,productFragment,pageEvidence,familyDocumentEvidence,systemManualEvidence,schneiderProductUrls,manualLabel};

@@ -229,7 +229,9 @@ app.use(createRequestLimiter());
 app.get('/werkseinstellungen/status/:resetId', (req, res) => {
   res.set('Cache-Control', 'no-store').json({ state: factoryReset.status(req.params.resetId) });
 });
-app.use(createBodyLimiter());
+// MCP has its own authenticated user/global admission and 256-KiB body limit.
+// A shared-IP form limit must not reject MCP reads as GUI write requests.
+app.use(createBodyLimiter({ delegatedPaths: ['/mcp'] }));
 app.use((req, res, next) => {
   if (resetting) return res.status(503).set('Retry-After', '5').send('edoku wird zurückgesetzt. Bitte kurz warten und anschließend neu anmelden.');
   next();

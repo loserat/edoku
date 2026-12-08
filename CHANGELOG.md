@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.12 – Herstellerquellen und zuverlässige Fortsetzung
+
+- Vollständige Modellkennungen einschließlich unmittelbar verbundener Präfix-/Suffixbestandteile unterscheiden; Produktprüfung V21 trennt frühere Prüfcaches von aktuellen Prüfungen.
+- Eindeutig beschriftete eigene Artikelköpfe in Original-PDFs erkennen; ähnliche Kennungen, gemischte Artikelköpfe und unbestätigte Varianten weiterhin sperren.
+- Tatsächliche Browserbelege mit sicher nachgeladenem Herstelleroriginal und exakt gebundenem PDF-Hash auch über Remote-MCP prüfen; beobachtete Herkunft und zusätzliche manuelle Quellenprüfung sichtbar halten.
+- Bekannte Umlaut-/Transliterationsformen registrierter Hersteller kontrolliert erkennen; Administratorprofile und Quellensperren erhalten.
+- Tatsächlich veröffentlichte ABB-Library-Downloadlinks ohne PDF-Dateiendung als Kandidaten ermitteln; Original-, Artikel- und Variantenprüfung bleiben erforderlich.
+- Eigene veröffentlichte Produktdownloads vor Zubehör-Datenblättern auffindbar halten, auch wenn der Original-Link keinen sichtbaren Text trägt.
+- Vorhandene Identitätsfragen trotz gefüllter Grundbezeichnung wiederverwenden, wenn die konkrete Variante weiterhin ungeklärt ist.
+- Eindeutig dynamische Hersteller-Downloads als technische Leselücke statt bewiesenen PDF-Nichtfund ausweisen.
+- Remote-MCP durch seine authentifizierten Arbeits-/Bodygrenzen schützen; zusätzliche GUI-IP-Schreibgrenze nicht auf MCP-Leseaufrufe anwenden.
+- Bestehende Daten, Quellenhistorie und Dateifreigaben erhalten. Keine automatische Artikelentscheidung oder Dateifreigabe.
+
 ## 0.8.11 – Werkseinstellungen unter Erweitert
 
 Der Reset-Einstieg steht für Systemadmins am Ende von Einstellungen → System unter dem standardmäßig geschlossenen Bereich „Erweitert“. Er liegt außerhalb der normalen Einstellungsformulare und ist erst nach bewusstem Öffnen sichtbar. Das Öffnen löscht und speichert nichts; Passwort, Vorschau und ausdrückliche Löschbestätigungen bleiben unverändert. Keine Änderung an Resetlogik, Daten, API/MCP oder Datenbankschema.

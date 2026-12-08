@@ -2,7 +2,31 @@
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.31.0**, MCP **3.32.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.32.0**, MCP **3.33.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+
+## Browser-Originale über Hersteller-URL
+
+Ab API 3.32.0 / MCP 3.33.0 kann ein tatsächlicher `metadata.browserSource` auch ohne lokalen `filePath` übergeben werden, wenn `metadata.sourceUrl` das unveränderte öffentlich erreichbare Original bezeichnet. Dafür verwenden API und Remote-MCP den bestehenden JSON-Weg `manufacturer-documents`. Der Server lädt die PDF über denselben begrenzten HTTPS-/DNS-/Redirect-/PDF-Prüfweg wie andere Herstelleroriginale. Beide Quellen müssen vorab zur registrierten gemeinsamen Herstellerwurzel passen; die geladenen Originalbytes müssen exakt den im Browserbeleg angegebenen SHA-256 besitzen.
+
+Das macht den DOM-Beleg nicht zu einer unabhängig bestätigten Herstellerseite: `sourceAssurance=client_browser_observation`, Browserbelegkennung und `manualSourceReviewRequired` bleiben auch in kompakten MCP-Antworten sichtbar. Tatsächlich beobachteter DOM-Link, Aufnahmealter, öffentliche Quellen, Artikel-/Variantenpassung und zusätzliche manuelle Quellenbestätigung je Datei bleiben Pflicht. Keine Cookies, Skripte oder Loginformulare. Keine fremden Domains, privaten Redirect-Ziele oder geänderten Dateien als Ersatz akzeptieren.
+
+Lokale Browseroriginale mit `filePath` und Multipart-Uploads behalten ihren bisherigen Weg. Remote-MCP bleibt ohne Zugriff auf lokale Serverdateien und erhält keinen allgemeinen Dateiupload. Unveränderte Eingabefelder und Werkzeugzahl; keine automatische Artikelentscheidung oder Dateifreigabe.
+
+## Herstellerlinks V6 und zuverlässige Fortsetzung
+
+Produktprüfung V21 bindet Modellbelege an die vollständige Kennung einschließlich unmittelbar verbundener Präfixe und Suffixe. Eine längere Kennung bestätigt keine kürzere andere Ausführung. Die neue Regelkennung trennt alte Prüfcaches von einer aktuellen Prüfung; bestehende Freigaben und Originale werden nicht verändert. [Prüfgrenzen](PRODUKTPRUEFUNG.md#vollständige-modellkennungen-v21).
+
+Veröffentlichte ABB-Library-Links über `https://search.abb.com/library/Download.aspx` können trotz fehlender PDF-Dateiendung Kandidaten liefern. Die Ermittlung akzeptiert ausschließlich den festgelegten Host/Pfad und eindeutig begrenzte Dokumentparameter. Keine Downloadadresse wird geraten oder aus fremden Quellen zusammengesetzt. Ein gefundener Link belegt weder Erreichbarkeit noch Artikelpassung; die reguläre Original-PDF-/Artikel-/Variantenprüfung und manuelle Einzelentscheidung bleiben erforderlich. Ein veralteter 404-Link bleibt gesperrt.
+
+Veröffentlichte Dateien unter dem eigenen konkreten Produktpfad bleiben auch bei leerem Linktext vor Zubehör-Datenblättern erreichbar. Die Auswahl von höchstens drei Kandidaten darf eine solche eigene Originaladresse nicht allein wegen fremder Beschriftungen „Data sheet“ verdrängen. Fremde Hosts und bloße ähnliche Pfadpräfixe erhalten diesen Vorrang nicht; die Priorisierung ersetzt keine Artikel- oder PDF-Prüfung.
+
+Bekannte Umlaut-/Transliterationsformen desselben Herstellers werden für registrierte Publisher kontrolliert gleich behandelt. Exakte Administratorprofile und ausdrückliche Sperren haben Vorrang. Fremde Domains und ähnlich geschriebene unbekannte Hersteller bleiben unbestätigt; Gerätehersteller werden nicht umbenannt. Eine gespeicherte Herkunftssperre wird nur bei nachweislich verändertem Vertrauensbefund wieder bearbeitbar.
+
+Eine bereits registrierte Identitäts-/Variantenfrage bleibt offen, wenn für genau diese Geräteposition eine gespeicherte Identitätsklärung vorliegt, auch bei gefüllter Grundbezeichnung. `execution.questionBatch` verwendet ihre ursprüngliche Kennung mit `registered=true`. Tatsächlich gelöste Pflichtfelder und bestätigte Entscheidungen bleiben gelöst; Lesen erzeugt keine neue Frage und keine Antwort.
+
+Der kanonische Remote-Endpunkt `/mcp` verwendet die bereits vorhandenen eigenen authentifizierten Grenzen: höchstens acht laufende Anfragen insgesamt, zwei je Benutzer und 256 KiB pro Body. Die vorgelagerte Formular-IP-Grenze darf lesende MCP-POSTs nicht zusätzlich als GUI-Schreibanfragen abweisen. `MCP_BUSY` und `Retry-After` bleiben verbindlich; bei unbekanntem Ausgang keine Schreibaktion blind wiederholen. Die Schutzgrenzen normaler Formular-/Upload-Anfragen bleiben erhalten.
+
+Ein eindeutig erkannter dynamischer Produkt-/Downloadplatzhalter ohne gebundenen statischen Kandidaten liefert `SOURCE_DYNAMIC_CONTENT`: technische Lesesperre mit Zuständigkeit für den Browser-/Alternativquellenweg. Daraus wird kein bewiesener PDF-Nichtfund und keine erneute Frage nach einer bereits bekannten Artikelnummer. Ein daneben vorhandener passender statischer Download bleibt regulär nutzbar.
 
 ## Quellen-/Prüfkorrekturen V20
 
