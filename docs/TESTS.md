@@ -1,5 +1,22 @@
 # Tests
 
+## Prüfstand 0.8.13 – 08.12.2026
+
+Der Stand wurde mit getrennten Testdaten geprüft und lokal nach vollständiger Sicherung sowie getrennter Wiederherstellungsprobe aktiviert. HTTP-API **3.33.0**, MCP **3.34.0**, Produktprüfung **V22** und Linkermittlung **V7** gehören dazu.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Node-Anwendungstests | **752 bestanden**, null Fehler; ein optionaler Wiederholungstest mit privat bereitgestelltem OBO-Original übersprungen |
+| Zusätzliche Node-Vertrags-/Dokumentationstests | **2 bestanden** |
+| Python-Sicherungsprüfungen und Sicherungsstatus | **8 + 1 bestanden** |
+| MCP-Startertests | **8 bestanden** |
+| Native APFS-Wartung auf macOS | **5/5 bestanden** |
+| Quellprüfung und Dokumentationsvertrag | `npm run check` und `npm run docs:check` erfolgreich |
+
+Die neuen Regressionen prüfen ausgewählte Artikel in Herstellertabellen, vollständige Artikelnummern mit Bindestrichen, eng gebundene Artikel-/GTIN-Belege auf späteren PDF-Seiten und begrenzte Exportantworten einschließlich älterer Wiederholungsbelege und lückenloser Seitenabfragen. Mehrdeutige Tabellen, Nachbarartikel und widersprüchliche Varianten bleiben gesperrt.
+
+Zwei echte Herstelleroriginale wurden über den tatsächlichen Remote-MCP-Transport in **getrennten synthetischen Projekten** als offene Vorschläge angelegt. Diese Probe erzeugte keine Vorschläge im Liveprojekt und keine Dateifreigaben. Browser-Quellenbestätigung und manuelle Einzelprüfung bleiben erforderlich. Die lokale Aktivierung erhielt sämtliche Zeilen aller **21 Datenbanktabellen**, Dateien, Rechercheoriginale, Zugänge und Dateientscheidungen. Der tatsächliche Online-Nachtest wird getrennt dokumentiert; diese technischen Nachweise ersetzen keine fachliche Anlagenabnahme.
+
 ## Prüfstand 0.8.12 – 08.12.2026
 
 Der bereinigte Stand wurde mit getrennten Testdaten geprüft und anschließend lokal aktiviert und als gesund verifiziert. HTTP-API **3.32.0**, MCP **3.33.0**, Produktprüfung **V21** und Linkermittlung **V6** gehören zu diesem Stand.

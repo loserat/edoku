@@ -1,5 +1,14 @@
 # Release Notes
 
+## 0.8.13 – Produktseiten und kompakte Exportaufträge
+
+Eindeutige ausgewählte Artikel in beschrifteten Hersteller-Tabellenfragmenten und vollständige Produkt-/PDF-Pfade mit internen Bindestrichen werden erkannt. Ganze Artikelkennung, Original-Link sowie Hersteller-/PDF-/Variantenprüfung bleiben erforderlich; Browserbelege benötigen weiterhin die zusätzliche manuelle Quellenbestätigung.
+
+API und MCP liefern Exportliste, Einzelstatus und Schreibantworten kompakt, auch für alte gespeicherte Wiederholungsergebnisse. Bytebewusste Seiten liefern einen tatsächlichen Folgeoffset. Vollständige gespeicherte Berichte und bisherige GUI-Wege bleiben erhalten; aktuelle Detailabrufe sind klar von historischen Snapshots getrennt. Das Antwortlimit wird nicht angehoben.
+
+App 0.8.13, HTTP-API 3.33.0, MCP 3.34.0, Produktprüfung V22 und Herstellerlinks V7. Bestehende Daten, Quellen und Freigaben bleiben erhalten; keine Datenmigration oder automatische Dateifreigabe.
+
+
 ## 0.8.12 – Herstellerquellen und zuverlässige Fortsetzung
 
 Die Produktprüfung V21 unterscheidet vollständige Kennungen von abweichenden Präfix-/Suffixvarianten. Frühere positive Prüfcaches werden für neue Prüfungen nicht als aktueller Befund übernommen; bereits erteilte Freigaben bleiben erhalten.

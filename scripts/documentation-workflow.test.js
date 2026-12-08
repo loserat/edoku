@@ -571,7 +571,9 @@ test("Dokumentationsablauf: MCP-Projektanlage, konkrete Lücken und Pflichtunter
       const ui = await reviewer(f.base, f.password, projectId); await ui.page(`/assistent/auftraege/${rejectedJob}/dateien/${document.id}`);
       assert.equal((await ui.post(`/assistent/auftraege/${rejectedJob}/dateien/${document.id}/ablehnen`, {})).status, 302);
       const blocked = await waitForExport(["waiting_input"], queued);
-      assert.ok(blocked.result.readiness.issues.some(issue => issue.code === "REQUIRED_DOCUMENT_MISSING"));
+      assert.ok(blocked.result.readiness.counts.missingRequirements > 0);
+      const missing = (await request(`/projects/${projectId}/documentation-status?assistantJobId=${rejectedJob}&view=compact&section=issues&limit=10`)).data.data;
+      assert.ok(missing.items.some(issue => issue.code === "REQUIRED_DOCUMENT_MISSING"));
       assert.equal(blocked.attempt, 0); assert.equal(blocked.files.length, 0);
       await call("edoku_cancel_export", { projectId, exportId: queued });
     });

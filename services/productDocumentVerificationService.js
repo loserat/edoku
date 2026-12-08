@@ -11,7 +11,7 @@ const {assertSafePath}=require('./pathService');
 const {resolveDeviceReferences,referenceKey}=require('./deviceDocumentService');
 const store=require('./projectDataStoreService');
 const {fault}=require('../src/api/validation');
-const POLICY='manufacturer_pdf_article_variant_v21';
+const POLICY='manufacturer_pdf_article_variant_v22';
 function retryCompatibilityAfterPolicyChange(record,target){
  const v=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
  return record.outcome==='blocked'&&(!v||Number(v)<17)&&/^OBO(?: Bettermann)?$/i.test(target.manufacturer)&&target.model==='GK-OTGRW'&&/^passend für GK-\d{5}(?:RW|CW|LGR)$/.test(target.variant||'')

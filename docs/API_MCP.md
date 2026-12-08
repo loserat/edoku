@@ -2,7 +2,15 @@
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.32.0**, MCP **3.33.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.33.0**, MCP **3.34.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+
+## Kompakte Exportaufträge und Produktseiten V22
+
+Ab API **3.33.0** / MCP **3.34.0** geben Exportliste, Einzelstatus und Schreibantworten einen kompakten Auftragsstand zurück. Gespeicherte vollständige Bereitschaftsberichte und vorhandene Wiederholungsbelege bleiben erhalten. Auch ältere große Wiederholungsantworten werden erst am API-Rückgaberand auf dieselbe kompakte Darstellung projiziert; sie erzeugen keinen weiteren Exportauftrag.
+
+Die Liste liefert `returned`, `hasMore` und `nextOffset`. Bei weiteren Seiten den tatsächlich gelieferten `nextOffset` verwenden: das Bytebudget kann eine Seite vor der angeforderten Anzahl beenden. Das MCP-Antwortlimit bleibt unverändert. Kompakte Bereitschaft enthält Status und Zähler; `currentReadiness` führt zum aktuellen Projektstatus. Dieser Abruf ist ausdrücklich kein identischer historischer Exportsnapshot. Der vollständige gespeicherte Bericht bleibt intern und für die bisherigen GUI-Wege erhalten.
+
+Produktprüfung **V22** und Herstellerlinks **V7** erkennen eindeutige sichtbare Auswahl-/Typzellen einschließlich begrenzter Tabellenfragmente sowie vollständig benannte Artikel mit internen Bindestrichen im veröffentlichten Hersteller-Produkt-/PDF-Pfad. Quellenwurzel, eindeutige Auswahl, ganze Kennung und echter Original-Link bleiben Pflicht. Nachbarartikel, Familien-PDFs ohne passende Bindung, fremde Herkunft und Variantenkonflikte bleiben gesperrt. Browserbelege behalten Hash-/Altersbindung und zusätzliche manuelle Quellenbestätigung. [Prüfregeln](PRODUKTPRUEFUNG.md#produktseitenbindung-v22).
 
 ## Browser-Originale über Hersteller-URL
 

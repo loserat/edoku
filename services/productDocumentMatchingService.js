@@ -31,6 +31,28 @@ function labeledGtins(text){
   for(const n of m[0].matchAll(/(?<![\p{L}\p{N}])\d{13,14}(?![\p{L}\p{N}])/gu))result.push(n[0]);
  return [...new Set(result)];
 }
+function equivalentSkuGtinEvidence(pages,target,current,publishers){
+ const sku=target.documentModel||target.model,expected=target.sourceGtins?.length===1?target.sourceGtins[0]:null;
+ if(!current||!/^\d{4,12}$/.test(sku)||!/^\d{13,14}$/.test(expected||''))return null;
+ const candidates=[];
+ for(const page of pages){
+  // "Packaging type" is a different property, not an identity label "Type".
+  // Only an explicitly headed identity field can bind/contradict this block.
+  const ids=labeledIds(page.text).filter(id=>/^[ \t]*$/.test(page.text.slice(page.text.lastIndexOf('\n',id.index-1)+1,id.index))),own=ids.some(id=>plain(id.text)===sku&&hasProductIdentifier(id.text,sku));
+  if(!own)continue;
+  // Only another unequivocal block for the SAME complete SKU is equivalent.
+  // A different model/SKU or named manufacturer cannot be skipped to borrow GTIN.
+  if(ids.some(id=>plain(id.text)!==sku||!hasProductIdentifier(id.text,sku))||[...page.text.matchAll(/\b(?:Hersteller|Manufacturer)\s*:\s*([^\n]{1,100})/gi)].some(m=>!publishers.some(name=>hasIdentifier(m[1],name))))return null;
+  const gtins=labeledGtins(page.text);
+  if(!gtins.length)continue;
+  if(gtins.length!==1||gtins[0]!==expected)return null;
+  if(target.variant&&!String(target.variant).split(/\s*[·;]\s*/).every(part=>variantFound(page.text,part)||dimensionEvidence(page.text,part,target)))return null;
+  candidates.push(page);
+ }
+ // Keep the original article's variant evidence as an additional constraint.
+ // The selected page itself binds both its SKU and the source-confirmed GTIN.
+ return candidates.length?{...current,page:candidates[0].page,text:candidates[0].text,variantText:current.variantText??current.text}:null;
+}
 function primaryArticle(text){
  return labeledIds(text).find(x=>!/^\s*(?:EUR\b|Preis\b|Price\b|Raum\b|Room\b|Anzahl\b|Quantity\b|GTIN\s*$|EAN\s*$)/i.test(x.text));
 }
@@ -315,6 +337,9 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
   }
   const variant=t.variant||'';
   const genericModelConflict=Boolean(evidence?.identity?.model&&t.pageModel&&normal(evidence.identity.model).replace(/\s/g,'')!==normal(t.pageModel).replace(/\s/g,''));
+  if(evidence&&!brandInPdf&&!manual&&!truncated&&sourceLinked&&t.pageArticleConfirmed&&!modelCodeConflict&&!genericModelConflict&&['pdf_article','pdf_article_table','pdf_labeled_table'].includes(via)&&!labeledGtins(evidence.text).some(gtin=>t.sourceGtins?.includes(gtin))){
+   evidence=equivalentSkuGtinEvidence(pages,t,evidence,publishers)||evidence;
+  }
   const originalEvidence=evidence?.text;
   if(evidence){const sku=evidence.text.match(/Artikelnummer\s*:\s*(\d{6,})/i)?.[1];if(sku)for(const p of pages){const ids=[...p.text.matchAll(/Artikelnummer\s*:\s*(\d{6,})/gi)].map(m=>m[1]);if(ids.length&&ids.every(id=>id===sku))evidence.text+='\n'+verticalDimensions(p.text);}}
   // A graphical logo is acceptable only with the exact labeled PDF article AND

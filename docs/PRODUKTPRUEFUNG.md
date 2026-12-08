@@ -1,5 +1,13 @@
 # Herstellerunterlagen prüfen
 
+## Produktseitenbindung V22
+
+Produktregel `manufacturer_pdf_article_variant_v22` erkennt eindeutig beschriftete eigene Produktwerte auch in beobachteten Tabellenfragmenten. Eine zweisprachige Feldbeschriftung wie „Typ description“ ist ein Label; die tatsächliche Kennung muss in der zugehörigen eigenen Wertzelle stehen. Sichtbare Artikelauswahl, ganzer Typwert und tatsächlich veröffentlichter eigener PDF-Link müssen zusammenpassen. Eine Strukturergänzung beim Lesen darf keine neuen Belege, Artikelwerte oder Links erfinden. Eine eindeutig ausgewählte eigene Artikelnummer darf als belegte Dokumentkennung geführt werden; der ursprüngliche Gerätetyp wird dadurch nicht umgeschrieben. Ein zusätzliches EAN-/GTIN-Feld zählt nur, wenn es sichtbar und eindeutig derselben Artikelauswahl zugeordnet ist. Der bestehende abschließende Hersteller-/GTIN-Abgleich bleibt maßgeblich. Steht der GTIN erst auf einer späteren PDF-Seite, darf ausschließlich ein eindeutig eigener, gleichlautend beschrifteter SKU-Block mit passendem GTIN ergänzen. Fremde Identitäten, Hersteller, widersprüchliche GTINs und unbestätigte Varianten bleiben gesperrt; ursprüngliche Variantenbelege bleiben zusätzlich verbindlich. Mehrdeutige Tabellen und Nachbarzellen bleiben unbestätigt.
+
+Der begrenzte Hersteller-Produkt-/PDF-Weg unterstützt interne alphanumerische Bindestrichsegmente einer vollständigen Kennung. Veröffentlichter Originalanker, exakte Modellgleichheit, HTTPS, Host, Ursprung und Landes-/Sprachpfad bleiben bindend. Kodierte Trenner, Teilkennungen, andere Artikel, fremde Herkunft und bloße Familienpfade bestätigen keinen Treffer. Keine Downloadadresse wird zusammengesetzt oder geraten.
+
+Die neue Richtlinienkennung trennt alte Prüfcaches von einer aktuellen Prüfung. Originalbytes und bestehende Freigaben bleiben erhalten; die endgültige PDF-, Hersteller-, Artikel- und Variantenprüfung ist weiterhin erforderlich. Beobachtete Browserquellen bleiben ausdrücklich als solche gekennzeichnet und benötigen zusätzliche manuelle Quellenbestätigung je Datei.
+
 ## Vollständige Modellkennungen V21
 
 Produktregel `manufacturer_pdf_article_variant_v21` unterscheidet eine vollständige Kennung von einer längeren Kennung mit unmittelbar verbundenen Modell-/Variantenbestandteilen. Beispielsweise bestätigen weder `MOD-100-L` noch `X-MOD-100` das Ziel `MOD-100`; dasselbe gilt für verbundene Bestandteile mit Schrägstrich, Unterstrich, Punkt oder typografischem Strich. Zulässige Trennzeichen und Zwischenräume innerhalb derselben Kennung bleiben unterstützt. Der allgemeine Hersteller-/Textabgleich wird dadurch nicht pauschal eingeschränkt.

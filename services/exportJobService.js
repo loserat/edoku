@@ -15,6 +15,38 @@ const { parse, fault } = require("../src/api/validation");
 const { id, exportJobInput } = require("../src/api/schemas");
 
 const activeStates = ["queued", "waiting_input", "waiting_review", "running"];
+const pick = (value, fields) => Object.fromEntries(fields.filter(key => value?.[key] !== undefined).map(key => [key, value[key]]));
+const summaryFields = ["entries", "files", "present", "missing", "invalid", "unchecked", "required", "requiredMissing", "pages", "photoWarnings", "complete"];
+function compactExportJob(value) {
+  // This is a read projection only. Keep the persisted snapshot and GUI result intact,
+  // and apply the same projection to old idempotency receipts after their lookup.
+  const result = value.result;
+  const compact = { ...pick(value, ["id", "projectId", "assistantJobId", "state", "attempt", "inputRevision", "createdAt", "updatedAt", "errorCode", "files", "current", "professionalApproval"]), result: null };
+  if (result) {
+    compact.result = pick(result, ["summary", "pages", "unassignedFiles", "files"]);
+    if (result.missingOutputs || result.missingOutputCount !== undefined) compact.result.missingOutputCount = result.missingOutputCount ?? result.missingOutputs.length;
+    if (result.readiness) {
+      const source = result.readiness, rows = name => source[name] || [], requirements = rows('requirements');
+      compact.result.readiness = {
+        ...pick(source, ["projectId", "revision", "canGenerate", "inputComplete", "reviewComplete", "technicalExportComplete", "professionalApproval", "firestopDocumentation", "datasheets"]),
+        ...(source.progress ? { progress: require('./documentationProgressService').compactProgress(source.progress) } : {}),
+        counts: source.counts || {
+          issues: rows('issues').length, questions: rows('issues').filter(row => row.code === 'ANSWER_REQUIRED').length,
+          suggestedQuestions: rows('suggestedQuestions').length, pendingDocuments: rows('pendingDocuments').length,
+          requirements: requirements.length, fulfilledRequirements: requirements.filter(row => row.fulfilled && row.applicable !== false).length,
+          missingRequirements: requirements.filter(row => !row.fulfilled && row.applicable !== false).length,
+          inactiveRequirements: requirements.filter(row => row.applicable === false).length,
+          missingOutputs: source.export.missingOutputCount ?? source.export.missingOutputs.length
+        },
+        export: { ...pick(source.export, [...summaryFields, 'latestExportId']), missingOutputCount: source.export.missingOutputCount ?? source.export.missingOutputs.length }
+      };
+    }
+  }
+  compact.currentReadiness = { scope: 'current_project', tool: 'edoku_documentation_status', arguments: {
+    projectId: value.projectId, ...(value.assistantJobId ? { jobId: value.assistantJobId } : {}), view: 'compact', section: 'summary', limit: 1
+  } };
+  return compact;
+}
 function createExportJobService(root, { db = connection(), audit, checkStorage = async () => {}, now = Date.now,
   intervalMs = 1500, leaseMs = 30000, maxSourceBytes = 512 * 1024 ** 2, maxArtifactBytes = 2 * 1024 ** 3,
   generate = generateCompleteDocumentation } = {}) {
@@ -60,6 +92,14 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
   function list(userId, projectId) {
     authorize(userId, projectId);
     return exists() ? db.prepare("SELECT * FROM documentation_exports WHERE user_id=? AND project_id=? ORDER BY created_at DESC,id LIMIT 100").all(userId, projectId).map(publicRow) : [];
+  }
+  function listPage(userId, projectId, query) {
+    authorize(userId, projectId);
+    const total = exists() ? db.prepare("SELECT count(*) n FROM documentation_exports WHERE user_id=? AND project_id=?").get(userId, projectId).n : 0;
+    const rows = total ? db.prepare("SELECT * FROM documentation_exports WHERE user_id=? AND project_id=? ORDER BY created_at DESC,id LIMIT ? OFFSET ?").all(userId, projectId, query.limit, query.offset) : [];
+    const page = require('./statusQueryService').statusPage({}, rows, { ...query, offset: 0 }, row => compactExportJob(publicRow(row)));
+    const next = query.offset + page.returned;
+    return { ...page, total, offset: query.offset, hasMore: next < total, nextOffset: next < total ? next : null };
   }
   function create(userId, projectId, input, { exportId, tokenId = null, actorId = userId } = {}) {
     authorize(userId, projectId);
@@ -269,6 +309,6 @@ function createExportJobService(root, { db = connection(), audit, checkStorage =
     return { path: target, name: artifact.name };
   }
   async function withProjectPaused(userId,projectId,work){const key=pauseKey(userId,projectId);pausedProjects.set(key,(pausedProjects.get(key)||0)+1);try{await processing;return await work();}finally{const count=pausedProjects.get(key)-1;if(count)pausedProjects.set(key,count);else pausedProjects.delete(key);wake();}}
-  return { withProjectPaused, create, get, list, cancel, retry, file, start, stop, tick };
+  return { withProjectPaused, create, get, list, listPage, cancel, retry, file, start, stop, tick };
 }
-module.exports = { createExportJobService };
+module.exports = { createExportJobService, compactExportJob };

@@ -31,7 +31,14 @@ const compactReadiness = readiness.pick({ projectId: true, revision: true, canGe
 });
 const statusResponse = z.union([readiness, compactReadiness]);
 const artifact = z.object({ kind: z.enum(["pdf", "zip", "report"]), name: z.string(), bytes: z.number().int().nonnegative(), sha256: z.string().regex(/^[a-f0-9]{64}$/) });
-const exportResult = z.object({ readiness: readiness.optional(), summary: summary.optional(), pages: z.number().int().nonnegative().optional(), missingOutputs: z.array(missingOutput).optional(), unassignedFiles: z.number().int().nonnegative().optional(), files: z.array(artifact).optional() });
-const exportJob = z.object({ id, projectId: id, assistantJobId: id.nullable(), state: z.enum(["queued", "waiting_input", "waiting_review", "running", "succeeded", "incomplete", "failed", "cancelled", "stale"]), attempt: z.number().int().nonnegative(), inputRevision: z.string().nullable(), createdAt: z.string(), updatedAt: z.string(), errorCode: z.string().nullable(), result: exportResult.nullable(), files: z.array(artifact), current: z.boolean(), professionalApproval: z.literal("not_assessed") });
+const exportReadiness = readiness.pick({ projectId: true, revision: true, canGenerate: true, inputComplete: true, reviewComplete: true, technicalExportComplete: true, professionalApproval: true, firestopDocumentation: true, datasheets: true }).extend({
+  progress: require('./progressSchemas').compact.optional(), counts: compactReadiness.shape.counts,
+  export: summary.extend({ missingOutputCount: count, latestExportId: id.nullable() })
+});
+const exportResult = z.object({ readiness: exportReadiness.optional(), summary: summary.optional(), pages: count.optional(), missingOutputCount: count.optional(), unassignedFiles: count.optional(), files: z.array(artifact).optional() });
+const exportJob = z.object({ id, projectId: id, assistantJobId: id.nullable(), state: z.enum(["queued", "waiting_input", "waiting_review", "running", "succeeded", "incomplete", "failed", "cancelled", "stale"]), attempt: count, inputRevision: z.string().nullable(), createdAt: z.string(), updatedAt: z.string(), errorCode: z.string().nullable(), result: exportResult.nullable(), files: z.array(artifact), current: z.boolean(), professionalApproval: z.literal("not_assessed"),
+  currentReadiness: z.object({ scope: z.literal('current_project'), tool: z.literal('edoku_documentation_status'), arguments: z.object({ projectId: id, jobId: id.optional(), view: z.literal('compact'), section: z.literal('summary'), limit: z.literal(1) }) })
+});
+const exportPage = page(exportJob).extend({ limit: z.number().int().min(1).max(10), returned: count, hasMore: z.boolean(), nextOffset: count.nullable() });
 const envelope = data => z.object({ success: z.literal(true), data, requestId: z.string().uuid(), continuation:record.optional() });
-module.exports = { record, page, project, projectSummary, identity, position, deviceList, deviceDetail, serviceAreas, system, systemCatalog, systemReceipt, matrixEntry, proposal, withdrawalReceipt, jobSummary, job, summary, readiness, compactReadiness, statusResponse, exportJob, envelope };
+module.exports = { record, page, project, projectSummary, identity, position, deviceList, deviceDetail, serviceAreas, system, systemCatalog, systemReceipt, matrixEntry, proposal, withdrawalReceipt, jobSummary, job, summary, readiness, compactReadiness, statusResponse, exportJob, exportPage, envelope };

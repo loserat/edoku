@@ -44,16 +44,18 @@ function dynamicProductPage(html){
 }
 function attrs(tag){const d=Object.create(null);for(const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+))/g)){const key=m[1].toLowerCase();if(!Object.hasOwn(d,key))d[key]=decode(m[2]??m[3]??m[4]);}return d;}
 function canonical(value){const u=new URL(value);u.hash='';u.searchParams.delete('attachment');u.searchParams.sort();return u.href;}
+const schneiderArticleCode=value=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(value)&&value.length>=4&&value.length<=40;
 function schneiderPdfArticle(url){
  const u=new URL(url);
  if(u.protocol!=='https:'||!['se.com','www.se.com'].includes(u.hostname)||u.username||u.password||u.port)return null;
- return u.pathname.match(/^\/[a-z]{2}\/[a-z]{2}\/product\/download-pdf\/([a-z0-9]{4,40})\/?$/i)?.[1]||null;
+ const article=u.pathname.match(/^\/[a-z]{2}\/[a-z]{2}\/product\/download-pdf\/([a-z0-9-]{4,40})\/?$/i)?.[1];
+ return article&&schneiderArticleCode(article)?article:null;
 }
 function schneiderProductUrls(pageUrl,sourceUrl,model){
  try{
   const page=new URL(pageUrl),pdf=new URL(sourceUrl),article=schneiderPdfArticle(pdf.href);
-  const selected=page.pathname.match(/^(\/[a-z]{2}\/[a-z]{2})\/product\/([a-z0-9]{4,40})(?:\/[^/]+)?\/?$/i);
-  return Boolean(article&&selected&&page.origin===pdf.origin&&pdf.pathname.startsWith(selected[1]+'/product/download-pdf/')
+  const selected=page.pathname.match(/^(\/[a-z]{2}\/[a-z]{2})\/product\/([a-z0-9-]{4,40})(?:\/[^/]+)?\/?$/i);
+  return Boolean(article&&selected&&schneiderArticleCode(selected[2])&&!page.username&&!page.password&&!page.port&&page.origin===pdf.origin&&pdf.pathname.startsWith(selected[1]+'/product/download-pdf/')
    &&selected[2].toUpperCase()===model.toUpperCase()&&article.toUpperCase()===model.toUpperCase());
  }catch{return false;}
 }
@@ -159,6 +161,9 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  if(generic.state==='ambiguous')return {matched:false,text,sourceGtins:[],reason:'ambiguous_article_table',via:'labeled_product_table'};
  if(generic.state==='limited')return {matched:false,text,sourceGtins:[],reason:'product_table_layout_limit',via:'labeled_product_table'};
  if(generic.state==='unbound')return {matched:false,text,sourceGtins:[],reason:'article_row_pdf_not_linked',via:'labeled_product_table'};
+ const selectedProperties=selectedPropertyArticle(clean,pageUrl,sourceUrl,wanted);
+ if(selectedProperties?.state==='matched')return {matched:true,text,sourceGtins:selectedProperties.sourceGtins,pageModel:selectedProperties.model,...(selectedProperties.sku!==wanted?{documentModel:selectedProperties.sku}:{}),via:'selected_product_properties'};
+ if(selectedProperties)return {matched:false,text,sourceGtins:[],reason:selectedProperties.state==='ambiguous'?'ambiguous_article_table':selectedProperties.state==='unbound'?'article_row_pdf_not_linked':'manufacturer_page_article_not_confirmed',via:'selected_product_properties'};
  if(generic.state==='matched')return {matched:true,text,sourceGtins:/^\d{13,14}$/.test(generic.evidence.identity.gtin||'')?[generic.evidence.identity.gtin]:[],...(generic.evidence.identity.model?{pageModel:generic.evidence.identity.model}:{}),...(generic.evidence.identity.sku&&generic.evidence.identity.sku!==wanted?{documentModel:generic.evidence.identity.sku}:{}),via:'labeled_product_table'};
  const ownHeading=clean.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i)||clean.match(/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]\s*>/i);
  const heading=decode(ownHeading?.[1]?.replace(/<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>/g,' ')||'');
@@ -212,6 +217,42 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  }
  if(familyRow)sourceGtins=familyRow.gtins;
  return {matched:matched&&!familyRow?.familyTarget,text,sourceGtins,...(familyRow?.article?{documentModel:familyRow.article}:{}),...(familyRow?.familyTarget?{familyTarget:familyRow.familyTarget}:{}),via:familyRow?'manufacturer_family_row':inHeading?'product_heading':selected||selectedDownload?'selected_product_download':accessory?'accessory_document':headerNumber||schneiderHeader?'product_header_article':articleRow?'manufacturer_article_table':gtinAlias?'confirmed_gtin_alias':'primary_article'};
+}
+function selectedPropertyArticle(html,pageUrl,sourceUrl,wanted){
+ // A selected product's explicit two-cell type field also occurs as a genuine
+ // standalone TR browser excerpt. Never flatten its label into a free mention.
+ const selections=[...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p\s*>/gi)]
+  .map(m=>pageContent(m[1]).trim().match(/^(?:Selected\s+Article|Ausgewählter\s+Artikel)\s*:\s*(\d{4,16})$/i)?.[1]).filter(Boolean);
+ if(!selections.length)return null;
+ const allRows=[...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)]
+  .map(m=>({start:m.index,end:m.index+m[0].length,cells:[...m[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)].map(c=>pageContent(c[1]).trim())}));
+ const rows=allRows.filter(r=>r.cells.length===2&&/^(?:Typ(?:e)?\s+description|Typbeschreibung|Typbezeichnung|Type\s+designation)$/i.test(r.cells[0]));
+ if(!rows.length)return null;
+ if(selections.length!==1||rows.length!==1)return {state:'ambiguous'};
+ const exact=value=>String(value).normalize('NFKC').toUpperCase().replace(/[ \t]/g,'');
+ if(!wanted||exact(rows[0].cells[1])!==exact(wanted))return {state:'mismatch'};
+ try{
+  const page=new URL(pageUrl),pdf=new URL(sourceUrl);
+  if([page,pdf].some(u=>u.protocol!=='https:'||u.username||u.password||u.port)||page.origin!==pdf.origin||!pdf.pathname.toLowerCase().endsWith('.pdf'))return {state:'unbound'};
+  const filename=decodeURIComponent(pdf.pathname.split('/').pop());
+  // An underscore/dot separates filename fields; a hyphen may belong to a
+  // different SKU and must not turn its prefix/suffix into the selected SKU.
+  if(filename.length>180||filename.split(/[_.]/).filter(token=>token===selections[0]).length!==1||!linkedPdf(html,pageUrl,sourceUrl).linked)return {state:'unbound'};
+  // Only an immediately adjacent property row belongs to this selected type;
+  // a GTIN elsewhere/on a neighbouring product never supplies provenance.
+  const at=allRows.indexOf(rows[0]),gtin=allRows[at+1],gtinLabel=row=>row?.cells.length===2&&/^(?:EAN\s*\/\s*GTIN|EAN|GTIN)\s*:?$/i.test(row.cells[0]);
+  const adjacent=(a,b)=>a&&b&&/^\s*$/.test(html.slice(a.end,b.start));
+  const sourceGtins=[];
+  if(gtinLabel(gtin)&&adjacent(rows[0],gtin)){
+   if(gtinLabel(allRows[at+2])&&adjacent(gtin,allRows[at+2]))return {state:'ambiguous'};
+   const value=gtin.cells[1];
+   if(!/^\d{13,14}$/.test(value))return {state:'mismatch'};
+   const digits=[...value].map(Number),check=digits.pop(),sum=digits.reverse().reduce((n,d,i)=>n+d*(i%2===0?3:1),0);
+   if((10-sum%10)%10!==check)return {state:'mismatch'};
+   sourceGtins.push(value);
+  }
+  return {state:'matched',model:rows[0].cells[1],sku:selections[0],sourceGtins};
+ }catch{return {state:'unbound'};}
 }
 // A family page is only a route to its own published family datasheet, never
 // proof of a variant. The PDF must still supply one exact labeled article row.

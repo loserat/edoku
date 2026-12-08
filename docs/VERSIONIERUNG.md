@@ -2,22 +2,26 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.12` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
-| HTTP-API | `3.32.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
-| MCP-Server | `3.33.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
+| Anwendung | `0.8.13` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| HTTP-API | `3.33.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
+| MCP-Server | `3.34.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
 | Aufgabenvertrag | `2.12` | `services/documentationWorkflowService.js` |
 | Ausführung | `autonomous_workflow_v3` | `services/autonomousWorkflowService.js` |
 | Datenblatt-Fehlerfolge | `datasheet_recovery_v1` | `services/datasheetRecoveryService.js` |
 | Kandidatenauswahl | `article_candidate_decisions_v1` | `services/articleCandidateService.js` |
 | Belegabgleich | `article_evidence_review_v1` | `services/articleRecoveryService.js` |
-| Herstellerlinks | `manufacturer_link_discovery_v6` | `services/manufacturerLinkService.js` |
+| Herstellerlinks | `manufacturer_link_discovery_v7` | `services/manufacturerLinkService.js` |
 | Fortschritt | `documentation_inputs_v3` | `services/documentationProgressService.js` |
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v21` | `services/productDocumentVerificationService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v22` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v2` | `services/documentationMaterialPolicy.js` |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
+
+## Produktseiten und Exportantworten 0.8.13
+
+Produktprüfung V22 und Herstellerlinks V7 ergänzen eindeutige Tabellen-/Auswahlbindungen und vollständige Herstellerartikel mit internen Bindestrichen. API 3.33.0 / MCP 3.34.0 liefern kompakte Exportmetadaten und bytebewusste Seiten einschließlich alter Wiederholungsantworten. Vollständige gespeicherte Ergebnisse, GUI-Daten, Dateientscheidungen und Datenbankschema bleiben erhalten. Neue Dateien bleiben ausschließlich manuell einzeln freizugeben.
 
 ## Quellen und Fortsetzung 0.8.12
 

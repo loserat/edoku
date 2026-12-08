@@ -14,6 +14,7 @@ const { createIntegrationSettingsService } = require("../../services/integration
 const { createDocumentAssistantService } = require("../../services/documentAssistantService");
 const { parseMultipartUpload } = require("../../services/attachmentService");
 const { createDocumentationReadinessService } = require("../../services/documentationReadinessService");
+const { compactExportJob } = require("../../services/exportJobService");
 const { createIdempotencyService } = require("../../services/idempotencyService");
 const { connection } = require("../../services/dbService");
 const { createProject } = require("../../services/projectArchiveService");
@@ -221,8 +222,8 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
     res.set('ETag', `"${service.revision(req.integration, req.params.projectId)}"`);
     return ok(req, res, data);
   }));
-  router.get("/projects/:projectId/export-jobs", scope("exports:read"), authorizedProject, respondRead(req => paginate(exportJobs.list(req.user.id, req.params.projectId), query(req))));
-  router.get("/projects/:projectId/export-jobs/:exportId", scope("exports:read"), authorizedProject, respondRead(req => exportJobs.get(req.user.id, req.params.projectId, req.params.exportId)));
+  router.get("/projects/:projectId/export-jobs", scope("exports:read"), authorizedProject, respondRead(req => exportJobs.listPage(req.user.id, req.params.projectId, query(req))));
+  router.get("/projects/:projectId/export-jobs/:exportId", scope("exports:read"), authorizedProject, respondRead(req => compactExportJob(exportJobs.get(req.user.id, req.params.projectId, req.params.exportId))));
   router.get("/projects/:projectId/export-jobs/:exportId/files/:kind", scope("exports:read"), authorizedProject, wrap(async (req, res) => {
     const file = await exportJobs.file(req.user.id, req.params.projectId, req.params.exportId, req.params.kind);
     return res.download(file.path, file.name);
@@ -231,13 +232,13 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
     const input = parse(exportJobInput, req.body);
     const result = await operations.run({ userId: req.actorUser.id, key: req.get("idempotency-key"), operation: "documentation.export.create", request: { projectId: req.params.projectId, ...input } }, operationId => exportJobs.create(req.user.id, req.params.projectId, input, { exportId: "exp_" + operationId.slice(3), tokenId: req.integration.token.id }));
     res.set("Idempotency-Replayed", String(result.replayed));
-    return ok(req, res, result.value, 202);
+    return ok(req, res, compactExportJob(result.value), 202);
   }));
   for (const action of ["cancel", "retry"]) {
     router.post(`/projects/:projectId/export-jobs/:exportId/${action}`, scope("exports:write"), authorizedProject, audit.middleware, wrap((req, res) => {
       if (!req.is("application/json")) throw fault("Content-Type application/json ist erforderlich.", 415, "UNSUPPORTED_MEDIA_TYPE");
       parse(z.object({}).strict(), req.body);
-      return ok(req, res, exportJobs[action](req.user.id, req.params.projectId, req.params.exportId, { tokenId: req.integration.token.id }), action === "retry" ? 202 : 200);
+      return ok(req, res, compactExportJob(exportJobs[action](req.user.id, req.params.projectId, req.params.exportId, { tokenId: req.integration.token.id })), action === "retry" ? 202 : 200);
     }));
   }
   router.get("/projects/:projectId/assistant/jobs", scope("assistant:read"), authorizedProject, respondRead(req => paginate(assistant.list(req.user.id, req.params.projectId).map(j=>({id:j.id,projectId:j.projectId,status:j.status,createdAt:j.createdAt,updatedAt:j.updatedAt,openQuestions:j.questions.filter(q=>!q.answer&&!q.obsolete).length})), query(req))));
