@@ -151,9 +151,9 @@ function createDocumentationReadinessService(root, { db = connection() } = {}) {
           if (!deviceMatches) add("DEVICE_REFERENCE_CHANGED", `${job.id}:${requirement.id}`, `Die Gerätezuordnung für ${requirement.title} passt nicht zum aktuellen Projektstand.`, { jobId: job.id, requirementId: requirement.id });
           let fulfilledBy = null;
           // Für die Kategorie gilt die vom Benutzer freigegebene Anhangszuordnung.
-          for (const candidate of job.documents.filter(document => document.state === "approved" && !require('./fireProtectionPolicy').workingDeclaration(document) && devices.every(device => !device.revision || same(document.documentRevision, device.revision)))) {
+          for (const candidate of job.documents.filter(document => document.state === "approved" && !(document.category==='Datenblätter'&&require('./datasheetDocumentTypeService').catalogueRecord(document)) && !require('./fireProtectionPolicy').workingDeclaration(document) && devices.every(device => !device.revision || same(document.documentRevision, device.revision)))) {
             const attachment = data.anhaenge.find(item => {
-              if (item.id !== candidate.attachmentId || item.export === false) return false;
+              if (item.id !== candidate.attachmentId || item.export === false || item.category==='Datenblätter'&&require('./datasheetDocumentTypeService').catalogueRecord(item)) return false;
               if (item.category === requirement.category) return true;
               // Legacy jobs sometimes filed a specifically named datasheet as Nachweise.
               // Reclassifying that same manually approved original must not lose its

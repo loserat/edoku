@@ -1,6 +1,6 @@
 # Installation
 
-Aktueller App-Stand: `0.8.21`, HTTP-API `3.37.0`, MCP `3.38.0`. [Release Notes](docs/RELEASE_NOTES.md) · [Versionen](docs/VERSIONIERUNG.md). Bestehende Installationen ausschließlich nach [Update-Anleitung](docs/UPDATE.md) mit Sicherung aktualisieren.
+Aktueller App-Stand: `0.8.22`, HTTP-API `3.38.0`, MCP `3.39.0`. [Release Notes](docs/RELEASE_NOTES.md) · [Versionen](docs/VERSIONIERUNG.md). Bestehende Installationen ausschließlich nach [Update-Anleitung](docs/UPDATE.md) mit Sicherung aktualisieren.
 
 
 Stand: 08.12.2026. Diese Anleitung beschreibt eine Neuinstallation des aktuellen Arbeitsstands für Entwicklung, Tests und lokalen Betrieb. Bei einer vorhandenen Installation zuerst [Update und Datenerhalt](docs/UPDATE.md) lesen. Quellstand, freigegebener Git-Stand und laufende Installation sind getrennt; die Versionsanhebung allein veröffentlicht oder aktiviert nichts. Den gewünschten Branch beziehungsweise Commit vor dem Bauen ausdrücklich auswählen. Die reine Nutzung erklärt die [Bedienungsanleitung](docs/BEDIENUNGSANLEITUNG.md).

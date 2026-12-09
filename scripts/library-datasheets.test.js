@@ -13,7 +13,7 @@ async function original({pages=16,wrongPage,wrongModel,wrongId,body='',dense=fal
  }return Buffer.from(await pdf.save());
 }
 async function setup(options={}){
- const f=await catalogueFixture({bytes:options.bytes||await original(),models:options.models||[model],html:options.html||card(),sourceUrl,pageUrl,catalogueId:id,browser:options.browser});const {catalogueId,...metadata}=f.metadata;return {...f,metadata:{...metadata,libraryDocumentId:id}};
+ const f=await catalogueFixture({bytes:options.bytes||await original(),models:options.models||[model],html:options.html||card(),sourceUrl,pageUrl,catalogueId:id,browser:options.browser});const {catalogueId,...metadata}=f.metadata;return {...f,metadata:{...metadata,title:model+' – Technisches Datenblatt',libraryDocumentId:id}};
 }
 test('Bibliothekskarte: eigener Datenblatttitel, ganzes Modell, eindeutige ID, Dokumentart und echter Originalanker',()=>{
  const run=html=>library.publication(html,pageUrl,sourceUrl,id,[target]);assert.equal(run(card()).id,id);

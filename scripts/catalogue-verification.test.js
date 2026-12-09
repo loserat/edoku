@@ -38,48 +38,15 @@ test('Katalogindex: echtes PDF jenseits der ersten zwölf Seiten, begrenzte Fund
   await fs.writeFile(file,await syntheticCatalogue(129));const blocked=await extractCataloguePdf(file,[target]);assert.equal(blocked.error,'CATALOGUE_PAGE_LIMIT');assert.equal(matchCatalogue(blocked,[target],{id}).state,'unclear');
  }finally{await fs.rm(root,{recursive:true,force:true});}
 });
-test('API und MCP: drei Zielartikel im einzigen Originalvorschlag, unveränderte Geräte/Bestandsfreigaben und manuelle Quellenprüfung',async()=>{
+test('API und MCP: Katalogweg ist als Datenblattersatz geschlossen, keine neue Datei oder Freigabe',async()=>{
  const f=await catalogueFixture();
  try{
   const files=dataFilesForProject(f.root,'alice','same'),before={devices:await readJson(files.geraetelisten),attachments:await readJson(files.anhaenge),views:f.db.prepare('SELECT count(*) n FROM document_review_views').get().n};
-  for(const ref of f.refs){
-   const metadata={...f.metadata,deviceReferences:[ref]},api=await f.requestApi({mode:'check',metadata});assert.equal(api.status,200,JSON.stringify(api.data));assert.equal(api.data.data.state,'matched');assert.equal(api.data.data.proposalCreated,false);
-   const mcp=await f.call({mode:'check',metadata});assert.ok(!mcp.isError,JSON.stringify(mcp));assert.equal(mcp.structuredContent.data.state,'matched');assert.equal(mcp.structuredContent.data.verification.targets[0].page,14);
+  for(const mode of ['check','propose']){
+   const api=await f.requestApi({mode,metadata:f.metadata});assert.equal(api.status,mode==='check'?200:422,JSON.stringify(api.data));if(mode==='check'){assert.equal(api.data.data.state,'unclear');assert.equal(api.data.data.verification.reason,'CATALOGUE_NOT_ALLOWED');}else assert.equal(api.data.error.code,'PRODUCT_DOCUMENT_UNCONFIRMED');
+   const mcp=await f.call({mode,metadata:f.metadata});if(mode==='check')assert.equal(mcp.structuredContent.data.verification.reason,'CATALOGUE_NOT_ALLOWED');else assert.equal(mcp.isError,true,JSON.stringify(mcp));
   }
-  const proposed=await f.call({metadata:f.metadata});assert.ok(!proposed.isError,JSON.stringify(proposed));const doc=proposed.structuredContent.data;assert.equal(doc.state,'pending');assert.equal(doc.sha256,sha(f.bytes));assert.equal(doc.productVerification.targetCount,3);assert.equal(doc.productVerification.manualSourceReviewRequired,true);assert.equal(doc.productVerification.catalogue.pagesIndexed,16);assert.equal(doc.productVerification.truncated,true);
-  const again=await f.call({metadata:f.metadata});assert.equal(again.structuredContent.data.id,doc.id);
-  assert.equal(f.assistant.get('alice',f.job.id).documents.length,1);
-  assert.deepEqual(await readJson(files.geraetelisten),before.devices);assert.deepEqual(await readJson(files.anhaenge),before.attachments);assert.equal(f.db.prepare('SELECT count(*) n FROM document_review_views').get().n,before.views);
-  for(const [name,metadata]of [['falsche ID',{...f.metadata,catalogueId:'OTHER2026'}],['ohne Katalogweg',{...f.metadata,catalogueId:undefined}],['andere Variante',{...f.metadata,deviceReferences:[{...f.refs[0],position:4}]}],['falscher PDF-Hash',{...f.metadata,browserSource:{...f.metadata.browserSource,pdfSha256:'0'.repeat(64)}}],['Anleitung',{...f.metadata,category:'Bedienungsanleitungen'}]]){
-   const result=await f.call({metadata});assert.equal(result.isError,true,name+JSON.stringify(result));
-  }
-  assert.equal(f.assistant.get('alice',f.job.id).documents.length,1);
-  const saved=JSON.parse(f.db.prepare('SELECT metadata FROM document_proposals WHERE id=?').get(doc.id).metadata);
-  const browser=require('../services/browserSourceService'),validate=browser.validateBrowserSource;
-  browser.validateBrowserSource=(c,d,b,t,e,n,o)=>validate(c,d,b,t,e,n,{...o,publicUrl:url=>require('../services/mcpDocumentSourceService').assertPublicSource(url,{lookup:async()=>[{address:'93.184.216.34',family:4}]})});
-  try{
-  const verifier=f.productVerification,old={...f.metadata,browserSource:{...f.metadata.browserSource,capturedAt:'2020-01-01T00:00:00.000Z'}};
-  assert.equal((await verifier.checkStoredOriginal('alice','same',f.job.id,old,f.bytes,saved.productVerification)).report.state,'unclear');
-  assert.equal((await verifier.checkStoredOriginal('alice','same',f.job.id,f.metadata,f.bytes,saved.productVerification)).report.state,'matched');
-  assert.equal((await verifier.checkStoredOriginal('alice','same',f.job.id,f.metadata,Buffer.from('changed'),saved.productVerification)).report.state,'unclear');
-  }finally{browser.validateBrowserSource=validate;}
- }finally{await f.cleanup();}
-});
-test('Freigegebener Katalog: neue Gerätebezüge benötigen aktuelle eigene Originalzeile; keine zusätzliche Datei oder Freigabe',async()=>{
- const f=await catalogueFixture({browser:false});
- try{
-  const files=dataFilesForProject(f.root,'alice','same'),metadata={...f.metadata,deviceReferences:[f.refs[0]]};
-  const response=await f.requestApi({metadata});assert.equal(response.status,201,JSON.stringify(response.data));const doc=response.data.data;
-  await f.assistant.content('alice',f.job.id,doc.id);f.assistant.viewed('alice',f.job.id,doc.id,doc.sha256);
-  const revision=()=>require('../services/projectDataStoreService').projectDataRevision(f.root,'alice','same');
-  await f.assistant.approve('alice',f.job.id,doc.id,{reviewed:'on',sha256:doc.sha256,revision:revision(),metadata:{title:doc.title,category:doc.category}});
-  const approved=f.assistant.get('alice',f.job.id).documents,attachment=(await readJson(files.anhaenge))[0],oldProof=structuredClone(attachment.assistantProvenance);
-  const link=async ref=>f.request('/projects/same/approved-document-links',{token:f.token,method:'POST',headers:{'If-Match':'"'+revision()+'"'},body:{attachmentId:attachment.id,devices:[ref]}});
-  const result=await link(f.refs[1]);assert.equal(result.status,200,JSON.stringify(result.data));assert.equal(result.data.data.revalidated,true);
-  const after=(await readJson(files.anhaenge))[0];assert.equal(after.deviceReferences.length,2);assert.deepEqual(after.assistantProvenance,oldProof);
-  const beforeWrong={attachments:await readJson(files.anhaenge),devices:await readJson(files.geraetelisten)};
-  const wrong=await link({...f.refs[0],position:4});assert.equal(wrong.status,422,JSON.stringify(wrong.data));
-  assert.deepEqual(await readJson(files.anhaenge),beforeWrong.attachments);assert.deepEqual(await readJson(files.geraetelisten),beforeWrong.devices);assert.deepEqual(f.assistant.get('alice',f.job.id).documents,approved);
+  assert.equal(f.assistant.get('alice',f.job.id).documents.length,0);assert.deepEqual(await readJson(files.geraetelisten),before.devices);assert.deepEqual(await readJson(files.anhaenge),before.attachments);assert.equal(f.db.prepare('SELECT count(*) n FROM document_review_views').get().n,before.views);
  }finally{await f.cleanup();}
 });
 test('Katalogvorschau startet auf Fundseite und springt nur innerhalb des vollständigen PDFs',async()=>{
@@ -92,9 +59,9 @@ test('Katalogvorschau startet auf Fundseite und springt nur innerhalb des vollst
  vm.runInNewContext(source,context);await new Promise(r=>setImmediate(r));assert.equal(visited.at(-1),25);assert.equal(label.textContent,'Seite 25 von 54');
  jump.listeners.click();await new Promise(r=>setImmediate(r));assert.equal(visited.at(-1),6);invalid.listeners.click();await new Promise(r=>setImmediate(r));assert.equal(visited.at(-1),6);next.listeners.click();await new Promise(r=>setImmediate(r));assert.equal(visited.at(-1),7);
 });
-test('Katalog ohne Treffer: vollständiger lesbarer Index ist kein PDF-Lesefehler',async()=>{
+test('Katalog ohne Treffer: ausgeschlossen ohne neue Indexierung und ohne Identitätsfrage',async()=>{
  const f=await catalogueFixture({browser:false,models:['ABSENT100']});
  try{
-  const r=await f.requestApi({mode:'check',metadata:f.metadata});assert.equal(r.status,200,JSON.stringify(r.data));assert.equal(r.data.data.state,'unclear');assert.equal(r.data.data.verification.reason,'article_not_confirmed');assert.equal(r.data.data.verification.catalogue.indexComplete,true);assert.deepEqual(r.data.data.verification.catalogue.selectedPages,[]);assert.equal(r.data.data.verification.resolution.kind,'identity');assert.equal(f.assistant.get('alice',f.job.id).documents.length,0);
+  const r=await f.requestApi({mode:'check',metadata:f.metadata});assert.equal(r.status,200,JSON.stringify(r.data));assert.equal(r.data.data.state,'unclear');assert.equal(r.data.data.verification.reason,'CATALOGUE_NOT_ALLOWED');assert.equal(r.data.data.verification.catalogue,undefined);assert.equal(r.data.data.verification.resolution.kind,'source');assert.equal(f.assistant.get('alice',f.job.id).documents.length,0);
  }finally{await f.cleanup();}
 });

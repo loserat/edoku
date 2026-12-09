@@ -11,7 +11,7 @@ const {assertSafePath}=require('./pathService');
 const {resolveDeviceReferences,referenceKey}=require('./deviceDocumentService');
 const store=require('./projectDataStoreService');
 const {fault}=require('../src/api/validation');
-const POLICY='manufacturer_pdf_article_variant_v25';
+const POLICY='manufacturer_pdf_article_variant_v26';
 function retryCompatibilityAfterPolicyChange(record,target){
  const v=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
  return record.outcome==='blocked'&&(!v||Number(v)<17)&&/^OBO(?: Bettermann)?$/i.test(target.manufacturer)&&target.model==='GK-OTGRW'&&/^passend für GK-\d{5}(?:RW|CW|LGR)$/.test(target.variant||'')
@@ -153,7 +153,7 @@ function compactVerification(report){
  if(!report)return undefined;
  const {policy,state,reason,sha256,checkedAt,pagesChecked,totalPages,truncated,cacheHit,sourceFailure}=report,targets=report.targets||[];
  const assurance=report.source?.assurance??report.sourceAssurance,compatibility=report.source?.compatibility??report.compatibilitySource;
- return {policy,state,reason,resolution:require('./workflowBlockerService').verificationResolution(report),sha256,checkedAt,pagesChecked,totalPages,truncated,cacheHit,...(report.catalogue?{catalogue:report.catalogue,inspectionScope:report.inspectionScope}:{}),...(report.libraryDocument?{libraryDocument:report.libraryDocument}:{}),...(report.extraction?{extraction:report.extraction}:{}),...(assurance?{sourceAssurance:assurance,manualSourceReviewRequired:report.source?.manualSourceReviewRequired??report.manualSourceReviewRequired,browserReceipt:report.source?.receipt??report.browserReceipt}:{}),targetCount:report.targetCount??targets.length,matchedTargets:report.matchedTargets??targets.filter(x=>x.state==='matched').length,
+ return {policy,state,reason,...(report.documentType?{documentType:report.documentType}:{}),resolution:require('./workflowBlockerService').verificationResolution(report),sha256,checkedAt,pagesChecked,totalPages,truncated,cacheHit,...(report.catalogue?{catalogue:report.catalogue,inspectionScope:report.inspectionScope}:{}),...(report.libraryDocument?{libraryDocument:report.libraryDocument}:{}),...(report.extraction?{extraction:report.extraction}:{}),...(assurance?{sourceAssurance:assurance,manualSourceReviewRequired:report.source?.manualSourceReviewRequired??report.manualSourceReviewRequired,browserReceipt:report.source?.receipt??report.browserReceipt}:{}),targetCount:report.targetCount??targets.length,matchedTargets:report.matchedTargets??targets.filter(x=>x.state==='matched').length,
   ...(sourceFailure?{sourceFailure}:{}),...(compatibility?{compatibilitySource:compatibility}:{}),targets:targets.slice(0,3).map(({listId,position,manufacturer,model,documentModel,variant,variantRequired,variantMatched,state,reason,via,page,manufacturerEvidence,gtin,variantEvidence,evidenceStrategy})=>({listId,position,manufacturer,model,documentModel,variant,variantRequired,variantMatched,state,reason,via,page,manufacturerEvidence,gtin,...(variantEvidence?{variantEvidence}:{}),...(evidenceStrategy?{evidenceStrategy}:{})})),fullTextReturned:false,fileApproval:'manual_gui_per_file'};
 }
 async function extractCataloguePdf(file,targets){
@@ -172,7 +172,7 @@ async function extractPdf(file,{extended=false}={}){
   return {pages:[],totalPages:0,truncated:false,error:code};
  }
 }
-function createProductDocumentVerificationService(root,{sourceLoader=downloadResource,extract=extractPdf,catalogueExtract=extractCataloguePdf,extractExtended=extractExtendedPdf,clock=Date.now,checkStorage=require('./storageBudgetService').createStorageBudget(root)}={}){
+function createProductDocumentVerificationService(root,{sourceLoader=downloadResource,extract=extractPdf,extractExtended=extractExtendedPdf,clock=Date.now,checkStorage=require('./storageBudgetService').createStorageBudget(root)}={}){
  const inFlight=new Map();
  async function targets(userId,projectId,data){
   const files=dataFilesForProject(root,userId,projectId),lists=await readJson(files.geraetelisten,[]),refs=data.deviceReferences||[];
@@ -181,7 +181,7 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
   return resolved.map(({list,position,reference})=>({listId:list.id,position:reference.position,manufacturer:String(position.hersteller).trim(),model:String(position.typ).trim(),variant:[position.abmessung,position.farbe].filter(Boolean).join(' · '),systemDocumentEligible:list.leistungsbereich==='Brandschutzabschottungen',...(typeof position.bestellnummer==='string'&&position.bestellnummer.trim()?{storedArticleNumber:position.bestellnummer.trim()}:{}),...(position.gtinArt==='product'&&require('./articleIdentifierService').canonicalGtin(position.gtin)?{storedProductGtin:require('./articleIdentifierService').canonicalGtin(position.gtin)}:{})}));
  }
  const fail=(state,reason,extra={})=>({policy:POLICY,state,reason,fileApproval:'manual_gui_per_file',fullTextReturned:false,...extra});
- function blocked(report){const message=report.reason==='uploaded_file_differs_from_manufacturer'
+ function blocked(report){const message=report.reason==='CATALOGUE_NOT_ALLOWED'?'Kataloge und Katalogseiten sind nicht als Datenblatt zulässig. Ein echtes Herstellerdatenblatt suchen.':report.reason==='DATASHEET_TYPE_UNCONFIRMED'?'Die Unterlage ist nicht als Herstellerdatenblatt belegt. Ein ausdrücklich veröffentlichtes Datenblatt suchen.':report.reason==='uploaded_file_differs_from_manufacturer'
   ?'Die gespeicherte Datei unterscheidet sich vom aktuellen Herstellerdownload. Ohne passenden ursprünglichen Prüfnachweis muss sie erneut als Dateivorschlag geprüft werden.'
   :'Hersteller-PDF und Artikel-/Variantenpassung sind noch nicht eindeutig bestätigt.';
   const error=fault(message,422,'PRODUCT_DOCUMENT_UNCONFIRMED');error.verification=report;return error;}
@@ -190,7 +190,7 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
   if(!expected.length)return {report:fail('unclear','device_targets_required'),bytes:null,revision};
   if(expected.length>20)return {report:fail('unclear','too_many_targets',{limit:20}),bytes:null,revision};
   if(data.libraryDocumentId&&(data.category!=='Datenblätter'||data.compatibilitySource||data.catalogueId))return {report:fail('unclear','LIBRARY_INPUT_UNSUPPORTED'),bytes:null,revision};
-  if(data.catalogueId&&(data.category!=='Datenblätter'||data.compatibilitySource))return {report:fail('unclear','CATALOGUE_INPUT_UNSUPPORTED'),bytes:null,revision};
+  if(data.catalogueId)return {report:fail('unclear','CATALOGUE_NOT_ALLOWED'),bytes:null,revision};
   if(!data.manufacturerPageUrl||!data.sourceUrl)return {report:fail('unclear','manufacturer_page_and_pdf_url_required'),bytes:null,revision};
   let extra,aliases,publisherProfiles;
   try{extra=await readJson(path.join(root,'config/manufacturerSources.json'),{});aliases=await readJson(path.join(root,'config/manufacturerArticleAliases.json'),{});publisherProfiles=expected.map(t=>[domainsFor(t.manufacturer,extra),publisherNames(t.manufacturer,extra)]);}catch{return {report:fail('unclear','publisher_configuration_invalid'),bytes:null,revision};}
@@ -233,14 +233,12 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
    }
    const text=pageContent(html);
    if(!link.linked)return {report:fail('unclear','pdf_not_linked_by_manufacturer'),bytes:null,revision};
-   const catalogue=require('./catalogueVerificationService');
-   const publication=data.catalogueId?catalogue.publicationEvidence(html,page.finalUrl,data.sourceUrl,data.catalogueId):null;
-   if(data.catalogueId&&!publication)return {report:fail('unclear','CATALOGUE_PUBLICATION_UNCONFIRMED'),bytes:null,revision};
+   if(data.category==='Datenblätter'&&require('./datasheetDocumentTypeService').linkType(link.label,data.sourceUrl)==='catalogue')return {report:fail('unclear','CATALOGUE_NOT_ALLOWED'),bytes:null,revision};
    const library=require('./libraryDocumentVerificationService');
    const libraryPublication=data.libraryDocumentId?library.publication(html,page.finalUrl,data.sourceUrl,data.libraryDocumentId,expected):null;
    if(data.libraryDocumentId&&!libraryPublication)return {report:fail('unclear','LIBRARY_PUBLICATION_UNCONFIRMED'),bytes:null,revision};
    const bindingFailures=[];
-   const bound=data.catalogueId?expected:data.libraryDocumentId?expected.map(t=>({...t,pageArticleConfirmed:true,sourceGtins:[]})):expected.map(t=>{
+   const bound=data.libraryDocumentId?expected.map(t=>({...t,pageArticleConfirmed:true,sourceGtins:[]})):expected.map(t=>{
     const direct=pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:data.sourceUrl,model:t.model});
     if(direct.reason)bindingFailures.push(direct.reason);
     if(t.storedProductGtin && direct.sourceGtins?.length && !direct.sourceGtins.some(value=>require('./articleIdentifierService').canonicalGtin(value)===t.storedProductGtin)){bindingFailures.push('stored_product_gtin_conflict');return null;}
@@ -269,14 +267,16 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
    if(bytes&&digest(bytes)!==digest(pdf.bytes))return {report:fail('unclear','uploaded_file_differs_from_manufacturer'),bytes:null,revision};
    const sha=digest(pdf.bytes);await checkStorage(userId,pdf.bytes.length+16384);await fs.mkdir(folder,{recursive:true,mode:0o700});const file=path.join(folder,sha+'.pdf');await assertSafePath(root,file,{allowMissing:true});
    try{await fs.writeFile(file,pdf.bytes,{flag:'wx',mode:0o600});}catch(error){if(error.code!=='EEXIST')throw error;if(digest(await fs.readFile(file))!==sha)throw Error('CACHE_FILE_CHANGED');}
-   let extracted=data.catalogueId?await catalogueExtract(file,bound.map(t=>({...t,publisherNames:publisherNames(t.manufacturer,extra)}))):data.libraryDocumentId?await extractExtended(file):await extract(file);
-   if(!data.catalogueId&&!data.libraryDocumentId&&!data.compatibilitySource&&data.category==='Datenblätter'&&bound.every(t=>t.pageArticleConfirmed)&&extracted.truncated&&extracted.totalPages>12){
+   let extracted=data.libraryDocumentId?await extractExtended(file):await extract(file);
+   if(!data.libraryDocumentId&&!data.compatibilitySource&&data.category==='Datenblätter'&&bound.every(t=>t.pageArticleConfirmed)&&extracted.truncated&&extracted.totalPages>12){
     if(extracted.totalPages>64)return {report:fail('unclear','PDF_FULL_PAGE_LIMIT',{sha256:sha,totalPages:extracted.totalPages,truncated:true}),bytes:null,revision};
     extracted=await extractExtended(file);
    }
    if(extracted.extraction&&!extracted.extraction.complete)return {report:fail('unclear',extracted.error||'PDF_FULL_READ_INCOMPLETE',{sha256:sha,pagesChecked:extracted.pages.length,totalPages:extracted.totalPages,truncated:true,extraction:extracted.extraction}),bytes:null,revision};
    const libraryProof=data.libraryDocumentId?library.originalEvidence(extracted,bound,libraryPublication):null;
    if(libraryProof&&!libraryProof.matched)return {report:fail('unclear',libraryProof.reason,{sha256:sha,pagesChecked:extracted.pages.length,totalPages:extracted.totalPages,truncated:extracted.truncated,extraction:extracted.extraction}),bytes:null,revision};
+   const documentType=data.category==='Datenblätter'?require('./datasheetDocumentTypeService').inspect({pages:extracted.pages,documentTitle:extracted.documentTitle,linkLabel:link.label,sourceUrl:data.sourceUrl,libraryPublication}):null;
+   if(documentType&&documentType.state!=='confirmed')return {report:fail('unclear',documentType.reason,{sha256:sha,documentType,pagesChecked:extracted.pages.length,totalPages:extracted.totalPages}),bytes:null,revision};
    if(data.category==='Bedienungsanleitungen'&&!extracted.pages.some(p=>manualLabel(p.text)))return {report:fail('unclear','manual_content_not_confirmed',{sha256:sha}),bytes:null,revision};
    const checkedTargets=bound.map(t=>{
     const brand=t.manufacturer.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -308,7 +308,7 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
     compatibility={state:'matched',sourceLinked:true,model:c.model,truncated:false,text:ownEvidence.state==='matched'?ownEvidence.evidence.text:ce.pages.map(p=>p.text).join('\n')};
     compatibilityProof={...c,sha256:hash,state:'matched',via:'bound_manufacturer_original'};
    }
-   const match=data.catalogueId?catalogue.matchCatalogue(extracted,checkedTargets,publication):matchDocument({...extracted,pageText:text,sourceLinked:true,manual:data.category==='Bedienungsanleitungen',targets:checkedTargets,compatibility});
+   const match=matchDocument({...extracted,pageText:text,sourceLinked:true,manual:data.category==='Bedienungsanleitungen',targets:checkedTargets,compatibility});
    store.assertProjectRevision(root,userId,projectId,revision);
    // Report the same acceptance gate used by proposals. Never call an original
    // usable when the merge/proposal parser cannot read its unchanged bytes.
@@ -316,7 +316,7 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
     const acceptance=await require('./pdfAcceptanceService').inspectPdf(pdf.bytes);
     if(!acceptance.ok)return {report:fail('unclear',acceptance.reason,{sha256:sha,pagesChecked:match.pagesChecked,totalPages:extracted.totalPages}),bytes:null,revision};
    }
-   const report={policy:POLICY,...match,...(libraryProof?{libraryDocument:libraryProof}:{}),...(extracted.extraction?{extraction:extracted.extraction}:{}),reason:extracted.error||((data.catalogueId?extracted.catalogue?.indexComplete&&extracted.catalogue.charsIndexed<10:extracted.pages.every(p=>p.text.trim().length<10))?'pdf_text_unreadable':match.targets.find(t=>t.state!=='matched')?.reason||null),sha256:sha,source:{manufacturerPageUrl:data.manufacturerPageUrl,pdfUrl:data.sourceUrl,linked:true,...(data.catalogueId?{catalogueId:data.catalogueId}:{}),...(data.libraryDocumentId?{libraryDocumentId:data.libraryDocumentId}:{}),...(compatibilityProof?{compatibility:compatibilityProof}:{}),...(browser?{assurance:browser.assurance,independentlyFetched:false,manualSourceReviewRequired:true,receipt:browser.receipt,capturedAt:browser.capturedAt}:{}),...(storedOriginal?{original:'stored_verified_proposal'}:{})},checkedAt:new Date(clock()).toISOString(),fileApproval:'manual_gui_per_file',cacheHit:false};
+   const report={policy:POLICY,...match,...(documentType?{documentType}:{}),...(libraryProof?{libraryDocument:libraryProof}:{}),...(extracted.extraction?{extraction:extracted.extraction}:{}),reason:extracted.error||(extracted.pages.every(p=>p.text.trim().length<10)?'pdf_text_unreadable':match.targets.find(t=>t.state!=='matched')?.reason||null),sha256:sha,source:{manufacturerPageUrl:data.manufacturerPageUrl,pdfUrl:data.sourceUrl,linked:true,...(data.libraryDocumentId?{libraryDocumentId:data.libraryDocumentId}:{}),...(compatibilityProof?{compatibility:compatibilityProof}:{}),...(browser?{assurance:browser.assurance,independentlyFetched:false,manualSourceReviewRequired:true,receipt:browser.receipt,capturedAt:browser.capturedAt}:{}),...(storedOriginal?{original:'stored_verified_proposal'}:{})},checkedAt:new Date(clock()).toISOString(),fileApproval:'manual_gui_per_file',cacheHit:false};
    // No complete page or PDF text leaves the verifier. Evidence stays short and target-bound.
    report.targets=report.targets.map(({excerpt,...x})=>({...x,excerpt:String(excerpt||'').slice(0,140)}));
    await writeJson(reportFile,{binding:key,sha256:sha,checkedAt:clock(),report});
@@ -335,6 +335,7 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
   const pending=perform(userId,projectId,jobId,data,bytes);inFlight.set(key,pending);try{return await pending}finally{inFlight.delete(key);}
  }
  async function checkStoredOriginal(userId,projectId,jobId,data,bytes,saved){
+  if(data.category==='Datenblätter'&&require('./datasheetDocumentTypeService').catalogueRecord({...data,productVerification:saved}))return {report:fail('unclear','CATALOGUE_NOT_ALLOWED'),bytes:null,revision:store.projectDataRevision(root,userId,projectId)};
   const expected=await targets(userId,projectId,data);
   const signature=t=>JSON.stringify([t.listId,t.position,t.manufacturer,t.model,t.variant||'']);
   const sourceProof=saved?.state==='matched'&&/^manufacturer_pdf_article_variant_v\d+$/.test(saved.policy||'')
@@ -345,9 +346,8 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
    &&(!data.browserSource||saved.source?.assurance==='client_browser_observation'&&saved.source.receipt===require('./browserSourceService').receiptFor(data.browserSource))
    ;
   const exactTargets=saved?.targets?.length===expected.length&&expected.length>0&&expected.every(t=>saved.targets.some(old=>old.state==='matched'&&signature(old)===signature(t)));
-  const cataloguePublication=data.catalogueId&&saved?.catalogue?.publicationId===data.catalogueId&&saved.catalogue.indexComplete===true&&saved.inspectionScope==='catalogue_article_rows';
   const libraryPublication=data.libraryDocumentId&&saved?.libraryDocument?.publicationId===data.libraryDocumentId&&saved.libraryDocument.policy==='library_datasheet_v1'&&saved.extraction?.complete===true;
-  const proof=sourceProof&&(exactTargets||cataloguePublication||libraryPublication);
+  const proof=sourceProof&&(exactTargets||libraryPublication);
   if(data.browserSource&&!proof)return {report:fail('unclear','BROWSER_SOURCE_PROOF_CHANGED'),bytes:null,revision:store.projectDataRevision(root,userId,projectId)};
   if(!proof)return check(userId,projectId,jobId,data,bytes);
   // The regular check still binds the current trusted product page, parses the

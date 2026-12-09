@@ -1,5 +1,14 @@
 # Herstellerunterlagen prüfen
 
+## 0.8.22 – Ausschließlich echte Herstellerdatenblätter
+
+Kataloge und Katalogseiten sind als Datenblattersatz nicht zulässig. Eine passende Artikel-/Bestellnummerzeile reicht nicht aus. Produktregel V26 prüft zusätzlich die Dokumentart anhand des eigenen veröffentlichten Downloadlabels, einer ausdrücklich belegten Bibliotheks-Datenblattkarte und der Original-PDF-Köpfe/-Metadaten. Erkannte Kataloge werden auch bei umbenannter Beschriftung abgewiesen; unklare Dokumentart bleibt offen. Ein Hinweis „Catalog No.“/„Katalognummer“ ist weiterhin eine Artikelkennung und macht ein echtes Datenblatt nicht zum Katalog.
+
+Die Linksuche nimmt Kataloge und Anleitungen aus Datenblattkandidaten heraus; neutrale Original-Links benötigen anschließend die Dokumentartprüfung. Der alte optionale Eingabeparameter `catalogueId` bleibt für verständliche Ablehnung älterer Clients lesbar, aktiviert aber keinen Katalogprüfweg mehr. `mode=check` meldet einen unbestätigten Befund; Vorschlag, neue Freigabe und neue Zuordnung werden gesperrt. Echte längere Bibliotheks-Datenblätter bleiben innerhalb der bisherigen Quellen-, Artikel-, Varianten- und Größenregeln möglich. Kataloge werden nicht in Datenblätter umetikettiert.
+
+Bestehende Dateien, Gerätewerte, Originale, Freigabeentscheidungen und Historie bleiben gespeichert. Erkannte historische Kataloge zählen nicht als Datenblattabdeckung/Wiederverwendung und werden nicht als Datenblatt in den Exportplan aufgenommen. Die Prüfansicht kennzeichnet sie und sperrt die Sichtungscheckbox; Zurückziehen bleibt möglich. Keine automatische Löschung oder Freigabe. App 0.8.22, API 3.38.0, MCP 3.39.0, Herstellerlinks V8; Materialregel V3, Geräte-PDF-Profil 6 und Aufgabenvertrag 2.13 unverändert.
+
+
 ## Herstellerübergreifende Quellenbindung 0.8.19
 
 Produktregel V25 ergänzt sichtbare Artikelnummern unmittelbar vor dem eigenen Produktkopf. Nummer, Produktadresse und tatsächlich veröffentlichter PDF-Pfad müssen exakt zusammenpassen. Versteckte Felder, Metadaten und Zubehörköpfe zählen nicht. Eigene unmittelbar beschriftete Modell-/SKU-/GTIN-Köpfe können einen grafischen Herstellerbeleg weiterhin nur zusammen mit derselben Artikel-/GTIN-Angabe im Original bestätigen. Andere Varianten und Nachbarwerte bleiben gesperrt.
@@ -17,7 +26,7 @@ Das vollständige PDF muss den gleichen Dokument-/Modellkopf tragen; spätere wi
 
 Für diesen Weg und längere Datenblätter bereits exakt gebundener Produktseiten gilt ein vollständiger Leser bis64 Seiten. Rohtext bleibt auf90.000 Zeichen insgesamt /12000jeSeite begrenzt. Geometrie:1.200 Zellen /90.000 Zellzeichen. Zeit-/Speicher-/Ausgabegrenzen bleiben erhalten; jede Text-/Tabellenkürzung sperrt. Nur eine tatsächlich vollständige Auswertung erhält `extraction.complete=true` und `truncated=false`. Die bestehenden Kataloggrenzen werden nicht erhöht. Beobachtete Browserquellen und jede neue Datei erfordern weiterhin die manuelle Quellen-/Dateieinzelprüfung. Alte Originale und Freigaben bleiben erhalten.
 
-## Katalogprüfung V23
+## Historischer Katalogweg V23 – seit V26 nicht mehr zulässig
 
 `manufacturer_pdf_article_variant_v23` ergänzt einen ausdrücklich begrenzten Katalogweg mit `catalogueId`. Die veröffentlichte eigene Dokumentkarte muss genau diese Dokument-ID, gegebenenfalls den Dokumentteil und den tatsächlichen Original-PDF-Anker enthalten. Eine Suchadresse, Familienüberschrift oder bloße Verlinkung bestätigt noch keinen Artikel.
 

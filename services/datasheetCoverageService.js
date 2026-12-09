@@ -54,6 +54,7 @@ function createDatasheetCoverageService(root) {
       }
       const fileCache = new Map();
       const validAttachment = attachment => {
+        if (require('./datasheetDocumentTypeService').catalogueRecord(attachment || {})) return Promise.resolve(false);
         if (!attachment || attachment.category !== 'Datenblätter' || attachment.mimeType !== 'application/pdf' || attachment.export === false) return Promise.resolve(false);
         if (!fileCache.has(attachment.id)) fileCache.set(attachment.id, (async () => {
           try {
@@ -71,6 +72,7 @@ function createDatasheetCoverageService(root) {
       const proposals = jobs.flatMap(job => job.documents.filter(doc => ['pending', 'rejected', 'withdrawn'].includes(doc.state) && doc.category === 'Datenblätter').map(doc => ({ ...doc, jobId: job.id, references: referencesForDocument(doc, job.requirements) })));
       const pendingValid = new Map();
       const checkPending = proposal => {
+        if (require('./datasheetDocumentTypeService').catalogueRecord(proposal)) return Promise.resolve(false);
         if (!pendingValid.has(proposal.id)) pendingValid.set(proposal.id, assistant.content(userId, proposal.jobId, proposal.id).then(() => true, () => false));
         return pendingValid.get(proposal.id);
       };
@@ -98,6 +100,7 @@ function createDatasheetCoverageService(root) {
           else remaining.push(reference);
         }
         for (const proposal of proposals) {
+          if (proposal.state === 'pending' && require('./datasheetDocumentTypeService').catalogueRecord(proposal)) continue;
           if (proposal.state === 'pending' && proposal.references.some(ref => group.references.some(target => referenceKey(target) === referenceKey(ref)) && !sameProduct(ref, group.rows[group.references.findIndex(target => referenceKey(target) === referenceKey(ref))]))) {
             stalePending = true;
             documents.set(proposal.id, publicDoc(proposal, proposal.jobId));

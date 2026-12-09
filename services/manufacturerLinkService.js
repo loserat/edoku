@@ -14,7 +14,7 @@ function compact(result) {
  if(encodedBytes(result)>6144||result.state==='found'&&!result.candidates.length)throw fault('Rechercheantwort zu groß; kürzere Produktadresse verwenden.',413,'RESPONSE_LIMIT');
  return result;
 }
-const POLICY='manufacturer_link_discovery_v7';
+const POLICY='manufacturer_link_discovery_v8';
 function blocked(base,reason,error){
  return compact({...base,state:'blocked',reason,candidates:[],resolution:require('./workflowBlockerService').verificationResolution({state:'unclear',reason}),
   ...(Number.isInteger(error?.httpStatus)?{sourceFailure:{code:error.code,httpStatus:error.httpStatus}}:{})});
@@ -65,6 +65,7 @@ function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) 
     const links=pdfLinks(html,page.finalUrl);
     const bindingFailures=[];
     const candidates=links.map(link=>{
+     if(args.category==='Datenblätter'&&require('./datasheetDocumentTypeService').linkType(link.label,link.sourceUrl)==='catalogue')return null;
      const direct=pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ});
      if(direct.reason)bindingFailures.push(direct.reason);
      const alias=!direct.matched&&documentModel?pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ,documentModel}):null;
@@ -74,7 +75,7 @@ function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) 
      const manual=manualLabel(link.label);
      const sheet=/datenblatt|datasheet|data.sheet|pdf_datasheets|pro-doc-dat|produktinfo|product.info/i.test(link.label+' '+link.sourceUrl);
      // Guides can be general product attachments; the existing verifier remains binding.
-     if(args.category==='Bedienungsanleitungen'&&!manual)return null;
+     if(args.category==='Bedienungsanleitungen'&&!manual||args.category==='Datenblätter'&&manual)return null;
      return {...link,kind:manual?'manual':sheet?'datasheet':'unclassified',binding:system?'system_component':family?'family_pdf_requires_article':direct.familyTarget||direct.matched&&!direct.documentModel?'product_article':'confirmed_article_alias',rank:args.category==='Datenblätter'?(sheet?0:manual?2:1):0};
     }).filter(Boolean).sort((a,b)=>a.rank-b.rank||a.sourceUrl.localeCompare(b.sourceUrl));
     // Product-owned resources must not disappear behind accessory data sheets
@@ -88,6 +89,7 @@ function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) 
     candidates.sort((a,b)=>Number(ownResource(b)&&b.kind!=='manual')-Number(ownResource(a)&&a.kind!=='manual')||a.rank-b.rank||a.sourceUrl.localeCompare(b.sourceUrl));
     const selected=args.category==='Datenblätter'&&candidates.some(c=>c.kind==='datasheet')?candidates.filter(c=>c.kind==='datasheet'||c.kind==='unclassified'&&!c.label.trim()&&ownResource(c)):candidates;
     if(!selected.length){const issue=bindingFailures.find(reason=>['product_table_layout_limit','ambiguous_article_table','article_row_pdf_not_linked'].includes(reason));if(issue)return respond(blocked(base,issue));}
+    if(!selected.length&&links.some(link=>require('./datasheetDocumentTypeService').linkType(link.label,link.sourceUrl)==='catalogue'))return respond({...base,state:'not_found',reason:'CATALOGUE_NOT_ALLOWED',candidates:[],candidateCount:0,resolution:{code:'DATASHEET_REQUIRED',owner:'agent',askUser:false,continueIndependent:true,nextAction:'locate_manufacturer_datasheet'},nextStep:'Echtes Herstellerdatenblatt suchen. Kataloge und Katalogseiten sind kein Ersatz; bei Nichtfund offenlassen.'});
     if(!selected.length&&dynamicProductPage(html))return respond(blocked(base,'SOURCE_DYNAMIC_CONTENT'));
     return respond({...base,state:selected.length?'found':'not_found',reason:selected.length?null:'no_bound_pdf_link',productPages:selected.length?[]:productPageLinks(html,page.finalUrl,row.typ),candidateCount:selected.length,moreCandidates:selected.length>3,candidates:selected.slice(0,3).map(({rank,...link})=>link),
       ...(selected.length?{}:{resolution:{code:links.length?'ARTICLE_SOURCE_UNCONFIRMED':'PDF_NOT_PUBLISHED',owner:'agent',askUser:false,continueIndependent:true,nextAction:links.length?'inspect_article_binding':'locate_product_page'}}),

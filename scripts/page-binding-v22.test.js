@@ -145,7 +145,7 @@ test('Reguläre API und Remote-MCP prüfen neue Seitenformen bis zum PDF und erz
    const pdf=await PDFDocument.create();pdf.addPage().drawText((d.position===1?'Artikelnummer: 357683\nEAN: 4000000000006\n':d.manufacturer+'\n')+'Typ: '+d.model+'\nFarbe: schwarz\nTechnische Daten',{x:40,y:700});
    const b=Buffer.from(await pdf.save());bytes.set(d.model,b);await fs.writeFile(path.join(root,d.position+'.pdf'),b);map[d.sourceUrl]=d.position+'.pdf';
   }
-  const wrong=await PDFDocument.create();wrong.addPage().drawText('Testhersteller\nArtikelnummer: 357683\nTyp: CP5/6-50-L\nFarbe: schwarz',{x:40,y:700});const b=Buffer.from(await wrong.save());bytes.set('wrong',b);await fs.writeFile(path.join(root,'wrong.pdf'),b);map[c.sourceUrl.replace('_EN.','_wrong_EN.')]='wrong.pdf';
+  const wrong=await PDFDocument.create();wrong.addPage().drawText('Testhersteller\nTechnisches Datenblatt\nArtikelnummer: 357683\nTyp: CP5/6-50-L\nFarbe: schwarz',{x:40,y:700});const b=Buffer.from(await wrong.save());bytes.set('wrong',b);await fs.writeFile(path.join(root,'wrong.pdf'),b);map[c.sourceUrl.replace('_EN.','_wrong_EN.')]='wrong.pdf';
   await writeJson(path.join(root,'product-source-fixture.json'),map);
   // Only synthetic fixture DNS is replaced. Production URL/HTML/hash/time
   // validation, source binding and genuine PDF worker remain unchanged.

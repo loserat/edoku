@@ -559,3 +559,10 @@ Ein vorgeschlagener Herstellerkatalog bleibt als vollständiges Original erhalte
 ### Bibliotheks-Datenblätter
 
 Herstellerbibliotheken können eine eigene Datenblattkarte mit Dokumentnummer und Typ bereitstellen. In der Einzelprüfung zeigt „Quelle“ die gebundene Dokumentnummer und bei vollständiger technischer Auswertung die gelesene Seitenzahl. Quelle, Original-PDF und richtige Gerätezuordnung selbst prüfen. Eine technische Vollständigkeitsmeldung bestätigt weder den tatsächlichen Einbau noch eine fachliche Abnahme. Browserbelege benötigen weiterhin die zusätzliche manuelle Quellenbestätigung. Jede neue Datei einzeln freigeben.
+
+
+## Echte Datenblätter statt Katalogseiten
+
+Der Assistent sucht ausschließlich Herstellerdatenblätter als Datenblattunterlagen. Kataloge und Katalogseiten sind kein Ersatz, auch wenn dort die Artikelnummer steht. Kann die Dokumentart nicht bestätigt werden, bleibt die Position offen. Eine passende Bibliotheks-Veröffentlichung ist zulässig, wenn sie ausdrücklich ein echtes Datenblatt und denselben Artikel belegt. Quellen-/Artikel-/Variantenprüfung und manuelle Einzelprüfung bleiben erforderlich.
+
+Erkannte historische Katalogvorschläge werden als unzulässig gekennzeichnet und können zurückgezogen werden. Die Sichtungscheckbox ist dafür gesperrt. Bestehende Originale und Freigabeentscheidungen bleiben im Verlauf erhalten; Kataloge zählen nicht zur Datenblattabdeckung und werden nicht als Datenblatt exportiert. Nach geänderter Kapitelstruktur erzeugte Gerätelisten vor dem Export neu erstellen.

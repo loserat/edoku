@@ -1,4 +1,5 @@
 const rules = [
+  [/CATALOGUE_NOT_ALLOWED|DATASHEET_TYPE_UNCONFIRMED/i,'DATASHEET_REQUIRED','source','agent','Echtes Herstellerdatenblatt suchen. Kataloge und Katalogseiten sind kein zulässiger Ersatz; bei Nichtfund offenlassen, keine Artikelwerte ändern.'],
   [/PDF_FULL_|LIBRARY_PDF_INCOMPLETE/i,'PDF_FULL_READ_LIMIT','technical','maintainer','Vollständige begrenzte PDF-Auswertung prüfen; Text- oder Tabellenkürzung nicht als vollständige Prüfung behandeln.'],
   [/LIBRARY_(?:PDF_)?PUBLICATION_/i,'LIBRARY_PUBLICATION_UNCONFIRMED','source','agent','Eigene veröffentlichte Datenblattkarte, Dokument-ID, Titelmodell, Originalanker und identische PDF-Dokumentköpfe prüfen; keine Nachbarkarte oder Katalogumdeutung.'],
   [/CATALOGUE_(?:INDEX|OUTPUT|PAGE|EVIDENCE|LAYOUT|FILE|TARGET)/i,'CATALOGUE_LIMIT','technical','maintainer','Begrenzte Katalogindexierung oder eigene Originalunterlage gezielt prüfen; Fundseiten nicht als vollständige Dokumentprüfung darstellen.'],
@@ -32,7 +33,7 @@ const rules = [
 ];
 function classify(search) {
   if (!search || !['blocked','not_found'].includes(search.outcome)) return null;
-  if (search.outcome === 'not_found' && !/SOURCE_[A-Z_]+|manufacturer_(?:source|page_article)_unconfirmed|no_bound_pdf_link|pdf_not_linked_by_manufacturer/.test([search.blockerCode,search.reason].join(' '))) return {code:'DOCUMENT_NOT_FOUND',kind:'source',owner:'agent',resumeWhen:'Neue Quelle oder neue Artikelinformation liegt vor.',repeatWithoutNewEvidence:false};
+  if (search.outcome === 'not_found' && !/CATALOGUE_NOT_ALLOWED|DATASHEET_TYPE_UNCONFIRMED|SOURCE_[A-Z_]+|manufacturer_(?:source|page_article)_unconfirmed|no_bound_pdf_link|pdf_not_linked_by_manufacturer/.test([search.blockerCode,search.reason].join(' '))) return {code:'DOCUMENT_NOT_FOUND',kind:'source',owner:'agent',resumeWhen:'Neue Quelle oder neue Artikelinformation liegt vor.',repeatWithoutNewEvidence:false};
   const text = [search.reason,search.evidence?.sourceQuote,search.blockerCode].filter(Boolean).join(' ').replace(/manufacturer_pdf_article_variant_v\d+/g,'');
   const legacyMisclassification=search.blockerCode==='PDF_TEXT_UNAVAILABLE'&&/source_or_text_check_failed|product_verification_failed/i.test(search.reason||'');
   const specific = search.blockerCode && !legacyMisclassification&&!['VERIFICATION_BLOCKED','VARIANT_UNCONFIRMED','ARTICLE_UNCONFIRMED'].includes(search.blockerCode) ? rules.find(([,code])=>code===search.blockerCode) : null;

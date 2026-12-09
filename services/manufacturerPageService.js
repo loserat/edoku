@@ -110,7 +110,7 @@ function linkedPdf(html,pageUrl,sourceUrl){
   try{
    if(!raw)continue;
    const u=originalPdfUrl(raw,base);
-   if(canonical(u.href)===wanted)return {linked:true,label:decode(d.name||m[0].replace(/<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>/g,' ')).trim().slice(0,200)};
+   if(canonical(u.href)===wanted)return {linked:true,label:decode(d.title||d['data-dlcat-name']||d['data-download-type']||d.name||m[0].replace(/<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>/g,' ')).trim().slice(0,200)};
   }catch{}
  }
  return {linked:false,label:''};

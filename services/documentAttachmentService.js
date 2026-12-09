@@ -107,7 +107,7 @@ function defaultDocumentMetaForCategory(category) {
 
 // * INFO: Nur PDFs aus bekannten Dokumentationskategorien werden in den PDF-Export einsortiert.
 function isDocumentationAttachment(entry) {
-  return entry && entry.mimeType === "application/pdf" && DOCUMENT_ATTACHMENT_CATEGORIES_BY_NAME.has(entry.category);
+  return entry && !(entry.category === 'Datenblätter' && require('./datasheetDocumentTypeService').catalogueRecord(entry)) && entry.mimeType === "application/pdf" && DOCUMENT_ATTACHMENT_CATEGORIES_BY_NAME.has(entry.category);
 }
 
 function documentationAttachments(raw) {

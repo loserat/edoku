@@ -23,7 +23,7 @@ const jobUpdate = z.object({
 }).strict().refine(value => Object.keys(value).length > 0);
 const documentInput = z.object({
   libraryDocumentId:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$/).optional().describe('Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.'),
-  catalogueId:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$/).optional().describe('Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.'),
+  catalogueId:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$/).optional().describe('Altparameter: Kataloge sind kein zulässiger Datenblattersatz; Übergabe wird abgewiesen.'),
   compatibilitySource:z.object({model:z.string().trim().min(1).max(100),manufacturerPageUrl:z.url().max(2000),sourceUrl:z.url().max(2000)}).strict().optional().describe('Ein zusätzlicher artikelgebundener Hersteller-Originalbeleg für die Variante passend für. Eigene Produktseite und dort veröffentlichtes PDF; keine Benutzerbestätigung oder Dateifreigabe.'),
   browserSource: require('./browserSourceSchemas').browserSource.optional(),
   fireProtectionDocument: require('./fireProtectionSchemas').document.optional().describe('Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.'),

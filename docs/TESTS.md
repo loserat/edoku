@@ -1,5 +1,9 @@
 # Tests
 
+## Ausschließlich echte Datenblätter 0.8.22
+
+`datasheets-only.test.js` und die umgestellten Katalogregressionen prüfen die verbindliche Dokumentart: Katalog-/Auszugslabel und PDF-Köpfe schlagen umbenannte Datenblattbeschriftungen; Artikelkennungen wie „Catalog No.“ bleiben gültig. API/MCP erzeugen nur echte Datenblattvorschläge als pending. Unklare Dokumentart, alte Katalogparameter, historische Katalogfreigaben und neue Wiederverwendung bleiben gesperrt. Historische Dateien/Freigaben werden nicht verändert und zählen nicht als Datenblattabdeckung/-export. Getrennte Tests erhalten die regulären längeren Bibliotheks-Datenblätter. Alle Altzustände sind ausdrücklich synthetische Fixtures.
+
 ## Datenblattkapitel in Gerätelisten 0.8.21
 
 `scripts/device-datasheet-chapters.test.js` prüft tatsächliche PDF-Texte gegen das Inhaltsverzeichnis, gemeinsame Originale, manuelle Altverknüpfungen, Umnummerierung, Verschiebung und Exportausschluss. Fehlende/defekte Dateien, interne/unfreigegebene Unterlagen, geänderte Typen/Varianten und doppelte Bezüge ergeben keine falsche Kapitelangabe. Vorhandene Geräte-PDFs werden bei geänderten Bezügen als veraltet erkannt; Neuerzeugung stellt den Gleichstand her. Materialfilter und gespeicherte Originaldaten bleiben erhalten. Alle Projekte und Freigabeangaben dieser Regression sind synthetisch. Zusammen mit Exportzählungs-, Layout-, Material- und kompakten PDF-Tests: 61 gezielte Tests erfolgreich.
