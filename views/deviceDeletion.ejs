@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de"><head><%- include('partials/head', { pageTitle: 'Geräteposition löschen' }) %><link rel="stylesheet" href="/css/components/device-editor.css"></head><body>
+<%- include('partials/header', { active }) %>
+<main id="main-content" tabindex="-1" class="page device-deletion-page">
+  <section class="device-deletion-card" aria-labelledby="deletion-title">
+    <span class="device-deletion-icon" aria-hidden="true"><%- include('partials/icon', { name: 'trash' }) %></span>
+    <h1 id="deletion-title">Geräteposition löschen?</h1><p class="device-deletion-label"><%= preview.label %></p>
+    <p>Die Position wird in den Papierkorb verschoben. Andere Positionsnummern, Originaldateien und bisherige Freigaben bleiben erhalten.</p>
+    <% if (preview.affected.links) { %><p><strong><%= preview.affected.links %> Dokumentzuordnung(en)</strong> werden von dieser Position gelöst. Die Dokumente bleiben im Projekt.</p><% } %>
+    <% if (!preview.canDelete) { %><div class="device-deletion-blocked" role="status"><strong>Diese Position wird noch verwendet.</strong><p>Bitte zuerst die verknüpften Vorgänge im Doku-Assistenten klären.</p><ul><% preview.blockers.forEach(blocker => { %><li><%= ({requirement:'Verknüpfte Dokumentanforderung',proposal:'Dateivorschlag zur Prüfung',question:'Zugeordnete Rückfrage',export:'Laufender Export'})[blocker.kind] || 'Geschützter Projektbezug' %></li><% }) %></ul><% if (preview.blockerCount > preview.blockers.length) { %><p>Weitere <%= preview.blockerCount - preview.blockers.length %> geschützte Bezüge.</p><% } %><a href="/assistent">Doku-Assistent öffnen</a></div><% } %>
+    <% if (editable && preview.canDelete) { %><form method="post" action="/geraetelisten/position/loeschen">
+      <%- include('partials/formSecurity') %><input type="hidden" name="listId" value="<%= preview.target.listId %>"><input type="hidden" name="position" value="<%= preview.target.position %>"><input type="hidden" name="previewCheckpoint" value="<%= preview.previewCheckpoint %>"><input type="hidden" name="requestId" value="<%= requestId %>">
+      <label for="delete-reason">Grund <span class="field-hint">(für den Verlauf)</span></label><input id="delete-reason" name="reason" required minlength="3" maxlength="500" value="Position wird in dieser Geräteliste nicht benötigt.">
+      <label class="device-deletion-confirm"><input type="checkbox" name="confirm" value="yes" required><span>Geräteposition <%= preview.target.position %> aus dieser Liste löschen.</span></label>
+      <div class="device-deletion-actions"><a class="button-link secondary" href="<%= back %>">Abbrechen</a><button type="submit" class="danger">In den Papierkorb</button></div>
+    </form><% } else { %><div class="device-deletion-actions"><a class="button-link secondary" href="<%= back %>">Zur Geräteliste</a></div><% } %>
+  </section>
+</main><%- include('partials/footer') %><script src="/js/app.js"></script></body></html>

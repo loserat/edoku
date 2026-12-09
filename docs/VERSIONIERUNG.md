@@ -2,7 +2,7 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.22` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.23` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.38.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.39.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
@@ -20,6 +20,12 @@
 | Geräte-PDF | `6` | `services/geraetelistenService.js`; Kapitelbezug-Prüfwert im erzeugten PDF |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
 
+
+## 0.8.23 – Gerätepositionen sicher löschen und wiederherstellen
+
+Beide Gerätelistenansichten bieten je Position einen Papierkorb-Einstieg. Vor dem Löschen zeigt edoku die konkrete Position, betroffene Dokumentzuordnungen und geschützte Verknüpfungen. Erst die ausdrückliche Bestätigung samt Grund verschiebt genau diese Position in den Projektpapierkorb. Andere Positionsnummern, Originaldateien und bestehende Dateifreigaben bleiben erhalten. Offene Anforderungen, Vorschläge und Rückfragen werden nicht automatisch entfernt oder umgangen.
+
+Der Projektpapierkorb zeigt den Verlauf und erlaubt die bestätigte Wiederherstellung von Gerätepositionen. Geänderte Artikel, kollidierende Positionen, fremde Projekte, laufende Exporte, Projektresets und veraltete Formulare bleiben geschützt. Die GUI verwendet den vorhandenen Löschdienst mit atomarem Papierkorb-/Verlaufsabschluss und Wiederholungsschutz. Keine automatische Löschung, keine Datenmigration und keine neue Dateifreigabe. App-Version 0.8.23; HTTP-API 3.38.0, MCP 3.39.0 und Fachregeln unverändert.
 
 ## 0.8.22 – Ausschließlich echte Herstellerdatenblätter
 

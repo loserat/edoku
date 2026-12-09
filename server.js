@@ -869,6 +869,7 @@ app.post("/dokumente/aktualisieren", requireAuth, async (req, res) => {
 
 const deviceEditor = require('./src/routes/device-editor.routes');
 deviceEditor.registerDeviceEditor(app, { root: ROOT_DIR, requireAuth, currentFiles, readJson });
+require('./src/routes/device-deletion.routes').registerDeviceDeletion(app, { root: ROOT_DIR, requireAuth, exportJobs, checkStorage: createStorageBudget(ROOT_DIR) });
 
 // * INFO: Gerätelisten: Positionen pro aktivem Leistungsbereich tabellarisch bearbeiten.
 app.get("/geraetelisten", requireAuth, async (req, res, next) => {

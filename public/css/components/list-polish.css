@@ -136,3 +136,5 @@
   .device-list-page .list-polish-scroll :is(input, select, button, .button-link) { min-height: max(44px, var(--ui-control-height)); }
   .attachments-page .attachment-file-actions :is(button, a) { height: max(44px, var(--ui-control-height)); min-width: 44px; }
 }
+
+.device-editor-heading-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }

@@ -10,6 +10,8 @@ const ACTIONS = new Map([
   ["/einstellungen/benutzer", "account.create"], ["/export/final", "documentation.export"]
 ]);
 function actionFor(req) {
+  if (req.method === 'POST' && req.path === '/geraetelisten/position/loeschen') return 'device.delete';
+  if (req.method === 'POST' && /^\/geraetelisten\/papierkorb\/[^/]+\/wiederherstellen$/.test(req.path)) return 'device.restore';
   if (req.method === 'POST' && req.path === '/konto/anmeldungen/andere-beenden') return 'account.sessions.revoke_others';
   if (req.method === 'POST' && /^\/konto\/anmeldungen\/[a-f0-9]{64}\/beenden$/.test(req.path)) return 'account.session.revoke';
   if (req.assistantAuditEvent) return req.assistantAuditEvent;

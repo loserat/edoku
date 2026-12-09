@@ -566,3 +566,9 @@ Herstellerbibliotheken können eine eigene Datenblattkarte mit Dokumentnummer un
 Der Assistent sucht ausschließlich Herstellerdatenblätter als Datenblattunterlagen. Kataloge und Katalogseiten sind kein Ersatz, auch wenn dort die Artikelnummer steht. Kann die Dokumentart nicht bestätigt werden, bleibt die Position offen. Eine passende Bibliotheks-Veröffentlichung ist zulässig, wenn sie ausdrücklich ein echtes Datenblatt und denselben Artikel belegt. Quellen-/Artikel-/Variantenprüfung und manuelle Einzelprüfung bleiben erforderlich.
 
 Erkannte historische Katalogvorschläge werden als unzulässig gekennzeichnet und können zurückgezogen werden. Die Sichtungscheckbox ist dafür gesperrt. Bestehende Originale und Freigabeentscheidungen bleiben im Verlauf erhalten; Kataloge zählen nicht zur Datenblattabdeckung und werden nicht als Datenblatt exportiert. Nach geänderter Kapitelstruktur erzeugte Gerätelisten vor dem Export neu erstellen.
+
+## Gerätepositionen löschen und zurückholen
+
+Unter **Gerätelisten** das Papierkorb-Symbol der gewünschten Position wählen. Die Vorschau zeigt, welche Dokumentzuordnungen gelöst werden und ob offene Vorgänge die Löschung sperren. Grund prüfen, die konkrete Position bestätigen und **In den Papierkorb** wählen. Andere Positionsnummern, Originaldateien und Freigabeentscheidungen bleiben erhalten. Ungespeicherte Eingaben vor dem Wechsel speichern.
+
+Über **Gerätelisten → Papierkorb** lässt sich eine entfernte Geräteposition ausdrücklich wiederherstellen. Der Verlauf bleibt sichtbar. Bei inzwischen geänderten Artikelbezügen, Positionskonflikten oder einem Projektreset schützt edoku den aktuellen Stand. Offene Anforderungen, Dateivorschläge und Rückfragen zuerst im Doku-Assistenten klären; diese werden nicht automatisch mitgelöscht. Neue Dateien bleiben ausschließlich unter **Dateien prüfen** manuell einzeln freizugeben.

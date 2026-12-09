@@ -15,7 +15,7 @@
 
       <header class="list-page-heading">
         <div><h1>Gerätelisten</h1><p>Listen auswählen und Gerätepositionen direkt bearbeiten.</p></div>
-        <a class="button-link secondary" href="/geraetelisten?ansicht=seiten">Kompakte Ansicht</a>
+        <div class="device-editor-heading-actions"><a class="button-link secondary" href="/geraetelisten/papierkorb">Papierkorb</a><a class="button-link secondary" href="/geraetelisten?ansicht=seiten">Kompakte Ansicht</a></div>
       </header>
 
       <% const positionenGesamt = geraetelisten.reduce((sum, liste) => sum + liste.positionen.length, 0); %>
@@ -249,7 +249,7 @@
                             </td>
                           <% } %>
                           <td data-col="delete">
-                            <button class="row-delete-button danger icon-only-button" type="button" data-delete-row data-delete-label="Geräteposition <%= position.pos || posIndex + 1 %>" aria-label="Geräteposition löschen"><%- include("partials/icon", { name: "trash" }) %></button>
+                            <% if (user.role !== 'viewer') { %><a class="button-link danger icon-only-button" href="/geraetelisten/position/loeschen?<%= new URLSearchParams({listId:liste.id,position:String(position.pos || posIndex + 1)}) %>" aria-label="Geräteposition <%= position.pos || posIndex + 1 %> löschen" title="Position löschen"><%- include("partials/icon", { name: "trash" }) %></a><% } %>
                           </td>
                         </tr>
                       <% }) %>
