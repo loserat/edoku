@@ -2,7 +2,7 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.25` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.26` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.39.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.40.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
@@ -16,10 +16,16 @@
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
 | Produktprüfung | `manufacturer_pdf_article_variant_v27` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
-| Materialauswahl | `documentation_material_exclusions_v3` | `services/documentationMaterialPolicy.js` |
+| Materialauswahl | `documentation_material_exclusions_v4` | `services/documentationMaterialPolicy.js` |
 | Geräte-PDF | `6` | `services/geraetelistenService.js`; Kapitelbezug-Prüfwert im erzeugten PDF |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
 
+
+## 0.8.26 – Klemmen und passives Zubehör zuverlässig ausnehmen
+
+Die vorhandene Auswahl „Verteiler- und Reihenklemmen“ umfasst jetzt auch eindeutig bezeichnete passive Endhalter, Steck-/Querbrücken und klemmenbezogene End-/Trennplatten. Eine allgemeine primäre Bezeichnung „Klemme“ oder „Klemmen“ wird ebenfalls erkannt. Bei fehlender Beschreibung wird auch ein ausdrücklich hinterlegtes Reihenklemmensystem berücksichtigt; bekannte andere Materialklassen und aktive Geräte haben Vorrang. Das gilt herstellerunabhängig; Markenname, interne Bemerkungen und bloße Zubehörhinweise eines vollständigen Geräts reichen nicht aus. Aktive Geräte, unklare Endhalter/Platten und Brandschutz bleiben geschützt.
+
+Die Materialregel V4 wirkt gemeinsam auf Übernahme, Datenblattrecherche, Vorschlagsgrenzen, Umfang und neu erzeugte Gerätelisten. Gespeicherte Auswahlen bleiben unverändert in Regelversion 1/2/3 lesbar; es gibt keine Datenmigration. Vorhandene Positionen, Originale, Dateifreigaben und Verlauf bleiben gespeichert. Ausschalten der Klemmenauswahl nimmt die erhaltenen Artikel wieder auf. Neue Dateien bleiben ausschließlich manuell einzeln freizugeben. API 3.39.0, MCP 3.40.0, Aufgabenvertrag 2.14 und Produktprüfung V27 unverändert.
 
 ## 0.8.25 – Eigene Artikelkennungen und Dokumentart
 

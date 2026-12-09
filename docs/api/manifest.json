@@ -40,7 +40,7 @@
     "services/materialImportService.js": "b0563ca322bf2d553272dee6975ac920e6dfb4313ff0691aa6e2ebe01bdffdda",
     "src/api/materialImportSchemas.js": "4874bb814facb181371afdccb9ee5a511caca792f2948635866053d025cff6d7",
     "services/autonomousWorkflowService.js": "41c77ced7987311577c6b7f566eca6b520a26b15bf6c735521d9bc8e59ebbde1",
-    "services/documentationMaterialPolicy.js": "e13f1999ab83082934e7a78a005e393fbdbcfb06809d0a538b6370de482bdcb0",
+    "services/documentationMaterialPolicy.js": "dbd99bd2a81311b6c36f8b0b5fda896a084d97f83987eed72aaba55bcdd78456",
     "src/api/materialPolicySchemas.js": "880f87bcaff2484717367c0c4bf3c529bc9723131720bc9d7c420baaed1c8751",
     "services/emptyProjectService.js": "b3e5c6ff199497320fca3d78a76111f80908c20a46195b3ba9a78825789c3cfb",
     "src/api/knowledgeSchemas.js": "0fa0ca80b530feb012d4d42a559696921dd509b564cb911f3f1289ba79387307",

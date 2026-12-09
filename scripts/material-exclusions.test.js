@@ -50,6 +50,49 @@ test('Feinere Gruppen bleiben unabhängig; Kleinmaterial und Quellenkürzel korr
  }
  for(const row of [{hersteller:'WAGO',typ:'750-430',beschreibung:'I/O-Modul'},{typ:'Sicherungsautomat D02',beschreibung:'Leitungsschutzschalter'},{typ:'PLM',beschreibung:'Installationskanal mit Brandschutzgewebe'},{typ:'ZZ330',beschreibung:'Brandschutz'}])assert.equal(rules.classify(row),null,JSON.stringify(row));
 });
+const phoenixTerminals=[
+ {pos:42,hersteller:'Phoenix',typ:'E/UK',beschreibung:'Universal-Endhalter'},
+ {pos:43,hersteller:'Phoenix',typ:'FBS2-10',beschreibung:'Steckbrücke 10f'},
+ {pos:44,hersteller:'Phoenix',typ:'UTI 2,5-PE/L/N',beschreibung:'Klemmen'}
+];
+test('Passive Klemmen und Zubehör folgen der Klemmenauswahl, ohne Hersteller pauschal auszuschließen',()=>{
+ const cases=[...phoenixTerminals,
+  {hersteller:'Phoenix',typ:'E/UK',system:'Reihenklemmensystem'},
+  {hersteller:'Phoenix',typ:'FBS2-10',system:'Reihenklemmensystem'},
+  {hersteller:'Andere Marke',typ:'X1',beschreibung:'Universal-Endhalter'},
+  {typ:'Querbrücke 2-polig'},{typ:'Klemmen-Endplatte'},
+  {typ:'Endhalter für Reihenklemmen'},{typ:'Trennplatte für Durchgangsklemmen'}
+ ];
+ for(const row of cases){
+  const before=JSON.stringify(row);
+  assert.equal(rules.classify(row),'distributionTerminals',JSON.stringify(row));
+  for(const version of [1,2,3]){
+   const exclusions=version===1?{connectionTerminals:true,cablesAndWires:false,fasteningMaterial:false}:{...none,distributionTerminals:true};
+   const project={assistantMaterialPolicy:{version,exclusions}},snapshot=JSON.stringify(project);
+   assert.equal(rules.excluded(row,project),'distributionTerminals');assert.equal(JSON.stringify(project),snapshot);
+  }
+  assert.equal(rules.excluded(row,{assistantMaterialPolicy:{version:3,exclusions:{...none,connectionTerminals:true}}}),null);
+  assert.equal(JSON.stringify(row),before);
+ }
+ assert.equal(rules.classify({hersteller:'WAGO',typ:'221-413',beschreibung:'Klemmen'}),'connectionTerminals');
+ for(const row of [
+  {hersteller:'Phoenix',typ:'AXL F DI16',beschreibung:'I/O-Modul mit Klemmen'},
+  {hersteller:'Phoenix Contact',typ:'QUINT POWER',beschreibung:'Netzteil mit Steckbrücke'},
+  {typ:'X1',beschreibung:'Relais mit Klemmen',kategorie:'Klemmen'},
+  {typ:'X1',beschreibung:'Messgerät für Klemmen'},
+  {typ:'Steckbrücke mit integriertem Relais'},
+  {typ:'Universal-Endhalter',beschreibung:'Elektronik mit Diagnose'},
+  {typ:'Klemmen mit Elektronik'},
+  {typ:'Relaisklemme',beschreibung:'Klemmen'},
+  {typ:'Sensor',beschreibung:'Klemmen'},
+  {typ:'Netzteil',system:'Reihenklemmensystem'},
+  {typ:'AXL F DI16',beschreibung:'I/O-Modul',system:'Reihenklemmensystem'},
+  {typ:'Klemmenkasten'},{typ:'Endhalter für Rohrsystem'},
+  {typ:'Endplatte für Kabelkanal'},{typ:'Trennplatte'},
+  {typ:'Brandschutz-Klemmen'},{typ:'Klemmen',beschreibung:'Funktionserhalt E90'},
+  {hersteller:'Phoenix',typ:'UNBEKANNT'},{typ:'X1',bemerkung:'Klemmen und Steckbrücken'}
+ ])assert.equal(rules.classify(row),null,JSON.stringify(row));
+});
 test('Alte Auswahl bleibt wirksam; ältere Clients setzen neue Gruppen nicht zurück und Historie bleibt',()=>{
  const legacy={assistantMaterialPolicy:{version:1,exclusions:{connectionTerminals:true,cablesAndWires:false,fasteningMaterial:true}}},before=JSON.stringify(legacy);
  legacy.assistantMaterialPolicy.exclusions.privateNote='behalten';const stored=JSON.stringify(legacy);assert.equal(rules.effective(legacy).exclusions.privateNote,undefined);assert.equal(JSON.stringify(legacy),stored);delete legacy.assistantMaterialPolicy.exclusions.privateNote;
@@ -123,6 +166,57 @@ test('Neue Gruppen über echten MCP auswählbar: vorhandene Daten bleiben, neue 
   }
   const kept=await f.request('/projects/same/device-lists/devices/positions',{method:'POST',headers:{'If-Match':await etag()},body:{hersteller:'Phoenix Contact',typ:'PTI2,5',beschreibung:'Reihenklemme'}});assert.equal(kept.status,201,JSON.stringify(kept.data));
   assert.equal(f.db.prepare('SELECT count(*) n FROM document_proposals').get().n,0);
+ }finally{await client.close();await f.cleanup();}
+});
+test('Drei Phoenix-Positionen: API, MCP, Downloadgrenze und PDF beachten die Auswahl; Originale und Dateientscheidungen bleiben',async()=>{
+ const f=await setup(),client=mcpClient(f.base,f.token,true);try{
+  const lists=await readJson(f.files.geraetelisten);
+  lists[0].positionen=[...phoenixTerminals,
+   {pos:45,hersteller:'Phoenix',typ:'ACTIVE-IO',beschreibung:'I/O-Modul mit Klemmen'},
+   {pos:46,hersteller:'Phoenix',typ:'ACTIVE-POWER',beschreibung:'Netzteil mit Steckbrücke'}];
+  await writeJson(f.files.geraetelisten,lists);
+  const project=await readJson(f.files.projekt);project.assistantMaterialPolicy={version:3,exclusions:none};await writeJson(f.files.projekt,project);
+  const job=f.assistant.create('alice','same',{instruction:'Synthetische Klemmen und Zubehör erhalten, Auswahl testen.',requirements:phoenixTerminals.map((r,i)=>({id:'terminal_'+i,title:r.typ,category:'Datenblätter',device:{listId:'devices',position:r.pos,manufacturer:r.hersteller,model:r.typ}}))});
+  const proposed=[];
+  for(const row of phoenixTerminals.slice(0,2)){
+   const pdf=await require('pdf-lib').PDFDocument.create();pdf.addPage().drawText('SYNTHETIC TERMINAL ORIGINAL '+row.pos);
+   proposed.push(await f.assistant.propose('alice',job.id,{title:row.typ,category:'Datenblätter',sourceLabel:'Künstliche Testquelle',reason:'Vorhandene Entscheidungen schützen.',deviceReferences:[{listId:'devices',position:row.pos,manufacturer:row.hersteller,model:row.typ}]},{buffer:Buffer.from(await pdf.save()),originalName:'terminal.pdf'}));
+  }
+  // Human review exists ONLY in this isolated artificial fixture.
+  const approved=proposed[0];await f.assistant.content('alice',job.id,approved.id);f.assistant.viewed('alice',job.id,approved.id,approved.sha256);
+  await f.assistant.approve('alice',job.id,approved.id,{reviewed:'on',sha256:approved.sha256,revision:store.projectDataRevision(f.root,'alice','same'),metadata:{title:approved.title,category:approved.category}});
+  const before=await readJson(f.files.geraetelisten),attachments=await readJson(f.files.anhaenge),documents=f.db.prepare('SELECT * FROM document_proposals WHERE job_id=? ORDER BY id').all(job.id);
+  await client.initialize();
+  const call=async(name,args)=>{const r=(await client.rpc('tools/call',{name,arguments:args})).result;assert.ok(!r.isError,JSON.stringify(r));return r.structuredContent.data;};
+  await call('edoku_next_action',{projectId:'same',jobId:job.id});
+  const select=async selected=>call('edoku_start_workflow',{projectId:'same',etag:'"'+store.projectDataRevision(f.root,'alice','same')+'"',input:{jobId:job.id,materialExclusions:selected,evidence:{sourceLabel:'Synthetischer Benutzerauftrag',sourceQuote:'Verteilerklemmen und deren passives Zubehör nicht dokumentieren.'}}});
+  await select({...none,distributionTerminals:true});
+  const coverage=await call('edoku_datasheet_coverage',{projectId:'same',limit:3});assert.equal(coverage.summary.excludedPositions,3);assert.equal(coverage.summary.articles,2);
+  const status=(await f.request('/projects/same/documentation-status?assistantJobId='+job.id)).data.data;
+  for(const r of status.requirements.filter(r=>r.id.startsWith('terminal_'))){assert.equal(r.applicable,false);assert.equal(r.exclusionReason,'material_policy');}
+  assert.equal(status.requirements.filter(r=>r.id.startsWith('terminal_')).length,3);
+  const finder=require('../services/manufacturerLinkService').createManufacturerLinkService(f.root,{sourceLoader:async()=>{throw Error('Excluded terminals must not download');}});
+  const guarded=createDocumentAssistantService(f.root,{db:f.db,verificationService:{technical:()=>true,check:async()=>{throw Error('Excluded terminal PDF must not be loaded');}}});
+  for(const row of phoenixTerminals){
+   const found=await finder.inspect('alice','same',job.id,{listId:'devices',position:row.pos,manufacturerPageUrl:'https://www.phoenixcontact.com/product'});assert.equal(found.state,'excluded');assert.equal(found.htmlRequests,0);
+   const rejected=await f.request('/projects/same/device-lists/devices/positions',{method:'POST',headers:{'If-Match':'"'+store.projectDataRevision(f.root,'alice','same')+'"'},body:{hersteller:row.hersteller,typ:row.typ,beschreibung:row.beschreibung}});assert.equal(rejected.status,409);assert.equal(rejected.data.error.code,'DOCUMENTATION_MATERIAL_EXCLUDED');
+   await assert.rejects(guarded.manufacturerDocument('alice',job.id,{metadata:{category:'Datenblätter',title:row.typ,sourceLabel:'Künstliche Testquelle',reason:'Ausschluss nicht umgehen.',manufacturerPageUrl:'https://www.phoenixcontact.com/product',sourceUrl:'https://www.phoenixcontact.com/file.pdf',deviceReferences:[{listId:'devices',position:row.pos,manufacturer:row.hersteller,model:row.typ}]}}),e=>e.apiCode==='DOCUMENTATION_MATERIAL_EXCLUDED');
+  }
+  const data=await require('../services/projectWorkspaceService').loadProjectWorkspace(f.root,'alice','same');
+  assert.deepEqual(filterExportGeraetelisten(before,data.leistungsbereiche,data.projekt)[0].positionen.map(r=>r.pos),[45,46]);
+  const outputs=await require('../services/pdfService').generateGeraetelisten(f.root,data.projekt,data.geraetelisten,data.systemSettings,data.matrix,data.leistungsbereiche,data.anhaenge);
+  const parsed=await require('../services/productDocumentVerificationService').extractPdf(typeof outputs[0]==='string'?outputs[0]:outputs[0].filePath);const text=parsed.pages.map(p=>p.text).join(' ');
+  for(const row of phoenixTerminals)assert.ok(!text.includes(row.typ),row.typ);assert.match(text,/ACTIVE-IO/);assert.match(text,/ACTIVE-POWER/);
+  assert.deepEqual(await readJson(f.files.geraetelisten),before);assert.deepEqual(await readJson(f.files.anhaenge),attachments);assert.deepEqual(f.db.prepare('SELECT * FROM document_proposals WHERE job_id=? ORDER BY id').all(job.id),documents);
+  await select(none);assert.equal((await call('edoku_datasheet_coverage',{projectId:'same',limit:1})).summary.excludedPositions,0);
+  assert.equal(filterExportGeraetelisten(before,data.leistungsbereiche,await readJson(f.files.projekt))[0].positionen.length,5);
+  assert.deepEqual(await readJson(f.files.geraetelisten),before);assert.deepEqual(f.db.prepare('SELECT * FROM document_proposals WHERE job_id=? ORDER BY id').all(job.id),documents);
+  // Lokaler Altbestand enthält nur das dedizierte Systemfeld, keine Beschreibung.
+  const systemOnly=before.map(l=>({...l,positionen:l.positionen.map(r=>r.pos===42||r.pos===43?{...r,beschreibung:'',system:'Reihenklemmensystem'}:r)}));
+  await writeJson(f.files.geraetelisten,systemOnly);await select({...none,distributionTerminals:true});
+  assert.equal((await call('edoku_datasheet_coverage',{projectId:'same',limit:1})).summary.excludedPositions,3);
+  assert.deepEqual(filterExportGeraetelisten(systemOnly,data.leistungsbereiche,await readJson(f.files.projekt))[0].positionen.map(r=>r.pos),[45,46]);
+  assert.deepEqual(await readJson(f.files.geraetelisten),systemOnly);assert.deepEqual(f.db.prepare('SELECT * FROM document_proposals WHERE job_id=? ORDER BY id').all(job.id),documents);
  }finally{await client.close();await f.cleanup();}
 });
 test('Viele ausgenommene Kabel bleiben als Zähler statt großer Ausschlussliste in der API',async()=>{

@@ -1,8 +1,8 @@
-const POLICY='documentation_material_exclusions_v3';
+const POLICY='documentation_material_exclusions_v4';
 const legacyKeys=['connectionTerminals','cablesAndWires','fasteningMaterial'];
 const v2Keys=[...legacyKeys,'distributionTerminals','screwFuses','cableLugsAndConnectors','switchMaterial','installationSystems','smallConsumables'];
 const keys=[...v2Keys,'deviceBoxes','junctionBoxes'];
-const labels={connectionTerminals:'Verbindungsklemmen (z. B. WAGO)',distributionTerminals:'Verteiler- und Reihenklemmen',cablesAndWires:'Kabel und Leitungen',fasteningMaterial:'Befestigungsmaterial',screwFuses:'Schraubsicherungen (D01/D02)',cableLugsAndConnectors:'Kabelschuhe und Pressverbinder',switchMaterial:'Schaltermaterial',deviceBoxes:'Schalter- und Gerätedosen (z. B. KAISER, PRIMO)',junctionBoxes:'Abzweig- und Verbindungsdosen (z. B. Spelsberg, WISKA, Hensel)',installationSystems:'Verlegesysteme',smallConsumables:'Kleinverbrauchsmaterial',manual_consumable:'Manuell ausgenommene Verbrauchsmaterialien'};
+const labels={connectionTerminals:'Verbindungsklemmen (z. B. WAGO)',distributionTerminals:'Verteiler- und Reihenklemmen mit Zubehör',cablesAndWires:'Kabel und Leitungen',fasteningMaterial:'Befestigungsmaterial',screwFuses:'Schraubsicherungen (D01/D02)',cableLugsAndConnectors:'Kabelschuhe und Pressverbinder',switchMaterial:'Schaltermaterial',deviceBoxes:'Schalter- und Gerätedosen (z. B. KAISER, PRIMO)',junctionBoxes:'Abzweig- und Verbindungsdosen (z. B. Spelsberg, WISKA, Hensel)',installationSystems:'Verlegesysteme',smallConsumables:'Kleinverbrauchsmaterial',manual_consumable:'Manuell ausgenommene Verbrauchsmaterialien'};
 const newProjectExclusions=Object.freeze({connectionTerminals:true,cablesAndWires:true,fasteningMaterial:true,distributionTerminals:true,screwFuses:false,cableLugsAndConnectors:false,switchMaterial:false,deviceBoxes:false,junctionBoxes:false,installationSystems:false,smallConsumables:false});
 const norm=v=>String(v||'').normalize('NFKC').replace(/[®™]/g,'').replace(/[‐‑‒–—−]/g,'-').trim();
 function expand(exclusions){return Object.fromEntries(keys.map(k=>[k,typeof exclusions[k]==='boolean'?exclusions[k]:k==='distributionTerminals'?exclusions.connectionTerminals===true:false]));}
@@ -20,6 +20,13 @@ function effective(project={}){
  const old=project.assistantWorkflow?.excludeConsumables!==false;
  const exclusions=expand(explicit(project)?project.assistantMaterialPolicy.exclusions:{connectionTerminals:old,cablesAndWires:false,fasteningMaterial:old});
  return {policy:POLICY,exclusions,excludedGroups:keys.filter(k=>exclusions[k]),origin:explicit(project)?'project_settings':'legacy_defaults',fileApproval:'manual_gui_per_file'};
+}
+const activeTerminalDevice=/^(?:Elektronik(?:klemmen?)?|elektronisch|Steuerung|SPS|I\/O|Relais(?:klemmen?)?|Netzteil|Sensor|Aktor|Messgerät|Messumformer|Schutzschalter|Überspannungsschutz)\b|\b(?:mit|inkl(?:usive)?\.?)\s+(?:(?:integriert|eingebaut)(?:er|e|em|en)?\s+)?(?:Elektronik|Steuerung|SPS|I\/O|Relais|Netzteil|Sensor|Aktor|Messgerät|Messumformer|Schutzschalter|Überspannungsschutz)\b/i;
+function passiveTerminalAccessory(fields){
+ // Nur primäre Bezeichnungen, keine Bemerkungen, Marken oder Zubehörnennungen
+ // eines vollständigen Geräts. Unklare Endhalter/Platten bleiben relevant.
+ if(fields.some(v=>activeTerminalDevice.test(v)))return false;
+ return fields.some(v=>/^Klemmen?$/i.test(v)||/^(?:Universal[- ]?Endhalter|(?:Steck|Quer|Klemmen)[- ]?brücken?)\b/i.test(v)||/^(?:Endhalter|Endplatten?|Abschlussplatten?|Trennplatten?|Trennw(?:and|ände))\b.*\b(?:Reihen|Verteiler|Durchgangs|Installationsetagen|Schutzleiter)klemmen?\b/i.test(v)||/^Klemmen[- ]?(?:Endhalter|Endplatten?|Abschlussplatten?|Trennplatten?|Trennw(?:and|ände))\b/i.test(v));
 }
 function classify(row={}){
  const brand=norm(row.hersteller);
@@ -40,6 +47,7 @@ function classify(row={}){
  if(text.some(v=>/^(?:Verteiler|Hauptleitungsabzweig|Reihen|Durchgangs|Installationsetagen|Etagen|Doppelstock|Dreistock|Schutzleiter|N[- ]Trenn)klemmen?\b/i.test(v)))return 'distributionTerminals';
  if(/^WAGO(?:\s|$)/i.test(brand)&&/^(?:221|222|224|2273)[-\s]/.test(type))return 'connectionTerminals';
  if(text.some(v=>/^(?:(?:elektrische|isolierte)\s+)?(?:Verbindungs|Hebel|Steck|Leuchten|Dosen|Abzweig|Federzug|Federsteck|Installations)klemmen?\b/i.test(v)))return 'connectionTerminals';
+ if(passiveTerminalAccessory([type,primary(row.beschreibung)]))return 'distributionTerminals';
  if(text.some(v=>/^(?:Schraubsicherungen?|NEOZED|DIAZED|D0[12](?=[-\s/]|GG|$)|(?:Sicherungs|Schmelz)eins[aä]tze?\b.*\bD0[12])|^D0[12]GG/i.test(v)))return 'screwFuses';
  if(text.some(v=>/^(?:(?:Rohr|Press|Ring|Gabel|Stift)?kabelschuhe?|Pressverbinder|Stoßverbinder|Stossverbinder|Verbindungshülsen?)\b/i.test(v)))return 'cableLugsAndConnectors';
  if(text.some(v=>/^(?:Kabel|Leitungen?|Datenkabel|Brandmelde(?:kabel|leitung)|Installations(?:kabel|leitung)|Energiekabel|Steuer(?:kabel|leitung)|Patchkabel|Netzwerkkabel|Netzwerkleitung|LWL[-\s]Kabel|Koaxialkabel|Gummischlauchleitung|Fernmeldeleitung)\b/i.test(v)))return 'cablesAndWires';
@@ -49,6 +57,9 @@ function classify(row={}){
  if(text.some(v=>/^(?:Schaltermaterial|Schalterprogramm|(?:Aus|Wechsel|Kreuz|Serien|Doppel|Jalousie|Universal)schalter|Wipp(?:schalter|taster)|(?:Schalter)?wippen?|Zentral(?:platten?|scheiben?|stücke?)|Abdeckrahmen|Schutzkontaktsteckdosen?|SCHUKO(?:[- ]Steckdosen?)?)\b/i.test(v)))return 'switchMaterial';
  if(text.some(v=>/^(?:Befestigungsmaterial|Schrauben?|Blechschrauben?|Sechskantschrauben?|Senkkopfschrauben?|Montageschrauben?|Unterlegscheiben?|Dübel|Kabelbinder|Muttern?|Sechskantmuttern?|Gewindestangen?|Stockschrauben?)\b/i.test(v)))return 'fasteningMaterial';
  if(text.some(v=>/^(?:Verbrauchsmaterial|Kleinmaterial|Isolierb[aä]nd(?:er)?|Isolierband|Aderendhülsen?|Zinkspray|Kontaktspray|Markierstifte?|Schrumpfschläuche|Schrumpfschlauch)\b/i.test(v)))return 'smallConsumables';
+ // Bei fehlender Beschreibung kann die ausdrücklich hinterlegte Materialgruppe
+ // tragen. Bekannte Geräte-/Materialklassen oben haben weiterhin Vorrang.
+ if(!primary(row.beschreibung)&&/^(?:Reihen|Verteiler|Durchgangs|Installationsetagen|Schutzleiter)klemmen(?:system|zubehör)$/i.test(primary(row.system))&&!activeTerminalDevice.test(type))return 'distributionTerminals';
  return null;
 }
 const MANUAL_CONSUMABLE_CATEGORY='Verbrauchsmaterial (nicht dokumentieren)';

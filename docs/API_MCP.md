@@ -4,6 +4,10 @@ edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen
 
 HTTP-API **3.39.0**, MCP **3.40.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
 
+## Materialerkennung ab 0.8.26
+
+Materialregel `documentation_material_exclusions_v4` erweitert die Erkennung innerhalb des vorhandenen Werts `distributionTerminals`: eindeutig bezeichnete passive Klemmen, Universal-Endhalter, Steck-/Querbrücken und klemmenbezogene End-/Trennplatten folgen dieser Auswahl. Ohne Beschreibung kann eine ausdrücklich hinterlegte Klemmen-Systemgruppe die Zuordnung liefern; bekannte andere Materialklassen haben Vorrang. Keine pauschalen Hersteller-Ausschlüsse; aktive Geräte und unsichere Zubehörbezüge bleiben relevant. Alte gespeicherte Auswahlversionen 1/2/3 und ihre Werte werden beim Lesen nicht verändert. Coverage, Import, Linkermittlung, Vorschlagsgrenzen und neue Geräte-PDFs verwenden dieselbe Regel. Vorhandene Originale, Gerätepositionen, Dateientscheidungen und Historie bleiben erhalten; Ausschalten der Auswahl bezieht die Positionen wieder ein. Keine neuen Parameter, Rechte oder Freigabewege, keine Änderung der API-/MCP-Version.
+
 ## Artikelprüfung ab 0.8.25
 
 Gespeicherte Bestellnummern/Produkt-GTIN werden im bestehenden Link- und Vorschlagsweg gezielt mit der eigenen Herstellerzeile abgeglichen. Die Originalbezeichnung bleibt unverändert. Herstellerlinks V9 und Produktprüfung V27 berücksichtigen diese Bindung sowie eindeutig veröffentlichte Datenblattlabels. Keine neuen Eingabeparameter, Rechte oder Freigabewege; API-/MCP-Version unverändert. Konflikte bleiben konkret offen. Siehe [Produktprüfung](PRODUKTPRUEFUNG.md).

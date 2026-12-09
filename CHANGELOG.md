@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.26 – Klemmen und passives Zubehör zuverlässig ausnehmen
+
+Die vorhandene Auswahl „Verteiler- und Reihenklemmen“ umfasst jetzt auch eindeutig bezeichnete passive Endhalter, Steck-/Querbrücken und klemmenbezogene End-/Trennplatten. Eine allgemeine primäre Bezeichnung „Klemme“ oder „Klemmen“ wird ebenfalls erkannt. Bei fehlender Beschreibung wird auch ein ausdrücklich hinterlegtes Reihenklemmensystem berücksichtigt; bekannte andere Materialklassen und aktive Geräte haben Vorrang. Das gilt herstellerunabhängig; Markenname, interne Bemerkungen und bloße Zubehörhinweise eines vollständigen Geräts reichen nicht aus. Aktive Geräte, unklare Endhalter/Platten und Brandschutz bleiben geschützt.
+
+Die Materialregel V4 wirkt gemeinsam auf Übernahme, Datenblattrecherche, Vorschlagsgrenzen, Umfang und neu erzeugte Gerätelisten. Gespeicherte Auswahlen bleiben unverändert in Regelversion 1/2/3 lesbar; es gibt keine Datenmigration. Vorhandene Positionen, Originale, Dateifreigaben und Verlauf bleiben gespeichert. Ausschalten der Klemmenauswahl nimmt die erhaltenen Artikel wieder auf. Neue Dateien bleiben ausschließlich manuell einzeln freizugeben. API 3.39.0, MCP 3.40.0, Aufgabenvertrag 2.14 und Produktprüfung V27 unverändert.
+
+
 ## 0.8.25 – Artikelkennungen und eigene Datenblattlabels
 
 Gespeicherte Bestellnummern und ausdrücklich bekannte Produkt-GTINs werden an die eigene sichtbare Herstellerzeile gebunden. Originaltyp und Varianten bleiben erhalten; Farbe/UV-Merkmale, SKU-Trenner, Nachbarzeilen, widersprüchliche Kennungen und unvollständige Tabellen bleiben geschützt. Giras sechsstellige Artikelnotation wird nur mit eigener aktiver Zeile, gültiger GTIN und exakt gleichem veröffentlichten Produkt-/PDF-Endpunkt erkannt. Phoenix/Phoenix Contact verwenden dieselbe bekannte Publisherwurzel; explizite Administratorprofile und Sperren bleiben führend.
