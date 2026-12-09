@@ -14,7 +14,7 @@ function compact(result) {
  if(encodedBytes(result)>6144||result.state==='found'&&!result.candidates.length)throw fault('Rechercheantwort zu groß; kürzere Produktadresse verwenden.',413,'RESPONSE_LIMIT');
  return result;
 }
-const POLICY='manufacturer_link_discovery_v8';
+const POLICY='manufacturer_link_discovery_v9';
 function blocked(base,reason,error){
  return compact({...base,state:'blocked',reason,candidates:[],resolution:require('./workflowBlockerService').verificationResolution({state:'unclear',reason}),
   ...(Number.isInteger(error?.httpStatus)?{sourceFailure:{code:error.code,httpStatus:error.httpStatus}}:{})});
@@ -66,8 +66,9 @@ function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) 
     const bindingFailures=[];
     const candidates=links.map(link=>{
      if(args.category==='Datenblätter'&&require('./datasheetDocumentTypeService').linkType(link.label,link.sourceUrl)==='catalogue')return null;
-     const direct=pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ});
+     const direct=pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ,manufacturer:row.hersteller,storedArticleNumber:row.bestellnummer,storedProductGtin:row.gtinArt==='product'?row.gtin:undefined});
      if(direct.reason)bindingFailures.push(direct.reason);
+     if(/^stored_/.test(direct.reason||''))return null;
      const alias=!direct.matched&&documentModel?pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ,documentModel}):null;
      const system=lists[0].leistungsbereich==='Brandschutzabschottungen'&&args.category==='Bedienungsanleitungen'?systemManualEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ}):null;
      const family=args.category==='Datenblätter'&&familyDocumentEvidence({html,pageUrl:page.finalUrl,sourceUrl:link.sourceUrl,model:row.typ,manufacturer:row.hersteller});
@@ -88,7 +89,7 @@ function createManufacturerLinkService(root,{sourceLoader=downloadResource}={}) 
     };
     candidates.sort((a,b)=>Number(ownResource(b)&&b.kind!=='manual')-Number(ownResource(a)&&a.kind!=='manual')||a.rank-b.rank||a.sourceUrl.localeCompare(b.sourceUrl));
     const selected=args.category==='Datenblätter'&&candidates.some(c=>c.kind==='datasheet')?candidates.filter(c=>c.kind==='datasheet'||c.kind==='unclassified'&&!c.label.trim()&&ownResource(c)):candidates;
-    if(!selected.length){const issue=bindingFailures.find(reason=>['product_table_layout_limit','ambiguous_article_table','article_row_pdf_not_linked'].includes(reason));if(issue)return respond(blocked(base,issue));}
+    if(!selected.length){const issue=bindingFailures.find(reason=>['stored_article_model_conflict','stored_article_number_conflict','stored_product_gtin_conflict','product_table_layout_limit','ambiguous_article_table','article_row_pdf_not_linked'].includes(reason));if(issue)return respond(blocked(base,issue));}
     if(!selected.length&&links.some(link=>require('./datasheetDocumentTypeService').linkType(link.label,link.sourceUrl)==='catalogue'))return respond({...base,state:'not_found',reason:'CATALOGUE_NOT_ALLOWED',candidates:[],candidateCount:0,resolution:{code:'DATASHEET_REQUIRED',owner:'agent',askUser:false,continueIndependent:true,nextAction:'locate_manufacturer_datasheet'},nextStep:'Echtes Herstellerdatenblatt suchen. Kataloge und Katalogseiten sind kein Ersatz; bei Nichtfund offenlassen.'});
     if(!selected.length&&dynamicProductPage(html))return respond(blocked(base,'SOURCE_DYNAMIC_CONTENT'));
     return respond({...base,state:selected.length?'found':'not_found',reason:selected.length?null:'no_bound_pdf_link',productPages:selected.length?[]:productPageLinks(html,page.finalUrl,row.typ),candidateCount:selected.length,moreCandidates:selected.length>3,candidates:selected.slice(0,3).map(({rank,...link})=>link),

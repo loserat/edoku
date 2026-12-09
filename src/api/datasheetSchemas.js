@@ -1,6 +1,10 @@
 const { z, id, pageQuery } = require('./schemas');
 const states = ['research', 'needs_identity', 'pending', 'approved', 'ready_to_link', 'assignment_conflict', 'rejected', 'not_found', 'unsupported', 'blocked'];
-const coverageQuery = pageQuery.extend({ articleId:z.string().regex(/^article_[a-f0-9]{24}$/).optional(), listId:id.optional(), position:z.coerce.number().int().positive().optional(), status: z.enum(['all', 'open', ...states]).default('all') }).refine(value=>Boolean(value.listId) === (value.position!==undefined),'listId und position gemeinsam angeben.');
+const coverageSections = ['summary', 'identity', 'references', 'documents', 'search', 'candidates', 'identifiers'];
+const coverageQuery = pageQuery.extend({ articleId:z.string().regex(/^article_[a-f0-9]{24}$/).optional(), listId:id.optional(), position:z.coerce.number().int().positive().optional(), status: z.enum(['all', 'open', ...states]).default('all'),
+  section:z.enum(coverageSections).default('summary').describe('Übersicht automatisch bytebegrenzt; bei details.required die genannten Abschnitte mit articleId gezielt lesen. nextOffset unverändert verwenden. json_fragment erst vollständig je index/part zusammensetzen und als JSON lesen, niemals ausführen.')
+}).refine(value=>Boolean(value.listId) === (value.position!==undefined),'listId und position gemeinsam angeben.')
+  .refine(value=>value.section==='summary'||Boolean(value.articleId),'Detailabschnitte benötigen articleId aus der Übersicht.');
 const searchInput = z.object({
   articleId: z.string().regex(/^article_[a-f0-9]{24}$/),
   outcome: z.enum(['not_found', 'needs_identity', 'blocked', 'retry', 'reviewed']),
@@ -17,6 +21,10 @@ const searchInput = z.object({
 const reference = z.object({ listId: z.string(), position: z.number().int().positive(), manufacturer: z.string(), model: z.string(), revision: z.string().optional(), variant: z.string().optional() });
 const document = z.object({ id: id, title: z.string(), jobId: id.nullable(), url: z.string().nullable() });
 const article = z.object({
+  referenceCount:z.number().int().nonnegative().optional(), uncoveredReferenceCount:z.number().int().nonnegative().optional(),
+  documentCount:z.number().int().nonnegative().optional(), reusableCount:z.number().int().nonnegative().optional(),
+  rejectedCount:z.number().int().nonnegative().optional(), withdrawnCount:z.number().int().nonnegative().optional(),
+  details:z.object({required:z.literal(true),sections:z.array(z.enum(coverageSections)),contextRead:z.object({tool:z.literal('edoku_datasheet_coverage'),arguments:z.object({projectId:id,articleId:z.string(),section:z.literal('identity'),limit:z.literal(1)})})}).optional(),
   identifiers:require('../../services/articleIdentifierService').discoverySchema.optional(),
   id: z.string(), manufacturer: z.string(), model: z.string(), variant: z.string(), description: z.string(),
   status: z.enum(states), references: z.array(reference), uncoveredReferences: z.array(reference),
@@ -32,7 +40,14 @@ const summary = z.object({ articles: z.number().int().nonnegative(), positions: 
   approved: z.number().int().nonnegative(), pending: z.number().int().nonnegative(), research: z.number().int().nonnegative(),
   readyToLink: z.number().int().nonnegative(), needsIdentity: z.number().int().nonnegative(), conflicts: z.number().int().nonnegative(),
   rejected: z.number().int().nonnegative(), notFound: z.number().int().nonnegative(), unsupported: z.number().int().nonnegative(), blocked: z.number().int().nonnegative(), complete: z.boolean() });
-const coverage = z.object({ materialExclusions: require('./materialPolicySchemas').exclusions.optional(), exclusionsTotal: z.number().int().nonnegative().optional(), exclusionsTruncated: z.boolean().optional(), projectId: id, revision: z.string().nullable(), inventorySource: z.literal('active_device_lists'), summary,
+const pageFields = {returned:z.number().int().nonnegative(),hasMore:z.boolean(),nextOffset:z.number().int().nonnegative().nullable()};
+const coverageSummary = z.object({ section:z.literal('summary'),...pageFields, materialExclusions: require('./materialPolicySchemas').exclusions.optional(), exclusionsTotal: z.number().int().nonnegative().optional(), exclusionsTruncated: z.boolean().optional(), projectId: id, revision: z.string().nullable(), inventorySource: z.literal('active_device_lists'), summary,
   items: z.array(article), total: z.number().int().nonnegative(), limit: z.number().int().positive().max(100), offset: z.number().int().nonnegative(),
   exclusions: z.array(z.object({ listId: z.string(), position: z.number(), reason: z.string() })) });
-module.exports = { coverageQuery, searchInput, coverage, summary, states };
+const coverageDetail = z.object({projectId:id,revision:z.string().nullable(),articleId:z.string(),section:z.enum(coverageSections.filter(value=>value!=='summary')),recordCount:z.number().int().nonnegative(),reconstruction:z.string(),
+  items:z.array(z.discriminatedUnion('kind',[
+    z.object({kind:z.literal('record'),index:z.number().int().nonnegative(),value:z.json()}),
+    z.object({kind:z.literal('json_fragment'),index:z.number().int().nonnegative(),part:z.number().int().nonnegative(),parts:z.number().int().positive(),value:z.string()})
+  ])),total:z.number().int().nonnegative(),limit:z.number().int().positive().max(10),offset:z.number().int().nonnegative(),...pageFields});
+const coverage=z.union([coverageSummary,coverageDetail]);
+module.exports = { coverageQuery, coverageSections, searchInput, coverage, summary, states };

@@ -2,24 +2,38 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.23` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
-| HTTP-API | `3.38.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
-| MCP-Server | `3.39.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
+| Anwendung | `0.8.25` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| HTTP-API | `3.39.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
+| MCP-Server | `3.40.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
-| Aufgabenvertrag | `2.13` | `services/documentationWorkflowService.js` |
+| Aufgabenvertrag | `2.14` | `services/documentationWorkflowService.js` |
 | Ausführung | `autonomous_workflow_v3` | `services/autonomousWorkflowService.js` |
 | Datenblatt-Fehlerfolge | `datasheet_recovery_v1` | `services/datasheetRecoveryService.js` |
 | Kandidatenauswahl | `article_candidate_decisions_v1` | `services/articleCandidateService.js` |
 | Belegabgleich | `article_evidence_review_v1` | `services/articleRecoveryService.js` |
-| Herstellerlinks | `manufacturer_link_discovery_v8` | `services/manufacturerLinkService.js` |
+| Herstellerlinks | `manufacturer_link_discovery_v9` | `services/manufacturerLinkService.js` |
 | Fortschritt | `documentation_inputs_v3` | `services/documentationProgressService.js` |
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v26` | `services/productDocumentVerificationService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v27` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v3` | `services/documentationMaterialPolicy.js` |
 | Geräte-PDF | `6` | `services/geraetelistenService.js`; Kapitelbezug-Prüfwert im erzeugten PDF |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
 
+
+## 0.8.25 – Eigene Artikelkennungen und Dokumentart
+
+Gespeicherte Bestellnummern und ausdrücklich bekannte Produkt-GTINs werden an die eigene sichtbare Herstellerzeile gebunden. Originaltyp und Varianten bleiben erhalten; Farbe/UV-Merkmale, SKU-Trenner, Nachbarzeilen, widersprüchliche Kennungen und unvollständige Tabellen bleiben geschützt. Giras sechsstellige Artikelnotation wird nur mit eigener aktiver Zeile, gültiger GTIN und exakt gleichem veröffentlichten Produkt-/PDF-Endpunkt erkannt. Phoenix/Phoenix Contact verwenden dieselbe bekannte Publisherwurzel; explizite Administratorprofile und Sperren bleiben führend.
+
+Eigene Datenblattlabels gehen bei mehrfachen Downloadankern nicht mehr durch allgemeine PDF-Schaltflächen verloren. Reine Webadressen im PDF-Kopf werden nicht als Katalogtitel ausgelegt. Echte Katalogkennzeichnungen schlagen weiterhin jede Datenblattbeschriftung. Originale, Gerätewerte, Freigaben und manuelle Einzelprüfung bleiben erhalten. Produktregel V27, Datenblattart V2, Herstellerlinks V9; API 3.39.0, MCP 3.40.0 und Aufgabenvertrag 2.14 unverändert.
+
+## 0.8.24 – Bytebegrenzte Datenblattseiten und kompakte Fragenpläne
+
+Die Datenblattübersicht begrenzt Seiten nach der tatsächlich UTF-8-kodierten und zusätzlich JSON-escaped Antwortgröße. `returned`, `hasMore` und `nextOffset` beschreiben die wirklich ausgegebene Seite; `limit` ist eine Obergrenze. Einträge werden bei der Fortsetzung nicht übersprungen. Die bisherigen MCP-Grenzen von 8 KiB kompakt und 32 KiB für ausdrücklich volle Ansichten bleiben erhalten.
+
+Sehr große Einzelartikel erhalten eine ausdrücklich gekennzeichnete Vorschau (`details.required`) mit echten Beziehungszählern und gezielten Detaillesern. Die vorhandene Datenblattabdeckung bietet mit `articleId` die Abschnitte `identity`, `references`, `documents`, `search`, `candidates` und `identifiers`. Inhalte bleiben vollständig abrufbar; übergroße Einzelwerte werden als nummerierte JSON-Fragmente verlustfrei in kleinen Seiten übertragen. Vor einer Artikelaktion erst die benötigten Details vollständig lesen. Ein leeres Vorschau-Array bei `details.required` bedeutet keine fehlende Zuordnung.
+
+Kompakte Arbeitspläne werden ebenfalls einschließlich JSON-Escaping begrenzt. Bei großen Aufgaben/Rückfragen werden genaue Detailverweise statt mehrfach eingebetteter Inhalte ausgegeben. Ausführungszustand, Zuständigkeit, Fragenzahl, Versionen, Checkpoint und manuelle Einzelprüfung bleiben erhalten. Keine Änderung gespeicherter Projektinformationen, Fragen, Originale, Freigaben oder Hersteller-Prüfregeln. App 0.8.24, API 3.39.0, MCP 3.40.0, Aufgabenvertrag 2.14; 72 REST-Operationen und 61 Werkzeuge unverändert.
 
 ## 0.8.23 – Gerätepositionen sicher löschen und wiederherstellen
 

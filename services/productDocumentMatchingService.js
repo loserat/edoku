@@ -75,14 +75,15 @@ function tableArticle(text,id){
  return null;
 }
 function giraOrderRow(text,target){
- if(plain(target.manufacturer)!=='gira'||!/^\d{6}$/.test(target.model)||!target.pageArticleConfirmed)return null;
+ const model=target.documentModel||target.model;
+ if(plain(target.manufacturer)!=='gira'||!/^\d{6}$/.test(model)||!target.pageArticleConfirmed)return null;
  if(/Specification\s+Order No\.\s+Packing unit[^\n]*[\s\S]{0,80}?\bEAN\b/.test(text)){
-  const rows=[...String(text).matchAll(/^(.{1,100}?)[ \t]+(\d{4})[ \t]+(\d{2,3})[ \t]+\d+(?:\/\d+){0,3}[ \t]+\d+(?:[.,]\d+)?[ \t]+\d{2}[ \t]+(\d{13})[ \t]*$/gm)].filter(m=>m[2]+m[3]===target.model);
+  const rows=[...String(text).matchAll(/^(.{1,100}?)[ \t]+(\d{4})[ \t]+(\d{2,3})[ \t]+\d+(?:\/\d+){0,3}[ \t]+\d+(?:[.,]\d+)?[ \t]+\d{2}[ \t]+(\d{13})[ \t]*$/gm)].filter(m=>m[2]+m[3]===model);
   return rows.length===1?{text:rows[0][0]+'\nEAN: '+rows[0][4],variantText:rows[0][1]}:null;
  }
  if(!/Bestell-Nr\.[^\n]*EAN/.test(text))return null;
  const rows=[...String(text).matchAll(/^(\d{4})[ \t]+(\d{2})[ \t]+[^\n]*?\b(\d{13})\b[^\n]*$/gm)]
-  .filter(m=>m[1]+m[2]===target.model);
+  .filter(m=>m[1]+m[2]===model);
  return rows.length===1?{text:rows[0][0]+'\nEAN: '+rows[0][3]}:null;
 }
 function telegaertnerOrderRow(text,target){

@@ -31,6 +31,7 @@ const key=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLo
 // Only known publisher spellings are equivalent. Do not globally collapse ae/oe/ue:
 // that could merge unrelated brands or override an administrator's exact profile.
 const publisherSpellings={
+ phoenixcontact:['Phoenix','Phoenix Contact'],
  buschjaeger:['Busch-Jäger','Busch-Jaeger'],
  weidmuller:['Weidmüller','Weidmueller'],
  telegartner:['Telegärtner','Telegaertner'],

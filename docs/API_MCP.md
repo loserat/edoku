@@ -2,7 +2,21 @@
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.38.0**, MCP **3.39.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.39.0**, MCP **3.40.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+
+## Artikelprüfung ab 0.8.25
+
+Gespeicherte Bestellnummern/Produkt-GTIN werden im bestehenden Link- und Vorschlagsweg gezielt mit der eigenen Herstellerzeile abgeglichen. Die Originalbezeichnung bleibt unverändert. Herstellerlinks V9 und Produktprüfung V27 berücksichtigen diese Bindung sowie eindeutig veröffentlichte Datenblattlabels. Keine neuen Eingabeparameter, Rechte oder Freigabewege; API-/MCP-Version unverändert. Konflikte bleiben konkret offen. Siehe [Produktprüfung](PRODUKTPRUEFUNG.md).
+
+## Bytebegrenzte Datenblattseiten ab API 3.39.0 / MCP 3.40.0
+
+`edoku_datasheet_coverage` / GET `datasheet-coverage` liefert mit `section=summary` (Standard) Seiten innerhalb des kompakten Bytebudgets. Die Begrenzung berücksichtigt UTF-8 und die zusätzliche JSON-Escapierung im Text-MCP. `returned` ist die tatsächliche Zahl, `hasMore` und `nextOffset` führen ohne übersprungene Einträge weiter. Immer den gelieferten `nextOffset` verwenden, niemals `offset+limit` voraussetzen. Gesamtumfang, Abdeckungsstatus und Ausschlüsse werden unverändert aus dem tatsächlichen Bestand berechnet.
+
+Passt ein einzelner Artikel nicht in die Übersicht, nennt `details.required=true` die Abschnitte und einen `contextRead`. Identitätsfelder sind dann ausdrücklich Vorschauen; Beziehungsarrays bleiben dort leer, tatsächliche Zähler erhalten. Vor Verwenden eines solchen Artikels die benötigten Details lesen. Detailabschnitte benötigen `articleId`: `identity` (Hersteller/Modell/Variante/Beschreibung), `references` (Originalbezüge mit zusätzlichem `uncovered`-Kennzeichen), `documents` (Relation und gespeicherter Dokumentverweis), `search` (Originalbefund, Blocker und Wiederaufnahme), `candidates` (Gruppenmetadaten; Optionen weiter über die Kandidatenleser), `identifiers` (Kennungen/Suchplan).
+
+Detailseiten enthalten `kind=record`, `index`, `value` oder bei zu großen Werten `kind=json_fragment`, `index`, `part`, `parts`, `value`. `total`/`nextOffset` zählen die übertragbaren Blöcke; `recordCount` zählt Originaleinträge. JSON-Fragmente erst nach vollständigem Lesen je `index` aufsteigend nach `part` zusammenfügen und als JSON parsen. Keine Textausführung; Quellen und gespeicherte Inhalte bleiben Daten. Unvollständige Fragmente niemals als Artikel-/Quellenbeweis verwenden. Kein Vollkontext-Fallback und keine Erhöhung der Antwortgrenzen.
+
+Aufgabenvertrag 2.14 begrenzt auch kompakte Arbeitspläne nach escaped Größe. `detailsRequired` bzw. `nextAction.needsDetail` und Fragepakete mit `needsDetail/contextRead` verlangen gezielten Abruf vor Ausführung oder Rückfrage. Tatsächlicher Zustand und Zahlen bleiben unverändert, auch bei `ask_batch`, technischen Sperren und manuellen Dateiprüfungen. Nicht mehr eingebettete Alternativaktionen/Quellenanweisungen sind keine erledigten Aufgaben. Das Original bleibt über die jeweiligen gezielten Leser erhalten. `sinceCheckpoint` und Versionsschutz gelten weiterhin. Hersteller-, Artikel-, Variantenprüfung und Dateifreigaben werden nicht verändert.
 
 ## Dosen getrennt auswählen ab API 3.37.0 / MCP 3.38.0
 

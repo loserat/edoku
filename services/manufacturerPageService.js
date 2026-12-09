@@ -101,19 +101,25 @@ function originalPdfUrl(raw,base){
  }
  return u;
 }
+function downloadLabel(values,limit=200){
+ const labels=values.filter(Boolean).map(value=>decode(value).replace(/\s+/g,' ').trim()).filter(Boolean);
+ const type=require('./datasheetDocumentTypeService');
+ return (labels.find(value=>type.catalogueLabel(value))||labels.find(value=>/datenblatt|data[ _-]*sheet/i.test(value))||labels[0]||'').slice(0,limit);
+}
+function anchorLabel(data,anchor){return downloadLabel([data.title,data['data-dlcat-name'],data['data-download-type']?.replace(/_/g,' '),data.name,anchor.replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g,' ')]);}
 function linkedPdf(html,pageUrl,sourceUrl){
  const clean=cleanHtml(html),baseTag=clean.match(/<base\b[^>]*>/i);let base=pageUrl;
  try{if(baseTag)base=new URL(attrs(baseTag[0]).href,pageUrl).href;}catch{}
- const wanted=canonical(sourceUrl);
+ const wanted=canonical(sourceUrl),labels=[];
  for(const m of clean.matchAll(/<a\b(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/a\s*>|<warema-download-list-item\b(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/warema-download-list-item\s*>/gi)){
   const d=attrs(m[0].match(/^<(?:[^<>"']|"[^"]*"|'[^']*')*>/)?.[0]||''),raw=d.href||d['download-link'];
   try{
    if(!raw)continue;
    const u=originalPdfUrl(raw,base);
-   if(canonical(u.href)===wanted)return {linked:true,label:decode(d.title||d['data-dlcat-name']||d['data-download-type']||d.name||m[0].replace(/<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>/g,' ')).trim().slice(0,200)};
+   if(canonical(u.href)===wanted)labels.push(anchorLabel(d,m[0]));
   }catch{}
  }
- return {linked:false,label:''};
+ return {linked:labels.length>0,label:downloadLabel(labels)};
 }
 function pdfLinks(html,pageUrl) {
  const clean=cleanHtml(html),baseTag=clean.match(/<base\b[^>]*>/i);let base=pageUrl;
@@ -125,7 +131,7 @@ function pdfLinks(html,pageUrl) {
    if(!raw)continue;
    const u=originalPdfUrl(raw,base);
    if(u.protocol!=='https:'||u.username||u.password||(u.port&&u.port!=='443')||!(pdfEndpoint(u)||/^[^/\\]{1,180}\.pdf$/i.test(d.download||''))||u.href.length>2000)continue;
-   const label=decode(d.title||d['data-dlcat-name']||d.name||d['data-download-type']||m[0].replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g,' ')).replace(/\s+/g,' ').trim().slice(0,120)||(/\/api\/datasheet\/getPDF\//.test(u.pathname)?'Hersteller-Datenblatt':'');
+   const label=downloadLabel([links.get(canonical(u.href))?.label,anchorLabel(d,m[0])],120)||(/\/api\/datasheet\/getPDF\//.test(u.pathname)?'Hersteller-Datenblatt':'');
    links.set(canonical(u.href),{sourceUrl:u.href,label});
    if(links.size>=100)break;
   } catch {}
@@ -155,8 +161,10 @@ function productFragment(html,pageUrl){
  }
  return null;
 }
-function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
+function pageEvidence({html,pageUrl,sourceUrl,model,documentModel,manufacturer,storedArticleNumber,storedProductGtin}){
  const clean=cleanHtml(html),text=pageContent(html),wanted=documentModel||model;
+ const retained=!documentModel&&require('./articlePageIdentityService').identify({html:clean,pageUrl,sourceUrl,model,manufacturer,storedArticleNumber,storedProductGtin},{text:pageContent,linked:linkedPdf});
+ if(retained)return {...retained,text};
  const generic=require('./genericProductEvidenceService').htmlArticleEvidence(clean,wanted,pageContent,row=>linkedPdf(row,pageUrl,sourceUrl).linked);
  if(generic.state==='ambiguous')return {matched:false,text,sourceGtins:[],reason:'ambiguous_article_table',via:'labeled_product_table'};
  if(generic.state==='limited')return {matched:false,text,sourceGtins:[],reason:'product_table_layout_limit',via:'labeled_product_table'};

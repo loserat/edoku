@@ -443,8 +443,8 @@ function createDocumentationWorkflowService(root) {
       const result = {
         ...(resetGeneration?{reset:{generation:resetGeneration,materialPolicy:'new_material_only',instruction:'Dieses Projekt wurde bewusst zurückgesetzt. Frühere Materiallisten und Aufträge aus dem Chat nicht wieder einspielen. Nur neu bereitgestellte Materialien und den neuen Auftrag verwenden.'}}:{}),
         ...(knowledgeSummary ? {knowledge:knowledgeSummary} : {}),
-        contractVersion: '2.13', structureRouting:{policy:'historical_structure_routing_v1',routed:structureRouting.filter(row=>row.state==='routed').length,unsupported:structureRouting.filter(row=>row.state==='unsupported').length}, progress: require('./documentationProgressService').compactProgress(status.progress), blockers:blockerSummary, material: material.summary, projectId, jobId: job?.id || null, jobVersion: job?.version || null,
-        projectETag: revision ? `"${revision}"` : null, checkpoint: hash(['2.9',execution.policy,blockerSummary,userId,projectId,job?.id,revision,job?.version,agent,user,work,view,limit,offset]), state, execution,
+        contractVersion: '2.14', structureRouting:{policy:'historical_structure_routing_v1',routed:structureRouting.filter(row=>row.state==='routed').length,unsupported:structureRouting.filter(row=>row.state==='unsupported').length}, progress: require('./documentationProgressService').compactProgress(status.progress), blockers:blockerSummary, material: material.summary, projectId, jobId: job?.id || null, jobVersion: job?.version || null,
+        projectETag: revision ? `"${revision}"` : null, checkpoint: hash(['2.14',execution.policy,blockerSummary,userId,projectId,job?.id,revision,job?.version,agent,user,work,view,limit,offset]), state, execution,
         stage: nextAction?.stage || (state === 'technically_complete' ? 'export' : 'project'), nextAction,
         policy: { documentScope: policy?.documentScope || 'internal', requirementScopes: policy?.requirementScopes || [], excludeConsumables: policy?.excludeConsumables !== false, materialExclusions: require('./documentationMaterialPolicy').effective(data.projekt).exclusions, materialPolicy: require('./documentationMaterialPolicy').POLICY, fileApproval: 'manual_gui_per_file', questions: 'agent_chat', research: 'manufacturer_sources_first', fireProtectionWorkflow: require('./fireProtectionPolicy').POLICY,productDocumentCheck:require('./productDocumentVerificationService').POLICY, ...(status.firestopDocumentation.active ? { firestopDocuments: firestopDocs.POLICY } : {}) },
         context: { instruction: job?.instruction || '', project: Object.fromEntries(Object.keys(require('../src/api/schemas').projectPatch.shape).filter(field => Object.hasOwn(data.projekt, field)).map(field => [field, data.projekt[field]])), toolsForExistingSources: ['edoku_get_documentation_job', 'edoku_get_section', 'edoku_get_device_list'] },
@@ -465,7 +465,7 @@ function createDocumentationWorkflowService(root) {
       };
       if (sinceCheckpoint === result.checkpoint) return {contractVersion:result.contractVersion,changed:false,view,projectId,jobId:result.jobId,jobVersion:result.jobVersion,projectETag:result.projectETag,checkpoint:result.checkpoint,state,execution:{policy:execution.policy,action:execution.action,independentTasks:execution.independentTasks,onUnchanged:execution.onUnchanged}};
       if (view !== 'compact') return result;
-      return {
+      return require('./workflowPlanViewService').compactPlan({
         ...(result.reset?{reset:result.reset}:{}),
         ...(knowledgeSummary ? {knowledge:knowledgeSummary} : {}),
         contractVersion: result.contractVersion, structureRouting:result.structureRouting, progress: result.progress, blockers:result.blockers, changed:true, view: 'compact', projectId, jobId: result.jobId,
@@ -477,7 +477,7 @@ function createDocumentationWorkflowService(root) {
         datasheets: result.datasheets, waiting: {datasheetsNotFound:result.waiting.datasheetsNotFound,datasheetBlocked:result.waiting.datasheetBlocked,datasheetIdentity:result.waiting.datasheetIdentity,files:result.waiting.files,decisions:work.length,rejectedInternal:rejectedInternal.length}, readiness: result.readiness,
         decisionTool: 'edoku_record_chat_decision', decisionPolicy: 'Benutzerantwort und betroffene Warte-/Zurückstellungsziele gemeinsam mit wörtlichem Beleg speichern. Keine Interpretation ohne tatsächliche Benutzerangabe.',
         contextTool: result.jobId ? { name: 'edoku_get_documentation_job', arguments: {projectId,jobId:result.jobId,section:'summary'} } : {name:'edoku_list_documentation_jobs',arguments:{projectId,limit:3,offset:0}}
-      };
+      }, [...agent, ...user]);
     });
   }
   async function inspectWithAssessment(userId, projectId, query, data) {

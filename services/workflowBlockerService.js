@@ -15,7 +15,7 @@ const rules = [
   [/PDF_DIMENSION_LAYOUT_UNSUPPORTED|dimension_layout_unconfirmed/i,'PDF_DIMENSION_LAYOUT_UNSUPPORTED','technical','maintainer','Maßtabelle des artikelgebundenen Original-PDFs technisch prüfen; belegte Produktmaße nicht erneut erfragen.'],
   [/dimension_table_conflict|dimension_mismatch/i,'DOCUMENT_DIMENSION_CONFLICT','identity','user_or_source','Belegte Maße und widersprüchliche Originalangaben gezielt abgleichen; Gerätewerte nicht zur Umgehung ändern.'],
   [/Nennmaß.*(?:tatsächliche|Maß)|Gespeichert ist (?:Breite|Höhe).*Original nennt/i,'DOCUMENT_DIMENSION_CONFLICT','identity','user_or_source','Nennmaß und beschriftetes Innen-/Außenmaß aus dem eigenen Herstellerartikel abgleichen. Unterschiedliche Größen nicht gleichsetzen; eine tatsächliche Korrektur gezielt bestätigen lassen.'],
-  [/document_article_conflict/i,'DOCUMENT_ARTICLE_CONFLICT','identity','agent','Original mit widerspruchsfreier Artikelzuordnung suchen; keine Maße fremder Produkte verwenden.'],
+  [/document_article_conflict|stored_article_(?:model|number)_conflict/i,'DOCUMENT_ARTICLE_CONFLICT','identity','agent','Original mit widerspruchsfreier Artikelzuordnung suchen; keine Maße fremder Produkte verwenden.'],
   [/manufacturer_(?:source|redirect|fragment_redirect)_unconfirmed/i,'MANUFACTURER_SOURCE_UNCONFIRMED','configuration','maintainer','Verifizierte Herstellerquelle registrieren oder eine neu belegte zulässige Quelle verwenden.'],
   [/SOURCE_(?:FILE|RESPONSE|SIZE)_LIMIT/i,'SOURCE_FILE_LIMIT','technical','maintainer','Kleinere passende Herstellerunterlage oder geprüft angepasste technische Grenze.'],
   [/SOURCE_HTTP_ERROR/i,'SOURCE_HTTP_ERROR','source','agent','Erreichbaren offiziellen Download belegen; HTTP-Sperren nicht umgehen.'],

@@ -6,7 +6,7 @@ const publishers=[
  ['DEHN',['dehn.de']],['Eltako',['eltako.com']],['Exsys',['exsys.de']],
  ['Glamox',['glamox.com']],['iGuzzini',['iguzzini.com']],
  ['Jean Müller',['jeanmueller.de','jeanmueller.com']],
- ['Merten',['se.com']],['REAN',['rean-connectors.com']],['Sommer cable',['sommercable.com']]
+ ['Merten',['se.com']],['REAN',['rean-connectors.com']],['Sommer cable',['sommercable.com']],['Phoenix',['phoenixcontact.com']]
 ];
 
 test('Verifizierte Defaultpublisher vertrauen ausschließlich ihren registrierten HTTPS-Wurzeln',()=>{
@@ -23,7 +23,7 @@ test('Verifizierte Defaultpublisher vertrauen ausschließlich ihren registrierte
  assert.deepEqual(domainsFor('Jean Mueller'),['jeanmueller.de','jeanmueller.com']);
  // No prefix expansion for these additions or arbitrary corporate sibling trust.
  for(const [manufacturer]of publishers)assert.deepEqual(domainsFor(manufacturer+' Unbekannte Marke'),[],manufacturer);
- assert.deepEqual(domainsFor('Phoenix'),[]);
+ assert.deepEqual(domainsFor('Phoenix Contact'),['phoenixcontact.com']);
  assert.equal(trustedPage('Merten','https://abb.com/produkt'),false);
  assert.equal(trustedPage('REAN','https://neutrik.com/produkt'),false);
  assert.equal(trustedPage('Glamox','https://iguzzini.com/produkt'),false);

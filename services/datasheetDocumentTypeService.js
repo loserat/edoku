@@ -1,4 +1,4 @@
-const POLICY = 'manufacturer_datasheet_only_v1';
+const POLICY = 'manufacturer_datasheet_only_v2';
 const catalogueWord = /\b(?:(?:(?:produkt|gesamt|haupt|system|liefer|hersteller|technischer)[ -]*)?katalog(?:e|ausz(?:ug|üge)|seiten)?|(?:(?:product|technical)[ -]*)?catalog(?:ue)?s?(?:\s+(?:extract|pages))?)(?=\b|\d{4}(?:\b|_))(?!\s*(?:no\.?|number|nummer)\b)/i;
 const sheetWord = /\b(?:(?:produkt|technisches?)\s*[- ]?)?datenblatt\b|\b(?:product\s+|technical\s+)?data[ -]*sheet\b|\b(?:technische\s+daten|technical\s+data)\b/i;
 const normalize = value => String(value || '').normalize('NFKC').replace(/[‐‑‒–—−]/g, '-').replace(/\s+/g, ' ').trim();
@@ -17,7 +17,8 @@ function catalogueRecord(record = {}) {
 }
 function inspect({ pages = [], linkLabel = '', sourceUrl = '', documentTitle = '', libraryPublication = null } = {}) {
   const headers = pages.slice(0, 2).flatMap(page => (() => {const lines=String(page.text || '').split('\n').map(normalize).filter(Boolean);return [...lines.slice(0,16),...lines.slice(-6)];})());
-  const catalogueHeader = headers.some(line => line.length <= 180 && catalogueLabel(line)
+  const address = line => /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:\/\S*)?$/i.test(line) && !/\.(?:pdf|docx?)$/i.test(line);
+  const catalogueHeader = headers.some(line => line.length <= 180 && !address(line) && catalogueLabel(line)
     && !/\b(?:siehe|see|weitere|further|refer|www\.)/i.test(line));
   if (catalogueHeader || catalogueLabel(documentTitle) || linkType(linkLabel, sourceUrl) === 'catalogue') {
     return { policy: POLICY, state: 'rejected', kind: 'catalogue', reason: 'CATALOGUE_NOT_ALLOWED' };

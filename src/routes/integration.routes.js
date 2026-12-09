@@ -62,7 +62,7 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
         const plan = await workflow.inspect(req.user.id,projectId,{jobId,view:'compact',limit:1});
         continuation = Object.fromEntries(['contractVersion','projectId','jobId','jobVersion','projectETag','checkpoint','execution','nextAction','alternativeActions','blockers'].map(key=>[key,plan[key]]));
         if(continuation.nextAction) {
-          const fields=['id','code','title','target','tool','call','contextRead','requiredInputs','userDecision','article','recovery'];
+          const fields=['id','code','title','target','tool','call','contextRead','requiredInputs','userDecision','article','recovery','needsDetail'];
           if(plan.nextAction.recovery)fields.push('instructions');
           continuation.nextAction=Object.fromEntries(fields.filter(key=>plan.nextAction[key]!==undefined).map(key=>[key,plan.nextAction[key]]));
         }
@@ -176,9 +176,8 @@ function createIntegrationRouter({ root, tokens, audit, exportJobs, checkStorage
   router.get('/projects/:projectId/datasheet-coverage', scope('projects:read'), scope('devices:read'), scope('documents:read'), scope('assistant:read'), authorizedProject, respondRead(async req => {
     const options = parse(coverageQuery, req.query);
     const result = await datasheets.inspect(req.user.id, req.params.projectId);
-    const items = result.items.filter(item => (!options.articleId || item.id === options.articleId) && (!options.listId || item.references.some(ref=>ref.listId===options.listId&&ref.position===options.position)) && (options.status === 'all' || (options.status === 'open' ? item.status !== 'approved' : item.status === options.status)));
-    const compactItems=items.map(item=>item.candidateGroups?{...item,candidateGroupCount:item.candidateGroups.length,candidateGroups:item.candidateGroups.filter(g=>!options.listId||g.target.listId===options.listId&&g.target.position===options.position).slice(0,3)}:item);
-    return { ...result, ...paginate(compactItems, options), exclusions: result.exclusions.slice(0,3), exclusionsTotal: result.exclusions.length, exclusionsTruncated: result.exclusions.length>3, materialExclusions: require("../../services/documentationMaterialPolicy").effective((await service.get(req.integration,req.params.projectId)).projekt).exclusions };
+    return require('../../services/datasheetCoverageViewService').coverageView(result, options,
+      require('../../services/documentationMaterialPolicy').effective((await service.get(req.integration,req.params.projectId)).projekt).exclusions);
   }));
   const candidateAccess=[scope('projects:read'),scope('devices:read'),scope('documents:read'),scope('assistant:read'),authorizedProject];
   router.get('/projects/:projectId/article-candidates',...candidateAccess,respondRead(req=>articleCandidates.list(req.integration,req.params.projectId,req.query)));

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "edoku Integrations-API",
-    "version": "3.38.0",
+    "version": "3.39.0",
     "description": "Mandantenbezogen zugängliche Projektdaten mit tatsächlichem Benutzerakteur, belegte Chatantworten, interne Projekttextentwürfe mit Exportstandard intern, versionierte Kapitelentwürfe mit verpflichtender GUI-Einzelfreigabe und dauerhafte PDF-/ZIP-Aufträge. Projektänderungen benötigen If-Match und SQLite; Chatantworten/Ablösungen die zuletzt gelesene Auftragsversion. Anlage und Kapitelvorbereitung benötigen Idempotency-Key. Ein technischer Export ersetzt keine fachliche Freigabe."
   },
   "servers": [
@@ -6028,6 +6028,46 @@
             }
           },
           {
+            "name": "articleId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^article_[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "listId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary",
+                "identity",
+                "references",
+                "documents",
+                "search",
+                "candidates",
+                "identifiers"
+              ],
+              "default": "summary"
+            }
+          },
+          {
             "name": "status",
             "in": "query",
             "schema": {
@@ -6087,484 +6127,688 @@
                       "const": true
                     },
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "materialExclusions": {
+                      "anyOf": [
+                        {
                           "type": "object",
                           "properties": {
-                            "connectionTerminals": {
+                            "section": {
+                              "type": "string",
+                              "const": "summary"
+                            },
+                            "returned": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "hasMore": {
                               "type": "boolean"
                             },
-                            "cablesAndWires": {
+                            "nextOffset": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "materialExclusions": {
+                              "type": "object",
+                              "properties": {
+                                "connectionTerminals": {
+                                  "type": "boolean"
+                                },
+                                "cablesAndWires": {
+                                  "type": "boolean"
+                                },
+                                "fasteningMaterial": {
+                                  "type": "boolean"
+                                },
+                                "distributionTerminals": {
+                                  "type": "boolean"
+                                },
+                                "screwFuses": {
+                                  "type": "boolean"
+                                },
+                                "cableLugsAndConnectors": {
+                                  "type": "boolean"
+                                },
+                                "switchMaterial": {
+                                  "type": "boolean"
+                                },
+                                "installationSystems": {
+                                  "type": "boolean"
+                                },
+                                "smallConsumables": {
+                                  "type": "boolean"
+                                },
+                                "deviceBoxes": {
+                                  "type": "boolean"
+                                },
+                                "junctionBoxes": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "connectionTerminals",
+                                "cablesAndWires",
+                                "fasteningMaterial"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "exclusionsTotal": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "exclusionsTruncated": {
                               "type": "boolean"
                             },
-                            "fasteningMaterial": {
-                              "type": "boolean"
+                            "projectId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                             },
-                            "distributionTerminals": {
-                              "type": "boolean"
+                            "revision": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
-                            "screwFuses": {
-                              "type": "boolean"
+                            "inventorySource": {
+                              "type": "string",
+                              "const": "active_device_lists"
                             },
-                            "cableLugsAndConnectors": {
-                              "type": "boolean"
+                            "summary": {
+                              "type": "object",
+                              "properties": {
+                                "articles": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "positions": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "excludedPositions": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "approved": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "pending": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "research": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "readyToLink": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "needsIdentity": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "conflicts": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "rejected": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "notFound": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "unsupported": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "blocked": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "complete": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "articles",
+                                "positions",
+                                "excludedPositions",
+                                "approved",
+                                "pending",
+                                "research",
+                                "readyToLink",
+                                "needsIdentity",
+                                "conflicts",
+                                "rejected",
+                                "notFound",
+                                "unsupported",
+                                "blocked",
+                                "complete"
+                              ],
+                              "additionalProperties": false
                             },
-                            "switchMaterial": {
-                              "type": "boolean"
-                            },
-                            "installationSystems": {
-                              "type": "boolean"
-                            },
-                            "smallConsumables": {
-                              "type": "boolean"
-                            },
-                            "deviceBoxes": {
-                              "type": "boolean"
-                            },
-                            "junctionBoxes": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": [
-                            "connectionTerminals",
-                            "cablesAndWires",
-                            "fasteningMaterial"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "exclusionsTotal": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "exclusionsTruncated": {
-                          "type": "boolean"
-                        },
-                        "projectId": {
-                          "type": "string",
-                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                        },
-                        "revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "inventorySource": {
-                          "type": "string",
-                          "const": "active_device_lists"
-                        },
-                        "summary": {
-                          "type": "object",
-                          "properties": {
-                            "articles": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "positions": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "excludedPositions": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "approved": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "pending": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "research": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "readyToLink": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "needsIdentity": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "conflicts": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "rejected": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "notFound": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "unsupported": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "blocked": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 9007199254740991
-                            },
-                            "complete": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": [
-                            "articles",
-                            "positions",
-                            "excludedPositions",
-                            "approved",
-                            "pending",
-                            "research",
-                            "readyToLink",
-                            "needsIdentity",
-                            "conflicts",
-                            "rejected",
-                            "notFound",
-                            "unsupported",
-                            "blocked",
-                            "complete"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "identifiers": {
+                            "items": {
+                              "type": "array",
+                              "items": {
                                 "type": "object",
                                 "properties": {
-                                  "policy": {
-                                    "type": "string",
-                                    "const": "article_identifier_search_v1"
+                                  "referenceCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
                                   },
-                                  "gtins": {
-                                    "maxItems": 3,
-                                    "type": "array",
-                                    "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "value": {
-                                          "type": "string"
-                                        },
-                                        "canonical": {
-                                          "type": "string"
-                                        },
-                                        "role": {
-                                          "type": "string",
-                                          "enum": [
-                                            "product",
-                                            "packaging",
-                                            "unknown"
-                                          ]
-                                        },
-                                        "source": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "value",
-                                        "canonical",
-                                        "role",
-                                        "source"
-                                      ],
-                                      "additionalProperties": false
-                                    }
+                                  "uncoveredReferenceCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
                                   },
-                                  "orderNumbers": {
-                                    "maxItems": 3,
-                                    "type": "array",
-                                    "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "value": {
-                                          "type": "string"
-                                        },
-                                        "source": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "value",
-                                        "source"
-                                      ],
-                                      "additionalProperties": false
-                                    }
+                                  "documentCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
                                   },
-                                  "moreIdentifiers": {
-                                    "type": "boolean"
+                                  "reusableCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
                                   },
-                                  "conflict": {
-                                    "type": "boolean"
+                                  "rejectedCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
                                   },
-                                  "invalid": {
-                                    "type": "boolean"
+                                  "withdrawnCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
                                   },
-                                  "queries": {
-                                    "maxItems": 3,
-                                    "type": "array",
-                                    "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "kind": {
-                                          "type": "string",
-                                          "enum": [
-                                            "order_number",
-                                            "product_gtin",
-                                            "model"
-                                          ]
-                                        },
-                                        "query": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "kind",
-                                        "query"
-                                      ],
-                                      "additionalProperties": false
-                                    }
-                                  },
-                                  "alternative": {
+                                  "details": {
                                     "type": "object",
                                     "properties": {
-                                      "label": {
-                                        "type": "string"
+                                      "required": {
+                                        "type": "boolean",
+                                        "const": true
                                       },
-                                      "url": {
-                                        "type": "string",
-                                        "format": "uri"
+                                      "sections": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "summary",
+                                            "identity",
+                                            "references",
+                                            "documents",
+                                            "search",
+                                            "candidates",
+                                            "identifiers"
+                                          ]
+                                        }
                                       },
-                                      "trust": {
-                                        "type": "string",
-                                        "const": "discovery_only"
+                                      "contextRead": {
+                                        "type": "object",
+                                        "properties": {
+                                          "tool": {
+                                            "type": "string",
+                                            "const": "edoku_datasheet_coverage"
+                                          },
+                                          "arguments": {
+                                            "type": "object",
+                                            "properties": {
+                                              "projectId": {
+                                                "type": "string",
+                                                "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                              },
+                                              "articleId": {
+                                                "type": "string"
+                                              },
+                                              "section": {
+                                                "type": "string",
+                                                "const": "identity"
+                                              },
+                                              "limit": {
+                                                "type": "number",
+                                                "const": 1
+                                              }
+                                            },
+                                            "required": [
+                                              "projectId",
+                                              "articleId",
+                                              "section",
+                                              "limit"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": [
+                                          "tool",
+                                          "arguments"
+                                        ],
+                                        "additionalProperties": false
                                       }
                                     },
                                     "required": [
-                                      "label",
-                                      "url",
-                                      "trust"
+                                      "required",
+                                      "sections",
+                                      "contextRead"
                                     ],
                                     "additionalProperties": false
-                                  }
-                                },
-                                "required": [
-                                  "policy",
-                                  "gtins",
-                                  "orderNumbers",
-                                  "moreIdentifiers",
-                                  "conflict",
-                                  "invalid",
-                                  "queries"
-                                ],
-                                "additionalProperties": false
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "manufacturer": {
-                                "type": "string"
-                              },
-                              "model": {
-                                "type": "string"
-                              },
-                              "variant": {
-                                "type": "string"
-                              },
-                              "description": {
-                                "type": "string"
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": [
-                                  "research",
-                                  "needs_identity",
-                                  "pending",
-                                  "approved",
-                                  "ready_to_link",
-                                  "assignment_conflict",
-                                  "rejected",
-                                  "not_found",
-                                  "unsupported",
-                                  "blocked"
-                                ]
-                              },
-                              "references": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "listId": {
-                                      "type": "string"
-                                    },
-                                    "position": {
-                                      "type": "integer",
-                                      "exclusiveMinimum": 0,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "manufacturer": {
-                                      "type": "string"
-                                    },
-                                    "model": {
-                                      "type": "string"
-                                    },
-                                    "revision": {
-                                      "type": "string"
-                                    },
-                                    "variant": {
-                                      "type": "string"
-                                    }
                                   },
-                                  "required": [
-                                    "listId",
-                                    "position",
-                                    "manufacturer",
-                                    "model"
-                                  ],
-                                  "additionalProperties": false
-                                }
-                              },
-                              "uncoveredReferences": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "listId": {
-                                      "type": "string"
+                                  "identifiers": {
+                                    "type": "object",
+                                    "properties": {
+                                      "policy": {
+                                        "type": "string",
+                                        "const": "article_identifier_search_v1"
+                                      },
+                                      "gtins": {
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string"
+                                            },
+                                            "canonical": {
+                                              "type": "string"
+                                            },
+                                            "role": {
+                                              "type": "string",
+                                              "enum": [
+                                                "product",
+                                                "packaging",
+                                                "unknown"
+                                              ]
+                                            },
+                                            "source": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "value",
+                                            "canonical",
+                                            "role",
+                                            "source"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "orderNumbers": {
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string"
+                                            },
+                                            "source": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "value",
+                                            "source"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "moreIdentifiers": {
+                                        "type": "boolean"
+                                      },
+                                      "conflict": {
+                                        "type": "boolean"
+                                      },
+                                      "invalid": {
+                                        "type": "boolean"
+                                      },
+                                      "queries": {
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "enum": [
+                                                "order_number",
+                                                "product_gtin",
+                                                "model"
+                                              ]
+                                            },
+                                            "query": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "query"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "alternative": {
+                                        "type": "object",
+                                        "properties": {
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          },
+                                          "trust": {
+                                            "type": "string",
+                                            "const": "discovery_only"
+                                          }
+                                        },
+                                        "required": [
+                                          "label",
+                                          "url",
+                                          "trust"
+                                        ],
+                                        "additionalProperties": false
+                                      }
                                     },
-                                    "position": {
-                                      "type": "integer",
-                                      "exclusiveMinimum": 0,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "manufacturer": {
-                                      "type": "string"
-                                    },
-                                    "model": {
-                                      "type": "string"
-                                    },
-                                    "revision": {
-                                      "type": "string"
-                                    },
-                                    "variant": {
-                                      "type": "string"
-                                    }
+                                    "required": [
+                                      "policy",
+                                      "gtins",
+                                      "orderNumbers",
+                                      "moreIdentifiers",
+                                      "conflict",
+                                      "invalid",
+                                      "queries"
+                                    ],
+                                    "additionalProperties": false
                                   },
-                                  "required": [
-                                    "listId",
-                                    "position",
-                                    "manufacturer",
-                                    "model"
-                                  ],
-                                  "additionalProperties": false
-                                }
-                              },
-                              "linkedPositions": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
-                              },
-                              "proposedPositions": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
-                              },
-                              "candidateGroupCount": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
-                              },
-                              "candidateGroups": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string",
-                                      "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                    },
-                                    "kind": {
-                                      "type": "string",
-                                      "enum": [
-                                        "article",
-                                        "document"
-                                      ]
-                                    },
-                                    "category": {
-                                      "type": "string"
-                                    },
-                                    "state": {
-                                      "type": "string"
-                                    },
-                                    "target": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "manufacturer": {
+                                    "type": "string"
+                                  },
+                                  "model": {
+                                    "type": "string"
+                                  },
+                                  "variant": {
+                                    "type": "string"
+                                  },
+                                  "description": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "research",
+                                      "needs_identity",
+                                      "pending",
+                                      "approved",
+                                      "ready_to_link",
+                                      "assignment_conflict",
+                                      "rejected",
+                                      "not_found",
+                                      "unsupported",
+                                      "blocked"
+                                    ]
+                                  },
+                                  "references": {
+                                    "type": "array",
+                                    "items": {
                                       "type": "object",
                                       "properties": {
                                         "listId": {
                                           "type": "string"
                                         },
                                         "position": {
-                                          "type": "number"
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "manufacturer": {
+                                          "type": "string"
+                                        },
+                                        "model": {
+                                          "type": "string"
+                                        },
+                                        "revision": {
+                                          "type": "string"
+                                        },
+                                        "variant": {
+                                          "type": "string"
                                         }
                                       },
                                       "required": [
                                         "listId",
-                                        "position"
+                                        "position",
+                                        "manufacturer",
+                                        "model"
                                       ],
                                       "additionalProperties": false
-                                    },
-                                    "version": {
-                                      "type": "string"
-                                    },
-                                    "candidateCount": {
-                                      "type": "number"
-                                    },
-                                    "application": {
+                                    }
+                                  },
+                                  "uncoveredReferences": {
+                                    "type": "array",
+                                    "items": {
                                       "type": "object",
                                       "properties": {
-                                        "state": {
-                                          "type": "string",
-                                          "const": "blocked"
-                                        },
-                                        "code": {
+                                        "listId": {
                                           "type": "string"
                                         },
-                                        "reason": {
+                                        "position": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "manufacturer": {
+                                          "type": "string"
+                                        },
+                                        "model": {
+                                          "type": "string"
+                                        },
+                                        "revision": {
+                                          "type": "string"
+                                        },
+                                        "variant": {
                                           "type": "string"
                                         }
                                       },
                                       "required": [
-                                        "state",
-                                        "code",
-                                        "reason"
+                                        "listId",
+                                        "position",
+                                        "manufacturer",
+                                        "model"
                                       ],
                                       "additionalProperties": false
-                                    },
-                                    "decision": {
+                                    }
+                                  },
+                                  "linkedPositions": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "proposedPositions": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "candidateGroupCount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "candidateGroups": {
+                                    "type": "array",
+                                    "items": {
                                       "type": "object",
                                       "properties": {
-                                        "outcome": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "article",
+                                            "document"
+                                          ]
+                                        },
+                                        "category": {
                                           "type": "string"
                                         },
-                                        "candidateId": {
+                                        "state": {
+                                          "type": "string"
+                                        },
+                                        "target": {
+                                          "type": "object",
+                                          "properties": {
+                                            "listId": {
+                                              "type": "string"
+                                            },
+                                            "position": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "listId",
+                                            "position"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "version": {
+                                          "type": "string"
+                                        },
+                                        "candidateCount": {
+                                          "type": "number"
+                                        },
+                                        "application": {
+                                          "type": "object",
+                                          "properties": {
+                                            "state": {
+                                              "type": "string",
+                                              "const": "blocked"
+                                            },
+                                            "code": {
+                                              "type": "string"
+                                            },
+                                            "reason": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "state",
+                                            "code",
+                                            "reason"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "decision": {
+                                          "type": "object",
+                                          "properties": {
+                                            "outcome": {
+                                              "type": "string"
+                                            },
+                                            "candidateId": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "outcome",
+                                            "candidateId"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "attempt": {
+                                          "type": "object",
+                                          "properties": {
+                                            "policy": {
+                                              "type": "string"
+                                            },
+                                            "state": {
+                                              "type": "string"
+                                            },
+                                            "reason": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ]
+                                            },
+                                            "checkedAt": {
+                                              "type": "string"
+                                            },
+                                            "sourceUrl": {
+                                              "type": "string"
+                                            },
+                                            "proposalId": {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                            }
+                                          },
+                                          "required": [
+                                            "policy",
+                                            "state",
+                                            "reason",
+                                            "checkedAt"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind",
+                                        "category",
+                                        "state",
+                                        "target",
+                                        "version",
+                                        "candidateCount"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "documents": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                        },
+                                        "title": {
+                                          "type": "string"
+                                        },
+                                        "jobId": {
                                           "anyOf": [
                                             {
                                               "type": "string",
@@ -6574,310 +6818,264 @@
                                               "type": "null"
                                             }
                                           ]
+                                        },
+                                        "url": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
                                         }
                                       },
                                       "required": [
-                                        "outcome",
-                                        "candidateId"
+                                        "id",
+                                        "title",
+                                        "jobId",
+                                        "url"
                                       ],
                                       "additionalProperties": false
-                                    },
-                                    "attempt": {
+                                    }
+                                  },
+                                  "reusable": {
+                                    "type": "array",
+                                    "items": {
                                       "type": "object",
                                       "properties": {
-                                        "policy": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                        },
+                                        "title": {
                                           "type": "string"
                                         },
-                                        "state": {
+                                        "jobId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "url": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "title",
+                                        "jobId",
+                                        "url"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "rejected": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                        },
+                                        "title": {
                                           "type": "string"
                                         },
-                                        "reason": {
+                                        "jobId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "url": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "title",
+                                        "jobId",
+                                        "url"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "withdrawn": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                        },
+                                        "title": {
+                                          "type": "string"
+                                        },
+                                        "jobId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "url": {
                                           "type": [
                                             "string",
                                             "null"
                                           ]
                                         },
-                                        "checkedAt": {
+                                        "reason": {
                                           "type": "string"
-                                        },
-                                        "sourceUrl": {
-                                          "type": "string"
-                                        },
-                                        "proposalId": {
-                                          "type": "string",
-                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                                         }
                                       },
                                       "required": [
-                                        "policy",
-                                        "state",
-                                        "reason",
-                                        "checkedAt"
+                                        "id",
+                                        "title",
+                                        "jobId",
+                                        "url",
+                                        "reason"
                                       ],
                                       "additionalProperties": false
                                     }
                                   },
-                                  "required": [
-                                    "id",
-                                    "kind",
-                                    "category",
-                                    "state",
-                                    "target",
-                                    "version",
-                                    "candidateCount"
-                                  ],
-                                  "additionalProperties": false
-                                }
-                              },
-                              "documents": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string",
-                                      "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                    },
-                                    "title": {
-                                      "type": "string"
-                                    },
-                                    "jobId": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "url": {
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "id",
-                                    "title",
-                                    "jobId",
-                                    "url"
-                                  ],
-                                  "additionalProperties": false
-                                }
-                              },
-                              "reusable": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string",
-                                      "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                    },
-                                    "title": {
-                                      "type": "string"
-                                    },
-                                    "jobId": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "url": {
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "id",
-                                    "title",
-                                    "jobId",
-                                    "url"
-                                  ],
-                                  "additionalProperties": false
-                                }
-                              },
-                              "rejected": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string",
-                                      "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                    },
-                                    "title": {
-                                      "type": "string"
-                                    },
-                                    "jobId": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "url": {
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "id",
-                                    "title",
-                                    "jobId",
-                                    "url"
-                                  ],
-                                  "additionalProperties": false
-                                }
-                              },
-                              "withdrawn": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string",
-                                      "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                    },
-                                    "title": {
-                                      "type": "string"
-                                    },
-                                    "jobId": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "url": {
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "reason": {
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": [
-                                    "id",
-                                    "title",
-                                    "jobId",
-                                    "url",
-                                    "reason"
-                                  ],
-                                  "additionalProperties": false
-                                }
-                              },
-                              "blocker": {
-                                "type": "object",
-                                "properties": {
-                                  "code": {
-                                    "type": "string"
-                                  },
-                                  "kind": {
-                                    "type": "string"
-                                  },
-                                  "owner": {
-                                    "type": "string"
-                                  },
-                                  "resumeWhen": {
-                                    "type": "string"
-                                  },
-                                  "repeatWithoutNewEvidence": {
-                                    "type": "boolean",
-                                    "const": false
-                                  },
-                                  "askUser": {
-                                    "type": "boolean"
-                                  },
-                                  "missingFields": {
-                                    "maxItems": 10,
-                                    "type": "array",
-                                    "items": {
-                                      "type": "string"
-                                    }
-                                  }
-                                },
-                                "required": [
-                                  "code",
-                                  "kind",
-                                  "owner",
-                                  "resumeWhen",
-                                  "repeatWithoutNewEvidence"
-                                ],
-                                "additionalProperties": false
-                              },
-                              "recovery": {
-                                "type": "object",
-                                "properties": {
-                                  "policy": {
-                                    "type": "string",
-                                    "const": "article_evidence_review_v1"
-                                  },
-                                  "fingerprint": {
-                                    "type": "string",
-                                    "pattern": "^[a-f0-9]{64}$"
-                                  },
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": [
-                                      "source_discovery",
-                                      "identity_evidence"
-                                    ]
-                                  },
-                                  "state": {
-                                    "type": "string",
-                                    "enum": [
-                                      "available",
-                                      "exhausted"
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "policy",
-                                  "fingerprint",
-                                  "kind",
-                                  "state"
-                                ],
-                                "additionalProperties": false
-                              },
-                              "search": {
-                                "anyOf": [
-                                  {
+                                  "blocker": {
                                     "type": "object",
                                     "properties": {
-                                      "candidateSearchCompleted": {
+                                      "code": {
+                                        "type": "string"
+                                      },
+                                      "kind": {
+                                        "type": "string"
+                                      },
+                                      "owner": {
+                                        "type": "string"
+                                      },
+                                      "resumeWhen": {
+                                        "type": "string"
+                                      },
+                                      "repeatWithoutNewEvidence": {
+                                        "type": "boolean",
+                                        "const": false
+                                      },
+                                      "askUser": {
                                         "type": "boolean"
                                       },
-                                      "review": {
+                                      "missingFields": {
+                                        "maxItems": 10,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "code",
+                                      "kind",
+                                      "owner",
+                                      "resumeWhen",
+                                      "repeatWithoutNewEvidence"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "recovery": {
+                                    "type": "object",
+                                    "properties": {
+                                      "policy": {
+                                        "type": "string",
+                                        "const": "article_evidence_review_v1"
+                                      },
+                                      "fingerprint": {
+                                        "type": "string",
+                                        "pattern": "^[a-f0-9]{64}$"
+                                      },
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "source_discovery",
+                                          "identity_evidence"
+                                        ]
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": [
+                                          "available",
+                                          "exhausted"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "policy",
+                                      "fingerprint",
+                                      "kind",
+                                      "state"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "search": {
+                                    "anyOf": [
+                                      {
                                         "type": "object",
                                         "properties": {
+                                          "candidateSearchCompleted": {
+                                            "type": "boolean"
+                                          },
+                                          "review": {
+                                            "type": "object",
+                                            "properties": {
+                                              "reason": {
+                                                "type": "string"
+                                              },
+                                              "sources": {
+                                                "maxItems": 2,
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "recordedAt": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "reason",
+                                              "sources",
+                                              "recordedAt"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "outcome": {
+                                            "type": "string"
+                                          },
+                                          "retryKind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "manufacturer_links",
+                                              "compatibility",
+                                              "article_candidates"
+                                            ]
+                                          },
                                           "reason": {
                                             "type": "string"
                                           },
                                           "sources": {
-                                            "maxItems": 2,
                                             "type": "array",
                                             "items": {
                                               "type": "string"
@@ -6885,126 +7083,254 @@
                                           },
                                           "recordedAt": {
                                             "type": "string"
+                                          },
+                                          "blockerCode": {
+                                            "type": "string"
                                           }
                                         },
                                         "required": [
+                                          "outcome",
                                           "reason",
                                           "sources",
                                           "recordedAt"
                                         ],
                                         "additionalProperties": false
                                       },
-                                      "outcome": {
-                                        "type": "string"
-                                      },
-                                      "retryKind": {
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "manufacturer",
+                                  "model",
+                                  "variant",
+                                  "description",
+                                  "status",
+                                  "references",
+                                  "uncoveredReferences",
+                                  "linkedPositions",
+                                  "proposedPositions",
+                                  "documents",
+                                  "reusable",
+                                  "rejected",
+                                  "search"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "limit": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 100
+                            },
+                            "offset": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "exclusions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "listId": {
+                                    "type": "string"
+                                  },
+                                  "position": {
+                                    "type": "number"
+                                  },
+                                  "reason": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "listId",
+                                  "position",
+                                  "reason"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "section",
+                            "returned",
+                            "hasMore",
+                            "nextOffset",
+                            "projectId",
+                            "revision",
+                            "inventorySource",
+                            "summary",
+                            "items",
+                            "total",
+                            "limit",
+                            "offset",
+                            "exclusions"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "projectId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+                            },
+                            "revision": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "articleId": {
+                              "type": "string"
+                            },
+                            "section": {
+                              "type": "string",
+                              "enum": [
+                                "identity",
+                                "references",
+                                "documents",
+                                "search",
+                                "candidates",
+                                "identifiers"
+                              ]
+                            },
+                            "recordCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "reconstruction": {
+                              "type": "string"
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
                                         "type": "string",
-                                        "enum": [
-                                          "manufacturer_links",
-                                          "compatibility",
-                                          "article_candidates"
-                                        ]
+                                        "const": "record"
                                       },
-                                      "reason": {
-                                        "type": "string"
+                                      "index": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
                                       },
-                                      "sources": {
-                                        "type": "array",
-                                        "items": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "recordedAt": {
-                                        "type": "string"
-                                      },
-                                      "blockerCode": {
-                                        "type": "string"
+                                      "value": {
+                                        "$ref": "#/$defs/__schema0"
                                       }
                                     },
                                     "required": [
-                                      "outcome",
-                                      "reason",
-                                      "sources",
-                                      "recordedAt"
+                                      "kind",
+                                      "index",
+                                      "value"
                                     ],
                                     "additionalProperties": false
                                   },
                                   {
-                                    "type": "null"
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "json_fragment"
+                                      },
+                                      "index": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "part": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "parts": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "index",
+                                      "part",
+                                      "parts",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 ]
                               }
                             },
-                            "required": [
-                              "id",
-                              "manufacturer",
-                              "model",
-                              "variant",
-                              "description",
-                              "status",
-                              "references",
-                              "uncoveredReferences",
-                              "linkedPositions",
-                              "proposedPositions",
-                              "documents",
-                              "reusable",
-                              "rejected",
-                              "search"
-                            ],
-                            "additionalProperties": false
-                          }
-                        },
-                        "total": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "limit": {
-                          "type": "integer",
-                          "exclusiveMinimum": 0,
-                          "maximum": 100
-                        },
-                        "offset": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "exclusions": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "listId": {
-                                "type": "string"
-                              },
-                              "position": {
-                                "type": "number"
-                              },
-                              "reason": {
-                                "type": "string"
-                              }
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
                             },
-                            "required": [
-                              "listId",
-                              "position",
-                              "reason"
-                            ],
-                            "additionalProperties": false
-                          }
+                            "limit": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 10
+                            },
+                            "offset": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "returned": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            },
+                            "nextOffset": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "projectId",
+                            "revision",
+                            "articleId",
+                            "section",
+                            "recordCount",
+                            "reconstruction",
+                            "items",
+                            "total",
+                            "limit",
+                            "offset",
+                            "returned",
+                            "hasMore",
+                            "nextOffset"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "projectId",
-                        "revision",
-                        "inventorySource",
-                        "summary",
-                        "items",
-                        "total",
-                        "limit",
-                        "offset",
-                        "exclusions"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "requestId": {
                       "type": "string",
@@ -7017,7 +7343,7 @@
                         "type": "string"
                       },
                       "additionalProperties": {
-                        "$ref": "#/$defs/__schema0"
+                        "$ref": "#/$defs/__schema1"
                       }
                     }
                   },
@@ -7055,6 +7381,37 @@
                           },
                           "additionalProperties": {
                             "$ref": "#/$defs/__schema0"
+                          }
+                        }
+                      ]
+                    },
+                    "__schema1": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/__schema1"
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "$ref": "#/$defs/__schema1"
                           }
                         }
                       ]

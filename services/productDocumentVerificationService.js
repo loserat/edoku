@@ -11,7 +11,7 @@ const {assertSafePath}=require('./pathService');
 const {resolveDeviceReferences,referenceKey}=require('./deviceDocumentService');
 const store=require('./projectDataStoreService');
 const {fault}=require('../src/api/validation');
-const POLICY='manufacturer_pdf_article_variant_v26';
+const POLICY='manufacturer_pdf_article_variant_v27';
 function retryCompatibilityAfterPolicyChange(record,target){
  const v=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
  return record.outcome==='blocked'&&(!v||Number(v)<17)&&/^OBO(?: Bettermann)?$/i.test(target.manufacturer)&&target.model==='GK-OTGRW'&&/^passend für GK-\d{5}(?:RW|CW|LGR)$/.test(target.variant||'')
@@ -75,6 +75,12 @@ function retrySourceAfterPolicyChange(record,target){
 function retryAfterPolicyChange(record,target){
  const previous=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
  const issue=[record.reason,record.blockerCode].join(' ');
+ if(previous&&Number(previous)<27&&['blocked','not_found'].includes(record.outcome)&&!/variant|dimension|conflict|PROPOSAL_|SOURCE_(?:HTTP|TIMEOUT|DOWNLOAD|FILE|ADDRESS|URL|ACCESS)/i.test(issue)){
+  const identifiers=target.identifiers||require('./articleIdentifierService').discovery(target.manufacturer,target.model,target.rows||[]);
+  const boundIdentifier=!identifiers.invalid&&!identifiers.conflict&&(identifiers.orderNumbers.length===1||identifiers.gtins.some(row=>row.role==='product'));
+  if(boundIdentifier&&/manufacturer_page_article_not_confirmed|ARTICLE_SOURCE_UNCONFIRMED|no_bound_pdf_link/.test(issue)&&(record.sources||[]).some(url=>trustedPage(target.manufacturer,url)))return true;
+  if(/^gira$/i.test(target.manufacturer)&&/CATALOGUE_NOT_ALLOWED/.test(issue)&&(record.sources||[]).some(url=>/^https:\/\/api\.katalog\.gira\.de\/api\/datasheet\/getPDF\/[a-z]{2}_[A-Z]{2}\/\d{6}$/.test(url)))return true;
+ }
  if(record.outcome==='blocked'&&previous&&Number(previous)<25&&(record.sources||[]).some(url=>trustedPage(target.manufacturer,url))&&!/variant|dimension|conflict|PROPOSAL_|SOURCE_(?:HTTP|TIMEOUT|DOWNLOAD|FILE|ADDRESS|URL|ACCESS)/i.test(issue)){
   const brand=String(target.manufacturer).toLowerCase();
   if(/manufacturer_page_article_not_confirmed|ARTICLE_SOURCE_UNCONFIRMED/.test(issue)&&(/^rittal$/.test(brand)&&/^(?:SK|VX)\s+\d{4}\.\d{3}$/.test(target.model)||/^spelsberg$/.test(brand)))return true;
@@ -239,10 +245,11 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
    if(data.libraryDocumentId&&!libraryPublication)return {report:fail('unclear','LIBRARY_PUBLICATION_UNCONFIRMED'),bytes:null,revision};
    const bindingFailures=[];
    const bound=data.libraryDocumentId?expected.map(t=>({...t,pageArticleConfirmed:true,sourceGtins:[]})):expected.map(t=>{
-    const direct=pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:data.sourceUrl,model:t.model});
+    const direct=pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:data.sourceUrl,model:t.model,manufacturer:t.manufacturer,storedArticleNumber:t.storedArticleNumber,storedProductGtin:t.storedProductGtin});
     if(direct.reason)bindingFailures.push(direct.reason);
     if(t.storedProductGtin && direct.sourceGtins?.length && !direct.sourceGtins.some(value=>require('./articleIdentifierService').canonicalGtin(value)===t.storedProductGtin)){bindingFailures.push('stored_product_gtin_conflict');return null;}
     if(direct.matched)return {...t,publisherNames:publisherNames(t.manufacturer,extra),...(direct.pageModel?{pageModel:direct.pageModel}:{}),...(direct.documentModel?{documentModel:direct.documentModel}:{}),sourceGtins:direct.sourceGtins,pageArticleConfirmed:true,accessoryDocument:direct.via==='accessory_document'};
+    if(/^stored_/.test(direct.reason||''))return null;
     if(direct.familyTarget&&data.category==='Datenblätter')return {...t,familyTarget:direct.familyTarget,pageArticleConfirmed:false,sourceGtins:[]};
     const family=data.category==='Datenblätter'&&familyDocumentEvidence({html,pageUrl:page.finalUrl,sourceUrl:data.sourceUrl,model:t.model,manufacturer:t.manufacturer});
     if(family)return {...t,familyDocument:family,pageArticleConfirmed:false,sourceGtins:[]};
@@ -258,7 +265,7 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
     const pageOnlyFormatting=/^rittal$/i.test(t.manufacturer)&&alias===t.model.replace('.','');
     return evidence.matched?{...t,publisherNames:publisherNames(t.manufacturer,extra),...(pageOnlyFormatting?{}:{documentModel:alias}),sourceGtins:evidence.sourceGtins,pageArticleConfirmed:true,accessoryDocument:evidence.via==='accessory_document'}:null;
    });
-   if(bound.some(x=>!x))return {report:fail('unclear',bindingFailures.find(reason=>['stored_product_gtin_conflict','product_table_layout_limit','ambiguous_article_table','article_row_pdf_not_linked'].includes(reason))||'manufacturer_page_article_not_confirmed'),bytes:null,revision};
+   if(bound.some(x=>!x))return {report:fail('unclear',bindingFailures.find(reason=>['stored_product_gtin_conflict','stored_article_model_conflict','stored_article_number_conflict','product_table_layout_limit','ambiguous_article_table','article_row_pdf_not_linked'].includes(reason))||'manufacturer_page_article_not_confirmed'),bytes:null,revision};
    if(data.category==='Bedienungsanleitungen'&&!manualLabel(link.label))return {report:fail('unclear','manual_link_not_confirmed'),bytes:null,revision};
    // During GUI approval, re-evaluate the exact reviewed historical original,
    // provided its server-side proof still binds these unchanged targets/URLs.

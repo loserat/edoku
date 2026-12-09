@@ -67,7 +67,7 @@ test('Echter API/MCP-Folgeplan gibt einmaligen Linkabruf vor, erhält Daten/Frei
   const devices=await readJson(files.geraetelisten),before=f.db.prepare('SELECT count(*) n FROM document_proposals').get().n;
   await client.initialize();const response=(await client.rpc('tools/call',{name:'edoku_next_action',arguments:{projectId:'same',limit:1}})).result;
   assert.ok(!response.isError,JSON.stringify(response));const plan=response.structuredContent.data;
-  assert.equal(plan.contractVersion,'2.13');assert.equal(plan.execution.action,'continue');assert.equal(plan.nextAction.code,'REFRESH_MANUFACTURER_LINKS');
+  assert.equal(plan.contractVersion,'2.14');assert.equal(plan.execution.action,'continue');assert.equal(plan.nextAction.code,'REFRESH_MANUFACTURER_LINKS');
   assert.deepEqual(plan.nextAction.call.arguments,{projectId:'same',jobId:job.id,manufacturerPageUrl:original.sources[0],listId:'devices',position:1,category:'Datenblätter'});
   assert.ok(Buffer.byteLength(JSON.stringify(plan))<7168);
   assert.equal((await request('/projects/second/datasheet-coverage?articleId='+article.id)).data.data.total,0);
