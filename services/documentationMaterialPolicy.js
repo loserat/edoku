@@ -1,4 +1,4 @@
-const POLICY='documentation_material_exclusions_v4';
+const POLICY='documentation_material_exclusions_v5';
 const legacyKeys=['connectionTerminals','cablesAndWires','fasteningMaterial'];
 const v2Keys=[...legacyKeys,'distributionTerminals','screwFuses','cableLugsAndConnectors','switchMaterial','installationSystems','smallConsumables'];
 const keys=[...v2Keys,'deviceBoxes','junctionBoxes'];
@@ -28,13 +28,24 @@ function passiveTerminalAccessory(fields){
  if(fields.some(v=>activeTerminalDevice.test(v)))return false;
  return fields.some(v=>/^Klemmen?$/i.test(v)||/^(?:Universal[- ]?Endhalter|(?:Steck|Quer|Klemmen)[- ]?brücken?)\b/i.test(v)||/^(?:Endhalter|Endplatten?|Abschlussplatten?|Trennplatten?|Trennw(?:and|ände))\b.*\b(?:Reihen|Verteiler|Durchgangs|Installationsetagen|Schutzleiter)klemmen?\b/i.test(v)||/^Klemmen[- ]?(?:Endhalter|Endplatten?|Abschlussplatten?|Trennplatten?|Trennw(?:and|ände))\b/i.test(v));
 }
+function passiveSystemClass(system){
+ // Vollständige passive Klassen, keine Teilwörter, Hersteller oder freien Hinweise.
+ if(/^(?:(?:Reihen|Verteiler|Hauptleitungsabzweig|Durchgangs|Installationsetagen|Schutzleiter)klemmen?(?:system|zubehör)?|Verteiler[-/ ]*(?:und[- ]+)?Reihenklemmen?)$/i.test(system))return 'distributionTerminals';
+ if(/^(?:Schalterdosen?|Gerätedosen?|Geräte[- ]?Verbindungsdosen?|Schalter[-/ ]*(?:und[- ]+)?Gerätedosen?)$/i.test(system))return 'deviceBoxes';
+ if(/^(?:(?:(?:Kabel|Installations)[- ]?)?(?:Abzweigdosen?|Abzweigk[aä]sten?|Verbindungsdosen?|Verteilerdosen?)|Abzweig[-/ ]*(?:und[- ]+)?Verbindungsdosen?)$/i.test(system))return 'junctionBoxes';
+ return null;
+}
+const protectedSystemPrimary=/^(?:Aktiv(?:e|er|es|en)?(?:[- ](?:Geräte?|Komponenten?|Module?))?|Elektronik(?:module?|geräte?)|(?:Temperatur|Feuchte|Bewegungs|Präsenz)sensor(?:en)?|Buskoppler|(?:Ein|Aus)gangsmodule?|IO[- ]Module?|(?:KNX|DALI)[- ](?:Aktor(?:en)?|Sensor(?:en)?|Steuerung(?:en)?|Module?)|(?:Strom|Spannungs)versorgung|LED[- ]Treiber|(?:Klein|Unter|Stand|Wand|Zähler)?verteiler|Schaltschrank|Leitungseinführung|Kabelverschraubung)\b/i;
 function classify(row={}){
  const brand=norm(row.hersteller);
  const primary=v=>{v=norm(v);return brand&&v.toLocaleLowerCase('de').startsWith(brand.toLocaleLowerCase('de')+' ')?v.slice(brand.length).trim():v;};
- const type=primary(row.typ),text=[type,primary(row.beschreibung),primary(row.kategorie)];
+ const type=primary(row.typ),text=[type,primary(row.beschreibung),primary(row.kategorie)],systemGroup=passiveSystemClass(primary(row.system));
  // Einbaudaten, Brandschutz und komplette technische Geräte sind keine Verbrauchsteile.
  if(text.some(v=>/\b(?:Brandschutz|Kabelabschottung|Funktionserhalt)/i.test(v))||text.some(v=>/^(?:Leitungsschutzschalter|Sicherungsautomat|Sicherungslasttrennschalter|Fehlerstromschutzschalter|FI[- ]|RCD\b|Reiheneinbaugerät|Klemmenkasten|Unterverteilung|Steuerung|SPS)\b/i.test(v)))return null;
  if(/^WAGO(?:\s|$)/i.test(brand)&&/^750[-\s]/.test(type))return null;
+ // Auch eine irrtümlich passive Systemgruppe darf eine ausdrückliche aktive
+ // oder vollständige technische Primärangabe nicht zum Verbrauchsteil machen.
+ if(systemGroup&&text.some(v=>activeTerminalDevice.test(v)||protectedSystemPrimary.test(v)))return null;
  // Nur ausdrücklich bezeichnete passive Dosen; ein Markenname oder eine
  // Zahlenkennung allein nimmt weder Verteiler noch aktive Geräte aus.
  const deviceBox=text.some(v=>/^(?:(?:Unterputz|Aufputz|Hohlwand|Betonbau|UP|AP)[- ]+)?(?:Schalterdosen?|Gerätedosen?|Geräte[- ]?Verbindungsdosen?|Schalter[-/ ]*(?:und[- ]+)?Gerätedosen?|Hohlwand(?:[- ](?:Geräte|Schalter))?dosen?|Beton(?:bau)?(?:[- ](?:Geräte|Schalter))?dosen?|Unterputzdosen?)\b/i.test(v));
@@ -57,9 +68,10 @@ function classify(row={}){
  if(text.some(v=>/^(?:Schaltermaterial|Schalterprogramm|(?:Aus|Wechsel|Kreuz|Serien|Doppel|Jalousie|Universal)schalter|Wipp(?:schalter|taster)|(?:Schalter)?wippen?|Zentral(?:platten?|scheiben?|stücke?)|Abdeckrahmen|Schutzkontaktsteckdosen?|SCHUKO(?:[- ]Steckdosen?)?)\b/i.test(v)))return 'switchMaterial';
  if(text.some(v=>/^(?:Befestigungsmaterial|Schrauben?|Blechschrauben?|Sechskantschrauben?|Senkkopfschrauben?|Montageschrauben?|Unterlegscheiben?|Dübel|Kabelbinder|Muttern?|Sechskantmuttern?|Gewindestangen?|Stockschrauben?)\b/i.test(v)))return 'fasteningMaterial';
  if(text.some(v=>/^(?:Verbrauchsmaterial|Kleinmaterial|Isolierb[aä]nd(?:er)?|Isolierband|Aderendhülsen?|Zinkspray|Kontaktspray|Markierstifte?|Schrumpfschläuche|Schrumpfschlauch)\b/i.test(v)))return 'smallConsumables';
- // Bei fehlender Beschreibung kann die ausdrücklich hinterlegte Materialgruppe
- // tragen. Bekannte Geräte-/Materialklassen oben haben weiterhin Vorrang.
- if(!primary(row.beschreibung)&&/^(?:Reihen|Verteiler|Durchgangs|Installationsetagen|Schutzleiter)klemmen(?:system|zubehör)$/i.test(primary(row.system))&&!activeTerminalDevice.test(type))return 'distributionTerminals';
+ // Erst wenn die Primärfelder keine Klasse ergeben: ausschließlich die genaue
+ // passive Systemklasse verwenden. Unbekannte Beschreibungen/Kategorien sperren
+ // den Fallback; bekannte andere Primärklassen oben behalten ihren Vorrang.
+ if(!text[1]&&!text[2]&&systemGroup)return systemGroup;
  return null;
 }
 const MANUAL_CONSUMABLE_CATEGORY='Verbrauchsmaterial (nicht dokumentieren)';

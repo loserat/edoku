@@ -14,7 +14,7 @@ function compact(result) {
  if(encodedBytes(result)>6144||result.state==='found'&&!result.candidates.length)throw fault('Rechercheantwort zu groß; kürzere Produktadresse verwenden.',413,'RESPONSE_LIMIT');
  return result;
 }
-const POLICY='manufacturer_link_discovery_v9';
+const POLICY='manufacturer_link_discovery_v10';
 function blocked(base,reason,error){
  return compact({...base,state:'blocked',reason,candidates:[],resolution:require('./workflowBlockerService').verificationResolution({state:'unclear',reason}),
   ...(Number.isInteger(error?.httpStatus)?{sourceFailure:{code:error.code,httpStatus:error.httpStatus}}:{})});

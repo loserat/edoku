@@ -78,7 +78,7 @@ function pdfEndpoint(u){
  if(u.pathname.toLowerCase().endsWith('.pdf'))return true;
  if(abbLibraryPdfEndpoint(u))return true;
  if(schneiderPdfArticle(u.href))return true;
- if(u.hostname==='api.katalog.gira.de')return /^\/api\/datasheet\/getPDF\/[a-z]{2}_[A-Z]{2}\/\d{6}$/.test(u.pathname)&&!u.search;
+ if(u.hostname==='api.katalog.gira.de')return /^\/api\/datasheet\/getPDF\/[a-z]{2}_[A-Z]{2}\/\d{6,7}$/.test(u.pathname)&&!u.search;
  if(/(^|\.)fraenkische\.com$/i.test(u.hostname))return /^\/(?:index\.php\/)?(?:[a-z]{2}(?:-[A-Z]{2})?)\/download\/(?:pro-doc-dat|produktdatenblatt)-[a-z0-9-]+$/i.test(u.pathname)&&u.searchParams.get('mode')==='file';
  if(/(^|\.)ledvance\.com$/i.test(u.hostname))return /^\/[a-z]{2}(?:-[a-z]{2})?\/product-datasheet\/\d+\/\d+$/i.test(u.pathname);
  if(/(^|\.)eltropa\.de$/i.test(u.hostname))return /^\/Produkt\/\d+\/export-to-pdf\/\d+$/.test(u.pathname);
@@ -165,6 +165,8 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel,manufacturer,s
  const clean=cleanHtml(html),text=pageContent(html),wanted=documentModel||model;
  const retained=!documentModel&&require('./articlePageIdentityService').identify({html:clean,pageUrl,sourceUrl,model,manufacturer,storedArticleNumber,storedProductGtin},{text:pageContent,linked:linkedPdf});
  if(retained)return {...retained,text};
+ const ownHeader=require('./selectedProductHeaderService').identify({html:clean,pageUrl,sourceUrl,model:wanted,manufacturer,storedArticleNumber,storedProductGtin},{text:pageContent,linked:linkedPdf});
+ if(ownHeader)return {...ownHeader,text};
  const generic=require('./genericProductEvidenceService').htmlArticleEvidence(clean,wanted,pageContent,row=>linkedPdf(row,pageUrl,sourceUrl).linked);
  if(generic.state==='ambiguous')return {matched:false,text,sourceGtins:[],reason:'ambiguous_article_table',via:'labeled_product_table'};
  if(generic.state==='limited')return {matched:false,text,sourceGtins:[],reason:'product_table_layout_limit',via:'labeled_product_table'};

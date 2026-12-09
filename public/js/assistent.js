@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
     rows.forEach(row=>{row.hidden=!row.textContent.toLocaleLowerCase('de').includes(query);});
     document.querySelectorAll('[data-file-group]').forEach(group=>{group.hidden=![...group.querySelectorAll('[data-file-row]')].some(row=>!row.hidden);});
     const empty=document.querySelector('[data-file-empty]');if(empty)empty.hidden=rows.some(row=>!row.hidden);
+    const start=document.querySelector('[data-review-start-container]');if(start)start.hidden=!rows.some(row=>!row.hidden&&row.dataset.reviewState==='pending');
   });
   const updates = document.querySelector("[data-assistant-updates]");
   if (!updates) return;

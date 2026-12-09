@@ -12,7 +12,7 @@
 <%- include('partials/flash', { flash }) %>
 <div class="settings-panel assistant-update" data-assistant-updates data-project-id="<%= activeProject.id %>" <%- selected ? 'data-job-id="' + selected.id + '"' : 'data-status-url="/assistent/status"' %> data-updated-at="<%= selected ? viewVersion : dashboardVersion %>" hidden><p data-assistant-update-text></p><a class="secondary" href="<%= base %>?ansicht=<%= section %><%= scope %>">Neuen Stand laden</a></div>
 <% if (review) { %>
-  <div class="assistant-review-heading"><a href="<%= base %>">← Zur Arbeitsliste</a><span class="field-hint">Jede Datei einzeln prüfen</span></div>
+  <div class="assistant-review-heading"><a href="<%= base %>?ansicht=dateien">← Dateien prüfen</a><span class="field-hint">Jede Datei einzeln prüfen</span></div>
   <div data-review-host><%- include('partials/assistantReview') %></div>
 <% } else { %>
   <div data-workspace-content><%- include('partials/assistantWorkspaceSurface') %></div>

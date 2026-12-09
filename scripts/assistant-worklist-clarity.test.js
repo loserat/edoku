@@ -52,8 +52,9 @@ test('Offene Kandidatenauswahl ist direkt aktiv und bleibt bei mehreren Gruppen 
   assert.equal(workspace.next, workspace.rows[0]);
   assert.equal(workspace.counts.research, 1);
   assert.equal(workspace.counts.waiting, 0);
-  assert.match(html, /href="\/assistent\/kandidaten\/choice-a"/);
-  assert.match(html, /data-candidate-choice data-choice-state="pending"/);
+  assert.match(html, /href="\/assistent\/auftraege\/synthetic-job\?ansicht=dateien#review-choice-a"/);
+  assert.doesNotMatch(html, /data-candidate-choice|href="\/assistent\/kandidaten\//);
+  assert.equal(workspace.review.pendingCount, 2);
   assert.equal((html.match(/data-work-row/g) || []).length, 1);
   assert.doesNotMatch(html, /<form|Freigeben|Übernehmen/);
   assert.equal(JSON.stringify(entries), before);

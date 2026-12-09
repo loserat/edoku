@@ -1,6 +1,9 @@
 // Add only schema-valid, focused calls. Research URLs and actual user facts remain inputs.
+const RESEARCH_DISCOVERY_GUIDANCE='Geeignete Zusatzquellen wie Reichelt (reichelt.de, cdn-reichelt.de) für Original-PDF-Hinweise einbeziehen. Alle relevanten Artikel unabhängig weiterbearbeiten; passende Originale prüfen, nichts erfinden, Doppelvorschläge vermeiden. Jede Datei bleibt zur manuellen Einzelprüfung offen.';
+const DISCOVERY_TASK_HINT='Geeignete Zusatzquellen wie Reichelt und cdn-reichelt.de einbeziehen.';
 function attach(task,{projectId,jobId,etag}) {
   if (!task) return task;
+  if(['RESEARCH_DATASHEET','RETRY_DATASHEET_CHECK','REFRESH_MANUFACTURER_LINKS','DISCOVER_ALTERNATIVE_SOURCE','CHECK_ARTICLE_EVIDENCE','RESEARCH_ORIGINAL_DOCUMENT','FIND_ARTICLE_CANDIDATES'].includes(task.code)&&!String(task.instructions||'').includes(DISCOVERY_TASK_HINT))task.instructions=[task.instructions,DISCOVERY_TASK_HINT].filter(Boolean).join(' ');
   const scope = {projectId,...(jobId?{jobId}:{})};
   if(task.candidateGroupId)task.contextRead={tool:'edoku_article_candidates',arguments:{projectId,groupId:task.candidateGroupId,limit:1}};
   else if (task.tool === 'edoku_repair_document_references') task.call = {tool:task.tool,arguments:{projectId,attachmentId:task.attachmentId,mode:'preview'}};
@@ -22,4 +25,4 @@ function alternatives(tasks) {
   }
   return selected;
 }
-module.exports = {attach,alternatives};
+module.exports = {attach,alternatives,RESEARCH_DISCOVERY_GUIDANCE};

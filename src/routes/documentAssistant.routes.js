@@ -225,7 +225,7 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
     const evidence={sourceLabel:'Ausdrückliche Benutzerentscheidung in der GUI',sourceQuote:outcome==='select'?'Ich bestätige den ausgewählten Artikel bzw. die ausgewählte Unterlage.':outcome==='none'?'Keiner der vorgeschlagenen Kandidaten passt.':'Ich weiß nicht, welcher Kandidat passt.'};
     const group=await articleCandidates.decide(auth,req.assistantProjectId,req.params.groupId,'"'+req.body._projectRevision+'"',{version:req.body.version,outcome,...(req.body.candidateId?{candidateId:req.body.candidateId}:{}),evidence},'gui');
     if(wantsJson(req))return res.json({ok:true,projectId:req.assistantProjectId,group});
-    return res.redirect('/assistent?ansicht=datenblaetter&success='+encodeURIComponent('Auswahl gespeichert. Dateiprüfung und Einzel-Freigabe bleiben erforderlich.'));
+    return res.redirect('/assistent?ansicht=dateien&success='+encodeURIComponent('Auswahl gespeichert. Die Datei wird separat geprüft.'));
   }));
   router.post("/auftraege", auditAction("assistant.job.create"), wrap((req, res) => {
     const job = service.create(req.user.id, req.assistantProjectId, { instruction: req.body.instruction });

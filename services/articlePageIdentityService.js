@@ -27,11 +27,11 @@ function identify(input, { text, linked }) {
   const order = String(storedArticleNumber || '').trim(), gtin = canonicalGtin(storedProductGtin);
   if ((!order && !gtin) || !linked(html, pageUrl, sourceUrl).linked) return null;
   const mismatch = reason => ({ matched: false, reason, sourceGtins: [], via: 'retained_article_identity' });
-  // Gira publishes six-digit order numbers, including a leading zero. Only
+  // Gira publishes six-/seven-digit order numbers, including a leading zero. Only
   // its selected row AND exact published product/PDF endpoints prove this
   // formatting. No numeric equivalence is introduced for other publishers.
-  if (compact(manufacturer) === 'gira' && /^\d{4,5}$/.test(model) && order === model) {
-    const page = new URL(pageUrl), pdf = new URL(sourceUrl), full = model.padStart(6, '0');
+  if (compact(manufacturer) === 'gira' && /^\d{4,6}$/.test(model) && order === model) {
+    const page = new URL(pageUrl), pdf = new URL(sourceUrl), full = model.length === 6 ? '0' + model : model.padStart(6, '0');
     if (page.protocol !== 'https:' || page.hostname !== 'katalog.gira.de' || pdf.hostname !== 'api.katalog.gira.de'
       || pdf.protocol !== 'https:' || [page, pdf].some(url => url.username || url.password || url.port || url.search || url.hash)
       || !/^\/[a-z]{2}-[A-Z]{2}\/datenblatt\//.test(page.pathname) || page.pathname.split('/').at(-1) !== full

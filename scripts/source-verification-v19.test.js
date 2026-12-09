@@ -49,6 +49,27 @@ test('Englische Gira-Tabelle bindet Bestellnummer und Farbe derselben Zeile eins
  assert.equal(check(text,'026800').state,'unclear');assert.equal(check(text.replace('Specification   Order No.','Notes')).state,'unclear');
  assert.equal(check(text+'\npure white glossy   0268 03   1/10/100   11.05   01   4010337268031').state,'unclear');
 });
+test('Gira: siebenstellige PDF-Originalzeile bindet nur den eigenen Artikel und dessen Farbe',()=>{
+ const header='Gira\nSpecification   Order No.   Packing unit   GBP/piece\nwithout VAT\nPS   EAN\n';
+ const white='pure white glossy   0268 03   1/10/100   11.05   01   4010337268031';
+ const black='black matt   0268 005   1/10   17.48   11   4010337037040';
+ const target={manufacturer:'Gira',model:'268005',documentModel:'0268005',variant:'schwarz',pageArticleConfirmed:true,sourceGtins:['4010337037040']};
+ const check=(text,changes={},sourceLinked=true)=>matchDocument({pages:[{page:1,text}],totalPages:1,truncated:false,sourceLinked,targets:[{...target,...changes}]});
+ const text=header+white+'\n'+black,before=JSON.stringify(target),found=check(text);
+ assert.equal(found.state,'matched');assert.equal(found.targets[0].model,'268005');assert.equal(found.targets[0].documentModel,'0268005');assert.equal(found.targets[0].gtin,'4010337037040');assert.equal(JSON.stringify(target),before);
+ assert.equal(check(text,{model:'0268005',documentModel:undefined}).state,'matched');
+ for(const [name,body,changes,linked]of [
+  ['fremde Farbe',text,{variant:'weiß'}],['Nachbarartikel',text,{documentModel:'0268006'}],
+  ['sechsstelliger Präfix',text,{documentModel:'026800'}],['achtstellige Kennung',text,{documentModel:'00268005'}],
+  ['doppelte eigene Zeile',text+'\n'+black,{}],['zweite widersprüchliche eigene Zeile',text+'\n'+black.replace('black matt','pure white glossy').replace('4010337037040','4010337268031'),{}],
+  ['fremder Hersteller',text,{manufacturer:'Andere Marke'}],['fehlender Seitenbeleg',text,{pageArticleConfirmed:false}],
+  ['fehlender Original-Link',text,{},false],['fehlender Tabellenkopf',text.replace('Specification   Order No.','Notes'),{}],
+  ['nur freie Erwähnung','Gira\n0268 005 black matt 4010337037040',{}]
+ ])assert.equal(check(body,changes,linked).state,'unclear',name);
+ const german='Gira\nSpezifikation  Bestell-Nr.  VE  EUR/Stück  EAN\n0268 005  schwarz matt  1/10  17,48  11  4010337037040\n0268 03  reinweiß glänzend  1/10  11,05  01  4010337268031';
+ assert.equal(check(german).state,'matched');assert.equal(check(german,{variant:'weiß'}).state,'unclear');
+ assert.equal(check(german+'\n0268 005  schwarz matt  1/10  17,48  11  4010337037040').state,'unclear');
+});
 test('Unspezifischer Altfehler bleibt unbekannter Technikfehler; HTTP, PDF und Prozessgrenzen werden getrennt',()=>{
  assert.equal(classify({outcome:'blocked',reason:'source_or_text_check_failed'}).code,'VERIFICATION_BLOCKED');
  assert.equal(classify({outcome:'blocked',blockerCode:'PDF_TEXT_UNAVAILABLE',reason:'Herstellerprüfung: source_or_text_check_failed'}).code,'VERIFICATION_BLOCKED');
@@ -105,7 +126,7 @@ test('GUI bündelt Folgeaufträge zu einer Dateiliste, zeigt den Leerzustand ein
   let html=await(await browser('/login')).text(),csrf=html.match(/name="csrf-token" content="([a-f0-9]+)"/)[1];
   await browser('/login',{method:'POST',body:new URLSearchParams({email:'alice',password:f.password,_csrf:csrf})});
   const url='/assistent?ansicht=dateien';html=await(await browser(url)).text();
-  assert.equal((html.match(/Keine Datei wartet auf deine Prüfung/g)||[]).length,1);
+  assert.equal((html.match(/Keine Prüfung offen/g)||[]).length,1);
   assert.equal((html.match(/class="assistant-dashboard-job"/g)||[]).length,0);
   const d=await PDFDocument.create();d.addPage().drawText('Synthetic evidence');const bytes=Buffer.from(await d.save());
   const docs=[];for(const job of [first,second])docs.push(await assistant.propose('alice',job.id,{title:'Prüfdatei '+job.id,category:'Nachweise',sourceLabel:'Künstliche Quelle',reason:'Gemeinsame GUI-Dateiliste prüfen'},{buffer:bytes,originalName:'synthetic.pdf'}));

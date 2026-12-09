@@ -55,7 +55,7 @@ function discovery(manufacturer, model, rows) {
   const query = queries[0]?.query;
   return { policy:'article_identifier_search_v1', gtins:[...gtins.values()].slice(0,3), orderNumbers:[...orders.values()].slice(0,3),
     moreIdentifiers:gtins.size > 3 || orders.size > 3, conflict, invalid, queries,
-    ...(query ? { alternative:{ label:'Websuche · ausschreiben.de', url:'https://www.google.com/search?q='+encodeURIComponent('site:ausschreiben.de '+query), trust:'discovery_only' } } : {}) };
+    ...(query ? { alternative:{ label:'Websuche · Reichelt + ausschreiben.de', url:'https://www.google.com/search?q='+encodeURIComponent('(site:ausschreiben.de OR site:reichelt.de OR site:cdn-reichelt.de) '+query), trust:'discovery_only' } } : {}) };
 }
 const discoverySchema = z.object({ policy:z.literal('article_identifier_search_v1'),
   gtins:z.array(z.object({value:z.string(),canonical:z.string(),role:z.enum(['product','packaging','unknown']),source:z.string()})).max(3),

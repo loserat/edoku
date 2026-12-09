@@ -2,7 +2,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const drawer = document.querySelector('[data-work-drawer]');
   let opener;
   let dirty = false;
+  let interactionGeneration = 0;
   function show(content, trigger) {
+    interactionGeneration++;
     opener = trigger; dirty = false;
     const settings = trigger?.dataset.workDetail === 'assistant-settings';
     const candidate = content instanceof HTMLIFrameElement && content.dataset.candidateReview === '1';
@@ -25,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     drawer.showModal(); drawer.querySelector('[data-close-drawer]').focus();
   }
   document.addEventListener('click', event => {
+    if(event.target.closest('[data-review-start]')){event.preventDefault();nextReview('')?.click();return;}
     const detail = event.target.closest('[data-work-detail]');
     if (detail && drawer) { const template = document.getElementById(detail.dataset.workDetail); if (template) show(template.content.cloneNode(true), detail); }
     const candidateLink=event.target.closest('a[data-candidate-choice]');
@@ -37,11 +40,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (event.target.closest('[data-close-drawer]') && (!dirty || confirm('Ungespeicherte Eingaben verwerfen?'))) { dirty = false; drawer.close(); }
   });
-  document.addEventListener('input', event => { if (drawer?.contains(event.target) && event.target.closest('form')) dirty = true; });
+  document.addEventListener('input', event => { if (drawer?.contains(event.target) && event.target.closest('form')) { dirty = true; interactionGeneration++; } });
   document.addEventListener('submit', () => { dirty = false; });
   window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
   drawer?.addEventListener('cancel', event => { if (dirty && !confirm('Ungespeicherte Eingaben verwerfen?')) event.preventDefault(); else dirty = false; });
-  drawer?.addEventListener('close', () => { drawer.querySelector('[data-drawer-content]').replaceChildren(); opener?.focus(); });
+  drawer?.addEventListener('close', () => {
+    // Das native close-Ereignis kann erst nach einem erneuten showModal ankommen.
+    if(drawer.open)return;
+    drawer.querySelector('[data-drawer-content]').replaceChildren(); opener?.focus();
+  });
   let refreshSequence=0;
   async function refreshWorkspace() {
     const target=document.querySelector('[data-workspace-content]');if(!target)return;
@@ -80,6 +87,12 @@ document.addEventListener('DOMContentLoaded', () => {
     return [...document.querySelectorAll('a[data-candidate-choice][data-choice-state="pending"]')]
       .find(link=>!link.closest('[hidden]')&&new URL(link.href,location.href).pathname!==finishedPath);
   }
+  function nextReview(finishedPath) {
+    const next=[...document.querySelectorAll('a[data-review-entry][data-review-state="pending"]')]
+      .find(link=>!link.closest('[hidden]')&&new URL(link.href,location.href).pathname!==finishedPath);
+    return next || (document.querySelector('[data-file-list]') ? null : nextCandidate(finishedPath));
+  }
+  const canContinue = generation => generation === interactionGeneration && !dirty && !drawer?.open;
   document.addEventListener('submit',async event=>{
     const form=event.target.closest('form[data-assistant-answer]');
     if(!form)return;
@@ -106,23 +119,28 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   window.addEventListener('message', async event => {
     if(event.origin!==location.origin||event.source!==drawer?.querySelector('iframe')?.contentWindow)return;
-    if(event.data?.type==='edoku-review-dirty'){dirty=Boolean(event.data.dirty);return;}
+    if(event.data?.type==='edoku-review-dirty'){dirty=Boolean(event.data.dirty);if(dirty)interactionGeneration++;return;}
     if(event.data?.type==='edoku-candidate-saved'){
       const updates=document.querySelector('[data-assistant-updates]');if(event.data.projectId!==updates?.dataset.projectId)return;
       const current=drawer.querySelector('iframe')?.src;
       const finishedPath=current?new URL(current,location.href).pathname:'';
       dirty=false;drawer.close();
+      const generation=interactionGeneration;
       const refreshed=await refreshWorkspace();
       decisionFeedback(event.data.applicationBlocked===true?'Auswahl gespeichert. Bestehende Verknüpfungen müssen noch technisch geklärt werden.':event.data.outcome==='unknown'?'Antwort „Weiß ich nicht“ gespeichert.':event.data.outcome==='none'?'Gespeichert: Keiner der Vorschläge passt.':'Zuordnung gespeichert. Dateien werden separat geprüft.');
-      if(refreshed&&event.data.requestNext===true)nextCandidate(finishedPath)?.click();
+      if(refreshed&&event.data.requestNext===true&&canContinue(generation))nextReview(finishedPath)?.click();
       return;
     }
     if(event.data?.type==='edoku-review-saved'){
       const updates=document.querySelector('[data-assistant-updates]');
       if(event.data.projectId!==updates?.dataset.projectId)return;
       dirty=false;
+      const current=drawer.querySelector('iframe')?.src;
+      const finishedPath=current?new URL(current,location.href).pathname:'';
       if(event.data.queueComplete===true)drawer.close();
-      refreshWorkspace();
+      const generation=interactionGeneration;
+      const refreshed=await refreshWorkspace();
+      if(refreshed&&event.data.queueComplete===true&&canContinue(generation))nextReview(finishedPath)?.click();
     }
   });
   document.addEventListener('change', event => {
@@ -147,4 +165,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('click',event=>{const button=event.target.closest('[data-work-filter]');if(!button)return;filter=button.dataset.workFilter;const url=new URL(location.href);url.searchParams.set('aufgaben',filter);history.replaceState(null,'',url);apply();});
   document.addEventListener('change',event=>{if(!event.target.matches('[data-work-filter-select]'))return;filter=event.target.value;const url=new URL(location.href);url.searchParams.set('aufgaben',filter);history.replaceState(null,'',url);apply();});
   document.addEventListener('input',event=>{if(event.target.matches('[data-work-search]'))apply();});apply();
+  // Links aus Aufgaben/Artikelstatus landen zuerst in dieser gemeinsamen Liste.
+  const hash=location.hash||'';
+  if(hash.startsWith('#review-')){
+    const target=document.getElementById(hash.slice(1));
+    if(target?.matches('[data-review-target]'))target.click();
+  }
 });

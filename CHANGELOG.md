@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.28 – Gemeinsamer Prüfplatz und kurze Recherchegrundregeln
+
+„Dateien prüfen“ bündelt fertige Dateivorschläge und vorhandene offene Quellen-/Artikelentscheidungen. Die bestehenden Prüf- und Auswahldialoge bleiben erhalten; eine Quellen- oder Artikelwahl gibt keine Datei frei. Suche und Statusfilter beziehen prüfbare Auswahlen ein. Andere Assistentenansichten führen zu diesem gemeinsamen Prüfplatz. Technische Probleme bleiben vom tatsächlichen Entscheidungsbedarf getrennt.
+
+Die MCP-Rechercheführung ist allgemeiner und kürzer: alle relevanten Artikel systematisch bearbeiten, geeignete zusätzliche Quellen wie Reichelt einbeziehen und vorhandene passende Originale wiederverwenden. Der bestehende zusätzliche Suchlink berücksichtigt Reichelt, dessen Dokumentserver und ausschreiben.de. Die Quellenhinweise bleiben Suchhilfen, keine automatische Herstellerbestätigung. Keine neuen Einreichfelder oder Freigabewege, keine pauschale Quellenfreischaltung. Die offiziell belegten BR-Network-Herstellerwurzeln sind zusätzlich im gemeinsamen Quellenregister hinterlegt; vorhandene eigene Administratorprofile behalten Vorrang.
+
+Bestehende Projekte, Originale, Gerätewerte, Benutzerantworten, Dateien und Freigaben bleiben erhalten. Neue Dateien werden weiterhin ausschließlich einzeln in der GUI freigegeben. HTTP-API 3.39.0, MCP 3.40.0, Produktprüfung V28, Herstellerlinks V10, Materialregel V5 und Datenbankschema bleiben unverändert.
+
+## 0.8.27 – Eindeutige Originaldatenblätter und Materialklassen
+
+Die Produktprüfung V28 verbindet siebenstellige veröffentlichte Gira-Kennungen mit ihrer eigenen aktiven Artikelzeile und dem exakten Originalendpunkt. Ein unmittelbar zusammengehöriger Typ-/Artikel-/GTIN-Kopf auf OBO-Produktseiten wird gegenüber allgemeinen Typwörtern im Produkttitel ausgewertet. Gespeicherte Kennungen und Varianten bleiben unverändert; widersprüchliche oder benachbarte Produktangaben bestätigen keinen Treffer.
+
+Browseroriginale können einen gesondert geprüften, exakt registrierten externen Dokumenthost verwenden. Dieser wird weder zur Hersteller-Seitenwurzel noch zur Freigabe einer ganzen CDN-Plattform. Hash, tatsächlicher Originalanker, öffentliche Adressen, sämtliche Weiterleitungen, Artikel und Variante bleiben verbindlich. Browserquellen müssen weiterhin zusätzlich je Datei manuell geprüft werden. Der bestätigte DEHN-Dokumenthost ist eng registriert; Administratorprofile haben Vorrang und können diese Bindung entfernen.
+
+Materialregel V5 berücksichtigt ausdrücklich gespeicherte passive Systemklassen, wenn aussagekräftige primäre Materialangaben fehlen. Aktive Technik und widersprüchliche Gruppen bleiben geschützt. Bestehende Ausschlüsse, Geräte, Originale, Konten, Historie und Dateifreigaben bleiben erhalten. Keine Datenmigration. Betroffene alte Prüfbefunde können gezielt einmal neu geprüft werden; Netz-, Varianten- und Identitätskonflikte werden nicht pauschal geöffnet. Neue Dateien bleiben ausschließlich manuell einzeln freizugeben. HTTP-API 3.39.0, MCP 3.40.0 und Aufgabenvertrag 2.14 bleiben unverändert.
+
 ## 0.8.26 – Klemmen und passives Zubehör zuverlässig ausnehmen
 
 Die vorhandene Auswahl „Verteiler- und Reihenklemmen“ umfasst jetzt auch eindeutig bezeichnete passive Endhalter, Steck-/Querbrücken und klemmenbezogene End-/Trennplatten. Eine allgemeine primäre Bezeichnung „Klemme“ oder „Klemmen“ wird ebenfalls erkannt. Bei fehlender Beschreibung wird auch ein ausdrücklich hinterlegtes Reihenklemmensystem berücksichtigt; bekannte andere Materialklassen und aktive Geräte haben Vorrang. Das gilt herstellerunabhängig; Markenname, interne Bemerkungen und bloße Zubehörhinweise eines vollständigen Geräts reichen nicht aus. Aktive Geräte, unklare Endhalter/Platten und Brandschutz bleiben geschützt.

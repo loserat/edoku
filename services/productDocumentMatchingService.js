@@ -76,13 +76,13 @@ function tableArticle(text,id){
 }
 function giraOrderRow(text,target){
  const model=target.documentModel||target.model;
- if(plain(target.manufacturer)!=='gira'||!/^\d{6}$/.test(model)||!target.pageArticleConfirmed)return null;
+ if(plain(target.manufacturer)!=='gira'||!/^\d{6,7}$/.test(model)||!target.pageArticleConfirmed)return null;
  if(/Specification\s+Order No\.\s+Packing unit[^\n]*[\s\S]{0,80}?\bEAN\b/.test(text)){
   const rows=[...String(text).matchAll(/^(.{1,100}?)[ \t]+(\d{4})[ \t]+(\d{2,3})[ \t]+\d+(?:\/\d+){0,3}[ \t]+\d+(?:[.,]\d+)?[ \t]+\d{2}[ \t]+(\d{13})[ \t]*$/gm)].filter(m=>m[2]+m[3]===model);
   return rows.length===1?{text:rows[0][0]+'\nEAN: '+rows[0][4],variantText:rows[0][1]}:null;
  }
  if(!/Bestell-Nr\.[^\n]*EAN/.test(text))return null;
- const rows=[...String(text).matchAll(/^(\d{4})[ \t]+(\d{2})[ \t]+[^\n]*?\b(\d{13})\b[^\n]*$/gm)]
+ const rows=[...String(text).matchAll(/^(\d{4})[ \t]+(\d{2,3})[ \t]+[^\n]*?\b(\d{13})\b[^\n]*$/gm)]
   .filter(m=>m[1]+m[2]===model);
  return rows.length===1?{text:rows[0][0]+'\nEAN: '+rows[0][3]}:null;
 }
@@ -342,6 +342,11 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
    evidence=equivalentSkuGtinEvidence(pages,t,evidence,publishers)||evidence;
   }
   const originalEvidence=evidence?.text;
+  // The new selected type/SKU/GTIN header must not hide an explicit conflicting
+  // GTIN in the PDF's own matched article block. Other product rows are never
+  // inspected for this comparison; missing PDF GTIN is not invented.
+  const ownGtins=evidence?.identity?.gtin?[evidence.identity.gtin]:evidence?labeledGtins(evidence.text):[];
+  const pageGtinConflict=Boolean(t.pageProductGtin)&&ownGtins.some(value=>require('./articleIdentifierService').canonicalGtin(value)!==require('./articleIdentifierService').canonicalGtin(t.pageProductGtin));
   if(evidence){const sku=evidence.text.match(/Artikelnummer\s*:\s*(\d{6,})/i)?.[1];if(sku)for(const p of pages){const ids=[...p.text.matchAll(/Artikelnummer\s*:\s*(\d{6,})/gi)].map(m=>m[1]);if(ids.length&&ids.every(id=>id===sku))evidence.text+='\n'+verticalDimensions(p.text);}}
   // A graphical logo is acceptable only with the exact labeled PDF article AND
   // a labeled GTIN also present beside that article on its trusted product page.
@@ -367,8 +372,8 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
    ...(evidence&&cantileverVariantFound(evidence.text,variant,t)?{variantEvidence:'niedax_ktum_support_length'}:{}),manufacturerMatched:manufacturerFound,manufacturerEvidence:brandInPdf?'pdf_text':gtin?'manufacturer_product_gtin':null,...(gtin?{gtin}:{}),articleMatched:Boolean(evidence),variantMatched:variantMatch,variantRequired:Boolean(variant),via:evidence?via:null,page:evidence?.page||null,
    ...(originProof&&!brandInPdf&&!gtin?{manufacturerEvidence:'manufacturer_accessory_origin'}:{}),
    ...(evidence&&rawVariantFound(evidence.text,variant,t)?{variantEvidence:'niedax_raw_inside_and_total_width'}:{}),
-   state:manufacturerFound&&evidence&&variantMatch&&!modelCodeConflict&&!genericModelConflict?'matched':'unclear',
-   reason:generic.state==='ambiguous'?'ambiguous_article_table':ownPublisherConflict||t.accessoryDocument&&conflictingPublisher?'manufacturer_conflict':!manufacturerFound?'manufacturer_not_in_pdf':modelCodeConflict||genericModelConflict?'document_article_conflict':!evidence?'article_not_confirmed':!variantMatch?(oboDimensions?.reason||'variant_not_confirmed'):null,
+   state:manufacturerFound&&evidence&&variantMatch&&!modelCodeConflict&&!genericModelConflict&&!pageGtinConflict?'matched':'unclear',
+   reason:generic.state==='ambiguous'?'ambiguous_article_table':ownPublisherConflict||t.accessoryDocument&&conflictingPublisher?'manufacturer_conflict':!manufacturerFound?'manufacturer_not_in_pdf':modelCodeConflict||genericModelConflict?'document_article_conflict':pageGtinConflict?'document_product_gtin_conflict':!evidence?'article_not_confirmed':!variantMatch?(oboDimensions?.reason||'variant_not_confirmed'):null,
    excerpt:evidence?evidence.text.replace(/\s+/g,' ').slice(0,160):''};
  });
  return {state:results.length&&results.every(x=>x.state==='matched')?'matched':'unclear',targets:results,totalPages,pagesChecked:pages.length,truncated:Boolean(truncated),fullTextReturned:false};

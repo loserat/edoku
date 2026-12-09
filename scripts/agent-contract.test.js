@@ -6,6 +6,32 @@ const {bounded}=require('../services/agentContractService');
 const {dataFilesForProject}=require('../services/projectArchiveService');
 const {readJson}=require('../services/jsonService');
 
+test('Discovery-Grundregeln: Reichelt ohne Hersteller-Sonderfall, neue Eingabefelder oder Quellenfreigabe',async()=>{
+ const {attach,RESEARCH_DISCOVERY_GUIDANCE}=require('../services/agentTaskContractService');
+ const scope={projectId:'synthetic',jobId:'synthetic-job',etag:'"synthetic:1"'};
+ for(const code of ['RESEARCH_DATASHEET','RETRY_DATASHEET_CHECK','REFRESH_MANUFACTURER_LINKS','DISCOVER_ALTERNATIVE_SOURCE','CHECK_ARTICLE_EVIDENCE','RESEARCH_ORIGINAL_DOCUMENT','FIND_ARTICLE_CANDIDATES']){
+  const task={code,target:{kind:'article',articleId:'article_'+'a'.repeat(24)},instructions:'Vorhandenen Beleg zuerst prüfen.'};
+  attach(task,scope);assert.match(task.instructions,/Reichelt und cdn-reichelt\.de/);assert.ok(task.instructions.startsWith('Vorhandenen Beleg zuerst prüfen.'));assert.ok(task.instructions.length<200);
+  const once=JSON.stringify(task);attach(task,scope);assert.equal(JSON.stringify(task),once,'Kein wiederholtes Anhängen beim Kompaktieren');
+ }
+ const unrelated={code:'LINK_EXISTING_DATASHEET',instructions:'Vorhandene Datei zuordnen.'};attach(unrelated,scope);assert.equal(unrelated.instructions,'Vorhandene Datei zuordnen.');
+ assert.doesNotMatch(RESEARCH_DISCOVERY_GUIDANCE,/ABB|besonders|bevorzug/i);assert.match(RESEARCH_DISCOVERY_GUIDANCE,/unabhängig weiterbearbeiten/);assert.match(RESEARCH_DISCOVERY_GUIDANCE,/Doppelvorschläge/);assert.match(RESEARCH_DISCOVERY_GUIDANCE,/manuellen Einzelprüfung/);
+ const {createMcpServer}=require('../services/mcpServerService');let calls=0;
+ const server=createMcpServer({baseUrl:'https://synthetic.invalid',token:'edoku_'+'0'.repeat(24)+'.'+'0'.repeat(64),allowWrites:true,fetchImpl:()=>{calls++;throw Error('Kein Netzwerk im Vertragstest');}});
+ try{
+  assert.equal(server.server._instructions.split(RESEARCH_DISCOVERY_GUIDANCE).length,2,'Grundregel einmal in globalen Anweisungen');
+  assert.ok(server.server._instructions.length>=1200&&server.server._instructions.length<=1800);
+  for(const rule of ['edoku_next_action (compact)','edoku_record_material_import','Materialausschlüsse','execution=continue','systematisch','Produkt-GTIN','Kataloge','wiederverwenden','Einzelprüfung','simulieren','nextOffset','continuation','Bekannte Blocker','Guides'])assert.ok(server.server._instructions.includes(rule),rule);
+  for(const tool of Object.values(server._registeredTools)){assert.ok(tool.description.length<1000);assert.ok(!tool.description.includes(RESEARCH_DISCOVERY_GUIDANCE),'Kein globaler Regelblock je Werkzeug');}
+  for(const name of ['edoku_next_action','edoku_find_manufacturer_documents'])assert.match(server._registeredTools[name].description,/Reichelt/);
+  assert.equal(Object.keys(server._registeredTools).length,61);assert.equal(calls,0);
+  const {documentInput}=require('../src/api/assistantSchemas');assert.equal(Object.hasOwn(documentInput.shape,'distributorSource'),false);
+  const {trustedPage}=require('../services/manufacturerSourcePolicy');assert.equal(trustedPage('ABB','https://www.reichelt.de/de/de/shop/produkt/test-123'),false);assert.equal(trustedPage('ABB','https://cdn-reichelt.de/documents/datenblatt/D700/test.pdf'),false);
+ }finally{await server.close();}
+ const remote=createMcpServer({baseUrl:'https://synthetic.invalid',token:'edoku_'+'0'.repeat(24)+'.'+'0'.repeat(64),allowLocalFiles:false});
+ try{assert.ok(remote.server._instructions.length<=1800);assert.match(remote.server._instructions,/Remote-MCP: keine lokalen Serverdateien/);}finally{await remote.close();}
+});
+
 test('Agentenvertrag: kompakte Defaults, begrenzte Details und unveränderte Checkpoints',async()=>{
  const f=await fixture(),key=f.makeToken('alice',{scopes}).token,client=mcpClient(f.base,key,true);
  try {

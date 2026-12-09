@@ -23,6 +23,10 @@ test('GTIN: alle Längen, Prüfziffer, führende Nullen und unveränderte Origin
 test('Suchplan: Produkt-/Verpackungsrolle, Konflikte, keine privaten Angaben und keine implizite Artikeländerung',()=>{
  const before=JSON.stringify(row),p=ids.discovery(row.hersteller,row.typ,[{...row,...values,beschreibung:'PRIVATE-DESCRIPTION',kennungsQuelle:'PRIVATE-PATH'}]);
  assert.deepEqual(p.queries.map(q=>q.kind),['order_number','product_gtin','model']);assert.equal(p.alternative.trust,'discovery_only');assert.ok(!p.alternative.url.includes('PRIVATE'));assert.ok(!p.alternative.url.includes('Verpackung'));assert.equal(JSON.stringify(row),before);
+ const search=new URL(p.alternative.url);assert.equal(search.origin,'https://www.google.com');assert.equal(search.pathname,'/search');
+ assert.equal(search.searchParams.get('q'),'(site:ausschreiben.de OR site:reichelt.de OR site:cdn-reichelt.de) '+p.queries[0].query);assert.match(p.alternative.label,/Reichelt.*ausschreiben/);
+ assert.deepEqual(Object.keys(p.alternative).sort(),['label','trust','url']);assert.equal(ids.discovery('','',[]).alternative,undefined);
+ const long=ids.discovery('Ü'.repeat(200),'漢'.repeat(200),[]);assert.ok(Buffer.byteLength(JSON.stringify(long.alternative))<8192);assert.equal(ids.discoverySchema.safeParse(long).success,true);
  const packaging=ids.discovery(row.hersteller,row.typ,[{...values,gtinArt:'packaging',bestellnummer:''}]);assert.deepEqual(packaging.queries.map(q=>q.kind),['model']);
  const unknown=ids.discovery(row.hersteller,row.typ,[{...values,gtinArt:'unknown',bestellnummer:''}]);assert.deepEqual(unknown.queries.map(q=>q.kind),['model']);
  const conflict=ids.discovery(row.hersteller,row.typ,[values,{...values,gtin:code('4'.repeat(12)),bestellnummer:'OTHER'}]);assert.equal(conflict.conflict,true);assert.deepEqual(conflict.queries.map(q=>q.kind),['model']);

@@ -1,5 +1,5 @@
 const crypto=require('node:crypto');
-const {samePublisher}=require('./manufacturerSourcePolicy');
+const {trustedDocument}=require('./manufacturerSourcePolicy');
 const {projectPageHtml}=require('./manufacturerPageService');
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
 const fail=code=>{throw Object.assign(Error(code),{code});};
@@ -11,7 +11,7 @@ async function validateBrowserSource(capture,data,bytes,targets,extra,clock,{pub
  if(canonical(capture.pageUrl)!==canonical(data.manufacturerPageUrl)||canonical(capture.pdfUrl)!==canonical(data.sourceUrl))fail('BROWSER_SOURCE_URL_MISMATCH');
  const age=clock-Date.parse(capture.capturedAt);
  if(!Number.isFinite(age)||age < -300000||(!allowExpired&&age>86400000))fail('BROWSER_SOURCE_EXPIRED');
- if(!targets.every(t=>samePublisher(t.manufacturer,capture.pageUrl,capture.pdfUrl,extra)))fail('BROWSER_SOURCE_PUBLISHER_UNCONFIRMED');
+ if(!targets.every(t=>trustedDocument(t.manufacturer,capture.pageUrl,capture.pdfUrl,extra)))fail('BROWSER_SOURCE_PUBLISHER_UNCONFIRMED');
  if(Buffer.byteLength(capture.pageHtml)>12000||/<(?:script|iframe|form|input|object|embed)\b|\bon\w+\s*=|\b(?:cookie|authorization)\s*[:=]/i.test(capture.pageHtml))fail('BROWSER_SOURCE_CONTENT_INVALID');
  await publicUrl(capture.pageUrl);await publicUrl(capture.pdfUrl);
  const html=projectPageHtml(capture.pageHtml),receipt=receiptFor(capture);

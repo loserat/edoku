@@ -506,6 +506,8 @@ Unter Einstellungen → Sicherung sehen Systemadmins den letzten bereitgestellte
 
 ### Kompaktes Dateiprüffenster
 
+Unter **Doku-Assistent → Dateien prüfen** stehen fertige PDFs und offene Quellen-/Artikelentscheidungen gemeinsam in einer Liste. **Datei prüfen** öffnet die PDF, **Quelle auswählen** bzw. **Artikel zuordnen** öffnet die vorhandenen belegten Optionen. Die Suche erfasst beide Arten; **Übernommen** zeigt bereits entschiedene Dateien. Eine Quellen- oder Artikelwahl gibt keine Datei frei. Technische Probleme erscheinen getrennt als Status. Links aus Aufgaben und Datenblättern führen zu diesem Prüfplatz. Nach der letzten Entscheidung schließt sich der Prüfbereich und die Liste aktualisiert sich.
+
 Unter **Doku-Assistent → Dateien prüfen** öffnet sich die Einzelprüfung zentriert. Die PDF startet vollständig eingepasst; über **Breite** lässt sie sich größer lesen, **Einpassen** zeigt wieder die ganze Seite. Seitenpfeile und **Original** stehen direkt über der Vorschau. Die rechte Seitenleiste bietet **Datei**, **Zuordnung**, **Quelle** und **Vergleich**. Am Desktop bleiben die Einzelentscheidung und die Reiter erreichbar, während längere Angaben innerhalb der Seitenleiste scrollen. Auf schmalen Bildschirmen stehen Vorschau und Angaben untereinander.
 
 Erst nach eigener Sichtung und Bestätigung lässt sich diese eine Datei freigeben. Bei Browserbelegen ist zusätzlich die eigene Quellenprüfung erforderlich. Technische Prüfsperren bleiben verbindlich und werden nicht durch eine Sichtungsbestätigung aufgehoben. Ablehnen und Zurückziehen öffnen die jeweilige Begründung; ohne Absenden wird keine Entscheidung gespeichert.
@@ -546,15 +548,14 @@ Deckblätter und Inhaltsverzeichnis verwenden bei fehlenden übergeordneten Kapi
 
 In Gerätelisten → Bearbeiten optional Hersteller-Bestellnummer, EAN/GTIN, Kennungsart und Quellhinweis erfassen. Ziffern als Text inklusive führender Nullen übernehmen. Produkt oder Verpackung nur bei bekanntem Bezug wählen, sonst „Noch unklar“. Ungültige neue Prüfziffern werden beim Speichern abgewiesen; Eingaben bleiben sichtbar. Eine Kennung bestätigt keinen tatsächlichen Einbau.
 
-Unter Doku-Assistent → Datenblätter sind Kennungen und Konflikte sichtbar. Bei offenen Artikeln kann „Websuche · ausschreiben.de“ ergänzende Fundstellen öffnen. Der Link übermittelt nur Hersteller und öffentliche Produktkennung; es wird nicht automatisch gesucht. Herstellerseite und Original-PDF bleiben anschließend regulär zu prüfen. Dokumente ausschließlich unter „Dateien prüfen“ einzeln freigeben.
+Unter Doku-Assistent → Datenblätter sind Kennungen und Konflikte sichtbar. Bei offenen Artikeln kann „Websuche · Reichelt + ausschreiben.de“ ergänzende Fundstellen öffnen. Der Link übermittelt nur Hersteller und öffentliche Produktkennung; es wird nicht automatisch gesucht. Herstellerseite und Original-PDF bleiben anschließend regulär zu prüfen. Dokumente ausschließlich unter „Dateien prüfen“ einzeln freigeben.
 
 Neu strukturierte GTIN erscheint nur mit Zuordnung „Produkt“ im Kunden-Geräte-PDF; Verpackungs-/unklare GTIN und Quellhinweis bleiben intern. Bestehende ältere EAN-/Artikelnummerfelder werden nicht automatisch umgeschrieben. Frühere Geräte-PDFs vor aktuellem Export neu erzeugen.
 
 
-### Datenblätter aus Herstellerkatalogen
+### Frühere Katalogdateien
 
-Ein vorgeschlagener Herstellerkatalog bleibt als vollständiges Original erhalten. Unter „Dateien prüfen“ startet die Vorschau auf einer belegten Artikel-Fundseite. Mit den Fundseiten-Schaltflächen direkt zur nächsten relevanten Seite springen; die normale Navigation zeigt weiterhin alle Originalseiten. Die technische Prüfung bezieht sich auf die genannten Artikelzeilen. Quelle, Artikelzuordnung und Datei selbst prüfen und erst dann diese einzelne Datei freigeben. Bei einem übergebenen Browserbeleg muss zusätzlich die Herkunft anhand der Herstellerseite und des Original-Links bestätigt werden. Ein Katalogvorschlag kann mehrere bereits bestätigte Gerätepositionen abdecken.
-
+Frühere Katalogoriginale und ihre gespeicherten Entscheidungen bleiben im Bestand. Sie ersetzen kein Datenblatt und zählen nicht zur Datenblattabdeckung. Neue Kataloge oder Katalogseiten werden als Datenblattersatz abgewiesen; für den Artikel wird ein eigenes Herstellerdatenblatt gesucht.
 
 ### Bibliotheks-Datenblätter
 

@@ -3,7 +3,7 @@ const {execFile}=require('node:child_process');
 const {promisify}=require('node:util');
 const run=promisify(execFile);
 const {downloadResource}=require('./mcpDocumentSourceService');
-const {trustedPage,samePublisher,aliasFor,publisherNames,domainsFor}=require('./manufacturerSourcePolicy');
+const {trustedPage,trustedDocument,aliasFor,publisherNames,domainsFor,documentHostsFor}=require('./manufacturerSourcePolicy');
 const {matchDocument,zz330TradeNameTarget,hasIdentifier}=require('./productDocumentMatchingService');
 const {dataFilesForProject}=require('./projectArchiveService');
 const {readJson,writeJson}=require('./jsonService');
@@ -11,7 +11,7 @@ const {assertSafePath}=require('./pathService');
 const {resolveDeviceReferences,referenceKey}=require('./deviceDocumentService');
 const store=require('./projectDataStoreService');
 const {fault}=require('../src/api/validation');
-const POLICY='manufacturer_pdf_article_variant_v27';
+const POLICY='manufacturer_pdf_article_variant_v28';
 function retryCompatibilityAfterPolicyChange(record,target){
  const v=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
  return record.outcome==='blocked'&&(!v||Number(v)<17)&&/^OBO(?: Bettermann)?$/i.test(target.manufacturer)&&target.model==='GK-OTGRW'&&/^passend für GK-\d{5}(?:RW|CW|LGR)$/.test(target.variant||'')
@@ -75,6 +75,17 @@ function retrySourceAfterPolicyChange(record,target){
 function retryAfterPolicyChange(record,target){
  const previous=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
  const issue=[record.reason,record.blockerCode].join(' ');
+ // Only the corrected selected-header/number-format/publisher-binding paths
+ // reopen once. Transport, variant and identity conflicts remain untouched.
+ if(previous&&Number(previous)<28&&record.outcome==='blocked'&&!/variant|dimension|conflict|PROPOSAL_|SOURCE_(?:HTTP|TIMEOUT|DOWNLOAD|FILE|ADDRESS|URL|ACCESS)/i.test(issue)){
+  const sources=record.sources||[],brand=String(target.manufacturer||'').toLowerCase().replace(/[^a-z]/g,'');
+  const own=sources.some(url=>trustedPage(target.manufacturer,url));
+  if(own&&['obo','obobettermann'].includes(brand)&&/manufacturer_page_article_not_confirmed|ARTICLE_SOURCE_UNCONFIRMED|no_bound_pdf_link/.test(issue)
+    &&sources.some(url=>{try{return /^\/datasheet\/[a-z]{2}-[a-z]{2}\/\d{6,10}\/[^/]+\.pdf$/.test(new URL(url).pathname)&&trustedPage(target.manufacturer,url);}catch{return false;}}))return true;
+  if(own&&brand==='gira'&&/manufacturer_page_article_not_confirmed|ARTICLE_SOURCE_UNCONFIRMED|article_not_confirmed|ARTICLE_UNCONFIRMED|no_bound_pdf_link|CATALOGUE_NOT_ALLOWED/.test(issue)
+    &&sources.some(url=>/^https:\/\/api\.katalog\.gira\.de\/api\/datasheet\/getPDF\/[a-z]{2}_[A-Z]{2}\/\d{7}$/.test(url)))return true;
+  if(brand==='dehn'&&/BROWSER_SOURCE_PUBLISHER_UNCONFIRMED/.test(issue)&&sources.some(page=>sources.some(pdf=>trustedDocument(target.manufacturer,page,pdf)&&!trustedPage(target.manufacturer,pdf))))return true;
+ }
  if(previous&&Number(previous)<27&&['blocked','not_found'].includes(record.outcome)&&!/variant|dimension|conflict|PROPOSAL_|SOURCE_(?:HTTP|TIMEOUT|DOWNLOAD|FILE|ADDRESS|URL|ACCESS)/i.test(issue)){
   const identifiers=target.identifiers||require('./articleIdentifierService').discovery(target.manufacturer,target.model,target.rows||[]);
   const boundIdentifier=!identifiers.invalid&&!identifiers.conflict&&(identifiers.orderNumbers.length===1||identifiers.gtins.some(row=>row.role==='product'));
@@ -199,7 +210,7 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
   if(data.catalogueId)return {report:fail('unclear','CATALOGUE_NOT_ALLOWED'),bytes:null,revision};
   if(!data.manufacturerPageUrl||!data.sourceUrl)return {report:fail('unclear','manufacturer_page_and_pdf_url_required'),bytes:null,revision};
   let extra,aliases,publisherProfiles;
-  try{extra=await readJson(path.join(root,'config/manufacturerSources.json'),{});aliases=await readJson(path.join(root,'config/manufacturerArticleAliases.json'),{});publisherProfiles=expected.map(t=>[domainsFor(t.manufacturer,extra),publisherNames(t.manufacturer,extra)]);}catch{return {report:fail('unclear','publisher_configuration_invalid'),bytes:null,revision};}
+  try{extra=await readJson(path.join(root,'config/manufacturerSources.json'),{});aliases=await readJson(path.join(root,'config/manufacturerArticleAliases.json'),{});publisherProfiles=expected.map(t=>[domainsFor(t.manufacturer,extra),publisherNames(t.manufacturer,extra),documentHostsFor(t.manufacturer,extra)]);}catch{return {report:fail('unclear','publisher_configuration_invalid'),bytes:null,revision};}
   if(!expected.every(t=>trustedPage(t.manufacturer,data.manufacturerPageUrl,extra)))return {report:fail('unclear','manufacturer_source_unconfirmed'),bytes:null,revision};
   // Browser observations are an explicitly weaker provenance class, never a
   // substitute for a fresh server fetch in the normal path or its cache.
@@ -216,12 +227,12 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
      // Remote clients send no server path or arbitrary file upload. Download
      // only a registered publisher's original, then bind its actual bytes to
      // the browser receipt; the observed page remains a weaker source class.
-     if(!expected.every(t=>samePublisher(t.manufacturer,data.manufacturerPageUrl,data.sourceUrl,extra)))return {report:fail('unclear','BROWSER_SOURCE_PUBLISHER_UNCONFIRMED'),bytes:null,revision};
+     if(!expected.every(t=>trustedDocument(t.manufacturer,data.manufacturerPageUrl,data.sourceUrl,extra)))return {report:fail('unclear','BROWSER_SOURCE_PUBLISHER_UNCONFIRMED'),bytes:null,revision};
      const assertUrl=url=>{
-      if(!expected.every(t=>samePublisher(t.manufacturer,data.manufacturerPageUrl,url,extra)))throw Object.assign(Error('Browser-Original darf nur innerhalb derselben registrierten Herstellerwurzel geladen werden.'),{code:'SOURCE_PUBLISHER_UNCONFIRMED'});
+      if(!expected.every(t=>trustedDocument(t.manufacturer,data.manufacturerPageUrl,url,extra)))throw Object.assign(Error('Browser-Original benötigt eine registrierte Herstellerwurzel oder einen exakt bestätigten Dokumenthost.'),{code:'SOURCE_PUBLISHER_UNCONFIRMED'});
      };
      const original=await sourceLoader(data.sourceUrl,{kind:'pdf',assertUrl});
-     if(!expected.every(t=>samePublisher(t.manufacturer,data.manufacturerPageUrl,original.finalUrl,extra)))return {report:fail('unclear','BROWSER_SOURCE_PUBLISHER_UNCONFIRMED'),bytes:null,revision};
+     if(!expected.every(t=>trustedDocument(t.manufacturer,data.manufacturerPageUrl,original.finalUrl,extra)))return {report:fail('unclear','BROWSER_SOURCE_PUBLISHER_UNCONFIRMED'),bytes:null,revision};
      bytes=original.bytes;
     }
     browser=await require('./browserSourceService').validateBrowserSource(data.browserSource,data,bytes,expected,extra,clock(),{allowExpired:storedOriginal});
@@ -248,7 +259,7 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
     const direct=pageEvidence({html,pageUrl:page.finalUrl,sourceUrl:data.sourceUrl,model:t.model,manufacturer:t.manufacturer,storedArticleNumber:t.storedArticleNumber,storedProductGtin:t.storedProductGtin});
     if(direct.reason)bindingFailures.push(direct.reason);
     if(t.storedProductGtin && direct.sourceGtins?.length && !direct.sourceGtins.some(value=>require('./articleIdentifierService').canonicalGtin(value)===t.storedProductGtin)){bindingFailures.push('stored_product_gtin_conflict');return null;}
-    if(direct.matched)return {...t,publisherNames:publisherNames(t.manufacturer,extra),...(direct.pageModel?{pageModel:direct.pageModel}:{}),...(direct.documentModel?{documentModel:direct.documentModel}:{}),sourceGtins:direct.sourceGtins,pageArticleConfirmed:true,accessoryDocument:direct.via==='accessory_document'};
+    if(direct.matched)return {...t,publisherNames:publisherNames(t.manufacturer,extra),...(direct.pageModel?{pageModel:direct.pageModel}:{}),...(direct.documentModel?{documentModel:direct.documentModel}:{}),...(direct.via==='selected_type_header'?{pageProductGtin:direct.sourceGtins[0]}:{}),sourceGtins:direct.sourceGtins,pageArticleConfirmed:true,accessoryDocument:direct.via==='accessory_document'};
     if(/^stored_/.test(direct.reason||''))return null;
     if(direct.familyTarget&&data.category==='Datenblätter')return {...t,familyTarget:direct.familyTarget,pageArticleConfirmed:false,sourceGtins:[]};
     const family=data.category==='Datenblätter'&&familyDocumentEvidence({html,pageUrl:page.finalUrl,sourceUrl:data.sourceUrl,model:t.model,manufacturer:t.manufacturer});

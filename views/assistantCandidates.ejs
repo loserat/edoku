@@ -68,5 +68,5 @@
     <% if(group.application?.state === 'blocked'){ %><section class="candidate-evidence-card"><h2>Offener Dateibezug</h2><p class="candidate-original"><%= group.application.reason %></p></section><% } %>
     <% if(group.attempt?.state === 'blocked'){ %><section class="candidate-evidence-card"><h2>Technischer Prüfbefund</h2><p class="candidate-original"><%= group.attempt.reason %></p></section><% } %>
   </section>
-  <% if(!panel){ %><a class="candidate-back" href="/assistent?ansicht=datenblaetter">Zurück zum Doku-Assistenten</a><% } %>
+  <% if(!panel){ %><a class="candidate-back" href="/assistent?ansicht=dateien">Zurück zu Dateien prüfen</a><% } %>
 </main><script src="/js/app.js"></script><script src="/js/assistant-candidates.js"></script></body></html>

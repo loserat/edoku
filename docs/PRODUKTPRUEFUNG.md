@@ -1,5 +1,14 @@
 # Herstellerunterlagen prüfen
 
+
+## Eigene Produktköpfe und externe Originalhosts (V28)
+
+Ein eindeutig begrenzter eigener Typ-/Bestellnummer-/Produkt-GTIN-Block kann die Artikelidentität genauer belegen als ein allgemeines Typwort im Produkttitel. Der veröffentlichte Produktpfad, der exakte Originalanker und der eigene PDF-Pfad müssen zu diesem Block gehören. Mehrdeutige oder widersprüchliche Felder, fremde Originale und benachbarte Artikel bleiben gesperrt. Siebenstellige Gira-Originalkennungen benötigen dieselbe aktive Zeile, Produkt-GTIN und exakten publizierten Endpunkte wie bisherige sechsstellige Kennungen; eine allgemeine Zahlengleichsetzung findet nicht statt.
+
+`config/manufacturerSources.json` unterstützt neben `domains` und `names` optional `documentHosts`: eine Liste zuvor unabhängig geprüfter **exakter Hostnamen** für Originaldateien auf externen Diensten. Die Administration muss deren veröffentlichte Verbindung zur offiziellen Herstellerseite vorab belegen. Ein vom Client behaupteter Link allein registriert keinen Host. Wildcards, URLs und gemeinsame Plattformwurzeln sind unzulässig; Unterdomains werden nicht mitfreigegeben. Dokumenthosts sind keine zulässigen Hersteller-Produktseiten. Ein eigenes Administratorprofil ersetzt die eingebauten Bindungen vollständig, auch wenn es keine Dokumenthosts nennt.
+
+Der Browserweg verlangt weiterhin den tatsächlichen DOM-Link, Originalhash, Aufnahmealter, öffentliche HTTPS-Ziele, geprüfte Weiterleitungen und unabhängige PDF-Artikel-/Variantenpassung. Die Herkunft bleibt eine Clientbeobachtung mit zusätzlicher manueller Quellenbestätigung je Datei. Keine Dateifreigabe und kein Katalogersatz durch die Hostregistrierung. Der Prüfcache umfasst die Dokumenthostbindung, damit ein Widerruf nicht durch einen alten Treffer umgangen wird.
+
 ## Artikelzeilen und Datenblattlabels ab 0.8.25
 
 Gespeicherte Bestellnummern und ausdrücklich bekannte Produkt-GTINs werden an die eigene sichtbare Herstellerzeile gebunden. Originaltyp und Varianten bleiben erhalten; Farbe/UV-Merkmale, SKU-Trenner, Nachbarzeilen, widersprüchliche Kennungen und unvollständige Tabellen bleiben geschützt. Giras sechsstellige Artikelnotation wird nur mit eigener aktiver Zeile, gültiger GTIN und exakt gleichem veröffentlichten Produkt-/PDF-Endpunkt erkannt. Phoenix/Phoenix Contact verwenden dieselbe bekannte Publisherwurzel; explizite Administratorprofile und Sperren bleiben führend.

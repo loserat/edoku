@@ -117,6 +117,89 @@ test('Dosen werden ausdrücklich und getrennt erkannt; Marken, aktive Geräte un
  for(const [row,key]of cases){assert.equal(rules.classify(row),key,JSON.stringify(row));assert.equal(rules.excluded(row,{assistantMaterialPolicy:{version:3,exclusions:{...none,[key]:true}}}),key);assert.equal(rules.excluded(row,{assistantMaterialPolicy:{version:3,exclusions:none}}),null);}
  for(const row of [{hersteller:'KAISER',typ:'1555-04'},{hersteller:'PRIMO',typ:'X'},{hersteller:'Spelsberg',typ:'AK 09',beschreibung:'Unterverteilung'},{hersteller:'Hensel',typ:'Klemmenkasten'},{typ:'Brandschutz-Gerätedose'},{typ:'Abzweigdose mit Funktionserhalt E90'},{typ:'Abzweigkasten mit Steuerung'},{typ:'Messgerät für Abzweigdosen'}])assert.equal(rules.classify(row),null,JSON.stringify(row));
 });
+test('Exakte passive Systemklassen schließen unbeschriebene Artikel aus, ohne gespeicherte Werte zu verändern',()=>{
+ assert.equal(rules.POLICY,'documentation_material_exclusions_v5');
+ const cases=[
+  [{hersteller:'Hager',typ:'KH70',system:'Verteilerklemmen'},'distributionTerminals'],
+  [{hersteller:'Spelsberg',typ:'Mini 25',system:'Abzweigdosen'},'junctionBoxes'],
+  [{hersteller:'Spelsberg',typ:'Abox 025-L/SW',system:'Abzweigdosen'},'junctionBoxes'],
+  [{hersteller:'Kaiser',typ:'1555-04',system:'Gerätedosen'},'deviceBoxes'],
+  [{hersteller:'Kaiser',typ:'9264-22',system:'Gerätedosen'},'deviceBoxes'],
+  [{hersteller:'Andere Marke',typ:'X1',system:'Reihenklemme'},'distributionTerminals'],
+  [{typ:'X1',system:'Reihenklemmensystem'},'distributionTerminals'],
+  [{typ:'X1',system:'Verteiler- und Reihenklemmen'},'distributionTerminals'],
+  [{typ:'X1',system:'Schalter-/Gerätedosen'},'deviceBoxes'],
+  [{typ:'X1',system:'Geräte-Verbindungsdosen'},'deviceBoxes'],
+  [{typ:'X1',system:'Abzweig- und Verbindungsdosen'},'junctionBoxes'],
+  [{typ:'X1',system:'Kabelabzweigkästen',beschreibung:'  ',kategorie:''},'junctionBoxes']
+ ];
+ for(const [row,key]of cases){
+  const project={assistantMaterialPolicy:{version:3,exclusions:{...none,[key]:true}}},before=JSON.stringify({row,project});
+  assert.equal(rules.classify(row),key,JSON.stringify(row));assert.equal(rules.excluded(row,project),key);
+  assert.equal(rules.effective(project).policy,'documentation_material_exclusions_v5');
+  assert.equal(rules.excluded(row,{assistantMaterialPolicy:{version:3,exclusions:none}}),null);
+  assert.equal(JSON.stringify({row,project}),before);
+ }
+});
+test('Passive Systemfallbacks übergehen weder aktive Angaben noch Widersprüche oder andere Primärklassen',()=>{
+ const protectedRows=[
+  {typ:'Netzteil',system:'Verteilerklemmen'},
+  {typ:'AXL F DI16',kategorie:'I/O-Modul',system:'Verteilerklemmen'},
+  {typ:'AXL F DI16',kategorie:'Aktive Komponenten',system:'Verteilerklemmen'},
+  {typ:'Relaisklemme',system:'Reihenklemmensystem'},
+  {typ:'Elektronikmodul',system:'Abzweigdosen'},
+  {typ:'KNX-Aktor',system:'Gerätedosen'},
+  {typ:'Temperatursensor',system:'Abzweigdosen'},
+  {typ:'Kleinverteiler AK09',system:'Gerätedosen'},
+  {typ:'Leitungseinführung',system:'Abzweigdosen'},
+  {typ:'Netzteil',kategorie:'Abzweigdosen',system:'Gerätedosen'},
+  {typ:'X1',beschreibung:'Messgerät für Abzweigdosen',system:'Abzweigdosen'},
+  {typ:'X1',beschreibung:'Unbekanntes Zubehör',system:'Gerätedosen'},
+  {typ:'X1',kategorie:'Leitungseinführung',system:'Abzweigdosen'},
+  {typ:'X1',kategorie:'Technisches Gerät',system:'Verteilerklemmen'},
+  {typ:'X1',beschreibung:'Brandschutz',system:'Abzweigdosen'},
+  {typ:'X1',kategorie:'Funktionserhalt E90',system:'Gerätedosen'},
+  {hersteller:'WAGO',typ:'750-430',system:'Verteilerklemmen'},
+  {typ:'X1',system:'Gerätedosen mit Elektronik'},
+  {typ:'X1',system:'Verteilerklemmen mit Relais'},
+  {typ:'X1',system:'Zubehör für Abzweigdosen'},
+  {typ:'X1',system:'Verteilungen'},
+  {typ:'X1',system:'Audioverkabelung'},
+  {typ:'X1',bemerkung:'Gerätedosen'},
+  {hersteller:'Spelsberg',typ:'Mini 25'}
+ ];
+ for(const row of protectedRows)assert.equal(rules.classify(row),null,JSON.stringify(row));
+ const primaryCases=[
+  [{typ:'NYM-J 3x2,5',system:'Abzweigdosen'},'cablesAndWires'],
+  [{typ:'X1',kategorie:'Schutzkontaktsteckdose',system:'Gerätedosen'},'switchMaterial'],
+  [{typ:'X1',beschreibung:'Montageschiene',system:'Verteilerklemmen'},'installationSystems'],
+  [{typ:'X1',kategorie:'Abzweigdose',system:'Gerätedosen'},'junctionBoxes'],
+  [{typ:'X1',kategorie:'Befestigungsmaterial',system:'Verteilerklemmen'},'fasteningMaterial']
+ ];
+ for(const [row,key]of primaryCases)assert.equal(rules.classify(row),key,JSON.stringify(row));
+});
+test('Systemklassen wirken in Projektion und Anforderungen reversibel, ohne Originale oder Entscheidungen zu ändern',()=>{
+ const project={assistantMaterialPolicy:{version:3,exclusions:{...none,distributionTerminals:true,deviceBoxes:true,junctionBoxes:true}},assistantMaterialHistory:[{source:'synthetic',recordedAt:'2026-12-01T10:00:00Z'}]};
+ const positionen=[
+  {pos:1,typ:'KH70',system:'Verteilerklemmen'},
+  {pos:2,typ:'Mini 25',system:'Abzweigdosen'},
+  {pos:3,typ:'1555-04',system:'Gerätedosen'},
+  {pos:4,typ:'AK09',beschreibung:'Unterverteilung',system:'Abzweigdosen'},
+  {pos:5,typ:'DMS M20',system:'Leitungseinführung'}
+ ];
+ const data={projekt:project,geraetelisten:[{id:'devices',positionen}],dokumente:[{id:'original',approval:'approved'},{id:'proposal',approval:'pending'}]},before=JSON.stringify(data);
+ assert.deepEqual(rules.projectLists(data.geraetelisten,project)[0].positionen.map(row=>row.pos),[4,5]);
+ const requirement={category:'Datenblätter',devices:[{listId:'devices',position:1},{listId:'devices',position:2},{listId:'devices',position:3}]};
+ assert.equal(rules.excludedRequirement(data,requirement),true);
+ assert.equal(rules.excludedRequirement(data,{...requirement,devices:[...requirement.devices,{listId:'devices',position:4}]}),false);
+ assert.equal(rules.excludedRequirement(data,{...requirement,category:'Prüfprotokolle'}),false);
+ for(const row of positionen.slice(0,3))assert.throws(()=>rules.assertIncluded(row,project),e=>e.status===409&&e.apiCode==='DOCUMENTATION_MATERIAL_EXCLUDED');
+ for(const row of positionen.slice(3))assert.doesNotThrow(()=>rules.assertIncluded(row,project));
+ const includedProject={...project,assistantMaterialPolicy:{version:3,exclusions:none}};
+ assert.deepEqual(rules.projectLists(data.geraetelisten,includedProject),data.geraetelisten);
+ assert.equal(rules.excludedRequirement({...data,projekt:includedProject},requirement),false);
+ assert.equal(JSON.stringify(data),before);
+});
 test('Regelversion 2 wird lesend bewahrt; ausgelassene neue Optionen bleiben in alten Clients erhalten',()=>{
  const v2={assistantMaterialPolicy:{version:2,exclusions:Object.fromEntries(rules.v2Keys.map(k=>[k,false]))}},snapshot=JSON.stringify(v2),source={actor:'test',source:'test',evidence:{selection:'synthetic'}};
  assert.equal(rules.effective(v2).exclusions.deviceBoxes,false);assert.equal(rules.effective(v2).exclusions.junctionBoxes,false);assert.equal(JSON.stringify(v2),snapshot);

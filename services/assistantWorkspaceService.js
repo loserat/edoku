@@ -46,6 +46,32 @@ function issuePresentation(issue) {
   return { taskLabel: 'Technisches Problem', title: 'Projektprüfung unterbrochen', summary: 'Ein Prüfbefund muss technisch geklärt werden.', action: 'Prüfstatus ansehen', technical: true };
 }
 
+// Gemeinsame GUI-Prüfliste aus bestehenden Vorschlägen und Kandidatengruppen.
+// Keine neue Quellenhaltung und keine Änderung fachlicher Zustände.
+function buildReviewQueue(entries) {
+  const choices = [], blockedChoices = [], seen = new Set();
+  let files = 0;
+  for (const entry of entries) {
+    files += entry.pending.length;
+    for (const article of entry.datasheetCoverage.items) {
+      for (const group of article.candidateGroups || []) {
+        const key = entry.job.projectId + ':' + group.id;
+        if (seen.has(key) || !['article', 'document'].includes(group.kind)) continue;
+        seen.add(key);
+        const blocked = group.application?.state === 'blocked' || group.attempt?.state === 'blocked';
+        if (['stale', 'superseded'].includes(group.state) || (!blocked && group.state !== 'pending')) continue;
+        const row = { id: group.id, kind: group.kind, title: [article.manufacturer, article.model].filter(Boolean).join(' · ') || 'Artikelangabe fehlt',
+          href: '/assistent/kandidaten/' + group.id, state: blocked ? 'blocked' : 'pending',
+          action: blocked ? 'Prüfstatus ansehen' : group.kind === 'document' ? 'Quelle auswählen' : 'Artikel zuordnen',
+          summary: blocked ? 'Technische Prüfung offen' : group.kind === 'document' ? 'Vorhandene Quellen vergleichen' : 'Passenden Artikel auswählen' };
+        (blocked ? blockedChoices : choices).push(row);
+      }
+    }
+  }
+  const byTitle = (a, b) => a.title.localeCompare(b.title, 'de', { numeric: true }) || a.id.localeCompare(b.id);
+  return { choices: choices.sort(byTitle), blockedChoices: blockedChoices.sort(byTitle), pendingCount: files + choices.length };
+}
+
 function buildWorkspace(entries) {
   const rows = [], projects = new Map();
   for (const entry of entries) {
@@ -53,7 +79,7 @@ function buildWorkspace(entries) {
     const base = '/assistent/auftraege/' + job.id;
     const label = [entry.project?.projektname || job.projectId, entry.project?.projektnummer].filter(Boolean).join(' · ');
     const work = (entry.workItems || []).filter(item => item.state !== 'resume');
-    const add = row => rows.push({ ...row, key: job.id + ':' + row.key, base, projectLabel: label, job, revision: entry.revision });
+    const add = row => rows.push({ ...row, ...(row.kind === 'file' || row.candidateChoice ? { reviewHref: base + '?ansicht=dateien#review-' + (row.candidateChoice?.id || row.key) } : {}), key: job.id + ':' + row.key, base, projectLabel: label, job, revision: entry.revision });
     const stateFor = (kind, id) => work.find(item => item.target.kind === kind && item.target[kind === 'question' ? 'questionId' : 'requirementId'] === id)
       || (kind === 'requirement' ? work.find(item => item.target.kind === 'question' && job.questions?.some(question => question.id === item.target.questionId && question.targets?.some(target => target.kind === 'requirement' && target.requirementId === id))) : null);
     [...pending].sort(compareReviewDocuments).forEach(document => {
@@ -92,6 +118,6 @@ function buildWorkspace(entries) {
   ].map(group => ({ ...group, rows: rows.filter(row => group.kinds.includes(row.kind)) }));
   // Nur vorhandene GUI-Aktionen priorisieren. Keine neue fachliche Aufgabensteuerung.
   const next = groups.filter(group => group.id !== 'waiting').flatMap(group => group.rows)[0] || null;
-  return { rows, groups, next, counts: { files: groups[0].rows.length, questions: groups[1].rows.length, research: groups[2].rows.length, waiting: groups[3].rows.length, articles: [...projects.values()].reduce((n,s) => n + s.articles,0), approved: [...projects.values()].reduce((n,s) => n + s.approved,0) } };
+  return { rows, groups, next, review: buildReviewQueue(entries), counts: { files: groups[0].rows.length, questions: groups[1].rows.length, research: groups[2].rows.length, waiting: groups[3].rows.length, articles: [...projects.values()].reduce((n,s) => n + s.articles,0), approved: [...projects.values()].reduce((n,s) => n + s.approved,0) } };
 }
-module.exports = { buildWorkspace };
+module.exports = { buildWorkspace, buildReviewQueue };
