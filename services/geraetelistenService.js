@@ -105,7 +105,7 @@ const OPTIONAL_END_FIELDS = [
 ];
 
 // Ältere Tabellen enthalten gegebenenfalls interne Hinweise oder entfallene Spalten.
-const DEVICE_LIST_PDF_VERSION = 5;
+const DEVICE_LIST_PDF_VERSION = 6;
 
 // * INFO: Leistungsbereichsspezifische Zusatzfelder. Nur Felder mit required=true zählen
 // * INFO: später für Vollständigkeits- und Fortschrittsberechnungen.

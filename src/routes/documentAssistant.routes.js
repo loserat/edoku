@@ -198,8 +198,8 @@ function createDocumentAssistantRouter({ root, audit, exportJobs, checkStorage }
   }));
   router.post('/materialregeln', auditAction('assistant.material_policy.update'), wrap(async(req,res)=>{
     const policy=require('../../services/documentationMaterialPolicy');
-    if(req.body.materialPolicyFormVersion && req.body.materialPolicyFormVersion!=='2')throw fault('Unbekannte Materialauswahl. Bitte die Seite neu laden.',400,'MATERIAL_POLICY_FORM_INVALID');
-    const submittedKeys=req.body.materialPolicyFormVersion==='2'?policy.keys:policy.legacyKeys;
+    if(req.body.materialPolicyFormVersion && !['2','3'].includes(req.body.materialPolicyFormVersion))throw fault('Unbekannte Materialauswahl. Bitte die Seite neu laden.',400,'MATERIAL_POLICY_FORM_INVALID');
+    const submittedKeys=req.body.materialPolicyFormVersion==='3'?policy.keys:req.body.materialPolicyFormVersion==='2'?policy.v2Keys:policy.legacyKeys;
     const exclusions=require('../api/materialPolicySchemas').exclusions.parse(Object.fromEntries(submittedKeys.map(key=>[key,req.body[key]==='on'])));
     const projectId=req.assistantProjectId;
     const auth={user:req.user,token:{projectIds:[projectId],scopes:['projects:write']}};

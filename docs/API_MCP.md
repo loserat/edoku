@@ -2,7 +2,21 @@
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.35.0**, MCP **3.36.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.37.0**, MCP **3.38.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+
+## Dosen getrennt auswählen ab API 3.37.0 / MCP 3.38.0
+
+Materialregel `documentation_material_exclusions_v3` ergänzt `deviceBoxes` (Schalter-/Gerätedosen) und `junctionBoxes` (Abzweig-/Verbindungsdosen). Beide Werte sind optional; `true` nimmt die Gruppe aus neuer Materialübernahme, Recherche und erzeugten Gerätelisten aus. Beide sind für neue und bestehende Projekte zunächst `false`; vorhandene Projekte werden beim Lesen nicht verändert. Aktive Geräte, Unterverteiler, Brandschutz und Funktionserhalt bleiben geschützt; eine Marke oder unbekannte Zahlenkennung allein führt nicht zum Ausschluss.
+
+Die GUI bietet zwei unabhängige Checkboxen mit Herstellerbeispielen. Erst eine tatsächliche Auswahländerung speichert Regelversion 3 samt Vorher-/Nachher-Historie. Alte Regelversionen 1/2 bleiben gültig. Ältere API-/MCP-Clients sowie bereits offene Formulare der Version 2 behalten die neuen Werte bei, wenn sie diese nicht übergeben. Neue Formulare verwenden Version 3. Bestehende Gerätepositionen, Originaldateien und Freigaben werden nicht gelöscht oder automatisch umentschieden; Ausschalten einer Option nimmt die erhaltenen Positionen wieder in Recherche und neu erzeugte Listen auf.
+
+## Bibliotheks-Datenblätter ab API 3.36.0 / MCP 3.37.0
+
+`edoku_propose_document` und der Herstellerdokument-Endpunkt unterstützen optional `metadata.libraryDocumentId`. Dies ist die eigene veröffentlichte Dokument-ID einer Datenblattkarte, keine Bestellnummer. Nur für Datenblätter; nicht mit `catalogueId` oder `compatibilitySource` kombinieren. Die Karte muss genau eine eigene Datenblatt-Veröffentlichung mit vollständigem Titelmodell, ID, Dokumentart und echtem `sourceUrl`-Anker enthalten; veröffentlichte Teile bleiben gebunden. Suchparameter, fremde Karten und ähnlich benannte Varianten genügen nicht.
+
+Die Bibliotheksquelle bestätigt zunächst die Veröffentlichung. Das vollständige PDF muss denselben Dokument-/Modellkopf tragen; widersprechende spätere Köpfe sperren. Danach läuft die bestehende vollständige Hersteller-/Artikel-/Variantenprüfung. `verification.libraryDocument` nennt Dokument-ID, Teil und tatsächlich geprüfte Kopfseiten. `verification.extraction` beschreibt den vollständigen begrenzten Leser: `bounded_full_pdf_v1`, maximal64 Seiten /90.000 Textzeichen,12.000 Zeichen jeSeite und1.200 Tabellenzellen /90.000 Zellzeichen. V8-Heapgrenze 160 MiB, Zeit 10 Sekunden und Prozessausgabe 400.000 Bytes bleiben begrenzt. Keine OCR oder Skriptausführung. Vollständige Texte gehen nicht an den Client.
+
+Der Leser gilt auch automatisch für länger als zwölf Seiten umfassende Datenblätter, wenn die konkrete Produktseite bereits exakt gebunden ist. Unvollständiger Text, Tabellenkürzung oder Grenzüberschreitung führt zu `PDF_FULL_READ_INCOMPLETE` /`PDF_FULL_PAGE_LIMIT`, niemals zu einer künstlichen Vollständigkeitsmarkierung. Normale kurze Originale und der gesonderte Katalogweg behalten ihre Grenzen. Gespeicherte Browserbelege werden weiterhin an Originalhash, Quelle und Zeit gebunden; zusätzliche manuelle Herkunftsbestätigung bleibt Pflicht. Bei Wiederverwendung einer freigegebenen Bibliotheksdatei werden neue Gerätebezüge am geschützten unveränderten Original unter aktueller Regel neu geprüft. Keine neue oder übertragene Dateifreigabe.
 
 ## Katalog-Prüfweg ab API 3.35.0 / MCP 3.36.0
 
@@ -146,7 +160,7 @@ Projektbezogene Materialausschlüsse vor Übernahme und Recherche berücksichtig
 
 ## Feinere Materialauswahl ab API 3.30.0 / MCP 3.31.0
 
-`policy.materialExclusions` verwendet `documentation_material_exclusions_v2`. Die bisher erforderlichen Werte `connectionTerminals`, `cablesAndWires`, `fasteningMaterial` bleiben gültig. Neue optional übergebene Werte: `distributionTerminals`, `screwFuses`, `cableLugsAndConnectors`, `switchMaterial`, `installationSystems`, `smallConsumables`. `true` nimmt die Gruppe aus neuer Übernahme/Recherche und der nicht persistierenden Projektion erzeugter Gerätelisten aus. Der kompakte Plan liefert die vollständige wirksame Auswahl; neue Fachgruppen müssen gezielt eingestellt werden. Werkzeuge und bestehende Versions-/Belegschutzregeln bleiben unverändert.
+Die ursprüngliche feinere Materialauswahl verwendete `documentation_material_exclusions_v2` (aktuelle Erweiterung V3 siehe oben). Die bisher erforderlichen Werte `connectionTerminals`, `cablesAndWires`, `fasteningMaterial` bleiben gültig. Neue optional übergebene Werte: `distributionTerminals`, `screwFuses`, `cableLugsAndConnectors`, `switchMaterial`, `installationSystems`, `smallConsumables`. `true` nimmt die Gruppe aus neuer Übernahme/Recherche und der nicht persistierenden Projektion erzeugter Gerätelisten aus. Der kompakte Plan liefert die vollständige wirksame Auswahl; neue Fachgruppen müssen gezielt eingestellt werden. Werkzeuge und bestehende Versions-/Belegschutzregeln bleiben unverändert.
 
 Bei alten gespeicherten Regeln folgt `distributionTerminals` dem bisherigen Klemmenwert: die frühere Verbindungsklemmenregel umfasste auch Reihen-/Durchgangsklemmen. Andere neue Gruppen sind zunächst falsch. Nach ausdrücklicher Auswahl lassen sich beide Klemmenarten unabhängig steuern. Ältere Clients, die nur drei Werte senden, behalten neuere Gruppenwerte bei. Erst echte Auswahländerungen speichern Materialregelversion 2 und Vorher-/Nachher-Historie; Lesen migriert keine Daten. Manuell ausgenommene einzelne Verbrauchsteile bleiben ausgenommen und haben keinen scheinbar abschaltbaren eigenen Checkboxwert.
 

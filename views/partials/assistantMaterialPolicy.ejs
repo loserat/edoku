@@ -4,7 +4,7 @@
   <form action="/assistent/materialregeln" method="post" class="stack-form">
     <%- include('formSecurity') %>
     <input type="hidden" name="projectId" value="<%= activeProject.id %>">
-    <input type="hidden" name="materialPolicyFormVersion" value="2">
+    <input type="hidden" name="materialPolicyFormVersion" value="3">
     <input type="hidden" name="revision" value='"<%= materialPolicyRevision %>"'>
     <fieldset class="assistant-material-options"><legend>Nicht dokumentieren</legend>
     <% Object.entries(materialPolicyLabels).filter(([key])=>Object.hasOwn(materialPolicy.exclusions,key)).forEach(([key,label])=>{ %>

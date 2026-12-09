@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "edoku Integrations-API",
-    "version": "3.35.0",
+    "version": "3.37.0",
     "description": "Mandantenbezogen zugängliche Projektdaten mit tatsächlichem Benutzerakteur, belegte Chatantworten, interne Projekttextentwürfe mit Exportstandard intern, versionierte Kapitelentwürfe mit verpflichtender GUI-Einzelfreigabe und dauerhafte PDF-/ZIP-Aufträge. Projektänderungen benötigen If-Match und SQLite; Chatantworten/Ablösungen die zuletzt gelesene Auftragsversion. Anlage und Kapitelvorbereitung benötigen Idempotency-Key. Ein technischer Export ersetzt keine fachliche Freigabe."
   },
   "servers": [
@@ -6118,6 +6118,12 @@
                             },
                             "smallConsumables": {
                               "type": "boolean"
+                            },
+                            "deviceBoxes": {
+                              "type": "boolean"
+                            },
+                            "junctionBoxes": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -9478,6 +9484,12 @@
                         "type": "boolean"
                       },
                       "smallConsumables": {
+                        "type": "boolean"
+                      },
+                      "deviceBoxes": {
+                        "type": "boolean"
+                      },
+                      "junctionBoxes": {
                         "type": "boolean"
                       }
                     },
@@ -38527,6 +38539,11 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "libraryDocumentId": {
+                                "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                              },
                               "catalogueId": {
                                 "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
                                 "type": "string",
@@ -43310,6 +43327,11 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "libraryDocumentId": {
+                                    "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                                  },
                                   "catalogueId": {
                                     "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
                                     "type": "string",
@@ -47484,6 +47506,11 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "libraryDocumentId": {
+                                "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                              },
                               "catalogueId": {
                                 "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
                                 "type": "string",
@@ -49801,6 +49828,11 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "libraryDocumentId": {
+                          "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                        },
                         "catalogueId": {
                           "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
                           "type": "string",
@@ -51008,6 +51040,11 @@
                   "metadata": {
                     "type": "object",
                     "properties": {
+                      "libraryDocumentId": {
+                        "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                      },
                       "catalogueId": {
                         "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
                         "type": "string",
@@ -52328,6 +52365,11 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "libraryDocumentId": {
+                          "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                        },
                         "catalogueId": {
                           "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
                           "type": "string",
@@ -53500,6 +53542,11 @@
                       "$schema": "https://json-schema.org/draft/2020-12/schema",
                       "type": "object",
                       "properties": {
+                        "libraryDocumentId": {
+                          "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,79}$"
+                        },
                         "catalogueId": {
                           "description": "Veröffentlichte Katalog-ID; eigene Typ-/Bestellnummerzeile im Original bleibt Pflicht.",
                           "type": "string",

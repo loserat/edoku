@@ -2,9 +2,9 @@
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.17` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
-| HTTP-API | `3.35.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
-| MCP-Server | `3.36.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
+| Anwendung | `0.8.21` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| HTTP-API | `3.37.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
+| MCP-Server | `3.38.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
 | Aufgabenvertrag | `2.13` | `services/documentationWorkflowService.js` |
 | Ausführung | `autonomous_workflow_v3` | `services/autonomousWorkflowService.js` |
@@ -14,10 +14,36 @@
 | Herstellerlinks | `manufacturer_link_discovery_v7` | `services/manufacturerLinkService.js` |
 | Fortschritt | `documentation_inputs_v3` | `services/documentationProgressService.js` |
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v23` | `services/productDocumentVerificationService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v25` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
-| Materialauswahl | `documentation_material_exclusions_v2` | `services/documentationMaterialPolicy.js` |
+| Materialauswahl | `documentation_material_exclusions_v3` | `services/documentationMaterialPolicy.js` |
+| Geräte-PDF | `6` | `services/geraetelistenService.js`; Kapitelbezug-Prüfwert im erzeugten PDF |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
+
+
+## 0.8.21 – Tatsächliche Datenblattkapitel in Gerätelisten
+
+Die Spalte „Datenblatt · Kapitel“ verweist je Geräteposition auf das wirkliche Kapitel des zugeordneten Datenblatts aus demselben nummerierten Exportplan wie das Inhaltsverzeichnis. Gemeinsame Originale erhalten denselben Verweis. Nur lesbare, im Export enthaltene PDFs der Kategorie Datenblätter mit gültiger Gerätezuordnung werden referenziert; offene Vorschläge, ausgeschlossene, interne, fehlende oder unpassende Unterlagen erhalten „–“. Keine geratenen Kapitelnummern und keine internen Recherchetexte im Kunden-PDF.
+
+Geräte-PDF-Profil 6 speichert einen Prüfwert der tatsächlichen Datenblattbezüge. Ändert sich die Kapitelnummer, Zuordnung oder Verfügbarkeit, erkennt die Exportprüfung die bisherige Geräteliste als veraltet. Vorhandene Originale, Gerätewerte, Dateifreigaben und Historie bleiben unverändert. Gerätelisten vor dem aktuellen Export neu erzeugen. API 3.37.0, MCP 3.38.0, Produktregel V25 und Materialregel V3 bleiben unverändert.
+
+## Dosen getrennt auswählen ab API 3.37.0 / MCP 3.38.0
+
+Materialregel `documentation_material_exclusions_v3` ergänzt `deviceBoxes` (Schalter-/Gerätedosen) und `junctionBoxes` (Abzweig-/Verbindungsdosen). Beide Werte sind optional; `true` nimmt die Gruppe aus neuer Materialübernahme, Recherche und erzeugten Gerätelisten aus. Beide sind für neue und bestehende Projekte zunächst `false`; vorhandene Projekte werden beim Lesen nicht verändert. Aktive Geräte, Unterverteiler, Brandschutz und Funktionserhalt bleiben geschützt; eine Marke oder unbekannte Zahlenkennung allein führt nicht zum Ausschluss.
+
+Die GUI bietet zwei unabhängige Checkboxen mit Herstellerbeispielen. Erst eine tatsächliche Auswahländerung speichert Regelversion 3 samt Vorher-/Nachher-Historie. Alte Regelversionen 1/2 bleiben gültig. Ältere API-/MCP-Clients sowie bereits offene Formulare der Version 2 behalten die neuen Werte bei, wenn sie diese nicht übergeben. Neue Formulare verwenden Version 3. Bestehende Gerätepositionen, Originaldateien und Freigaben werden nicht gelöscht oder automatisch umentschieden; Ausschalten einer Option nimmt die erhaltenen Positionen wieder in Recherche und neu erzeugte Listen auf.
+
+## Herstellerübergreifende Quellenbindung 0.8.19
+
+Produktregel V25 ergänzt sichtbare Artikelnummern unmittelbar vor dem eigenen Produktkopf. Nummer, Produktadresse und tatsächlich veröffentlichter PDF-Pfad müssen exakt zusammenpassen. Versteckte Felder, Metadaten und Zubehörköpfe zählen nicht. Eigene unmittelbar beschriftete Modell-/SKU-/GTIN-Köpfe können einen grafischen Herstellerbeleg weiterhin nur zusammen mit derselben Artikel-/GTIN-Angabe im Original bestätigen. Andere Varianten und Nachbarwerte bleiben gesperrt.
+
+Die belegte Rittal-Punktformatierung gilt für DK-, SK- und VX-Kennungen mit unverändertem Familienpräfix und allen sieben Ziffern. Große Tabellen mit ausschließlich anderen vollständigen Kennungen blockieren eine anderweitig exakt gebundene Produktseite nicht. Enthält eine große Tabelle eine eigene vollständige Kennungszelle, bleibt die bestehende Auswertungsgrenze wirksam.
+
+Bestehende Daten, Quellen und Freigaben bleiben erhalten. Nur passend betroffene ältere Befunde werden einmal wieder prüfbar; Netz-, Varianten- und Identitätskonflikte werden nicht geöffnet. Jede neue Datei bleibt bis zur manuellen Einzelprüfung offen. API 3.36.0 / MCP 3.37.0 unverändert gegenüber 0.8.18.
+
+## Bibliotheks-Datenblätter und vollständige längere PDFs 0.8.18
+
+API 3.36.0 / MCP 3.37.0 ergänzen `libraryDocumentId`. Produktregel V24 bindet eigene veröffentlichte Datenblattkarte, Titelmodell, Dokument-ID, gegebenenfalls Teil und tatsächlichen Originalanker an die gleichen PDF-Dokumentköpfe. Für Bibliotheksblätter sowie länger als zwölf Seiten umfassende Datenblätter mit bereits exakt bestätigter Produktseite gibt es den vollständigen begrenzten Leser: höchstens64 Seiten /90.000 Textzeichen,12.000 Zeichen jeSeite und1.200 Tabellenzellen /90.000 Zellzeichen. Unvollständige Auswertung sperrt. Die bisherigen Kataloggrenzen bleiben erhalten. Keine Datenmigration, keine Freigabeänderung. Aufgabenvertrag2.13 unverändert.
 
 ## Katalog-Prüfweg 0.8.17
 

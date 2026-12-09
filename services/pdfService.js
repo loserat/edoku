@@ -20,6 +20,7 @@ const { writeDeclaration } = require('./declarationPdfService');
 const { resolveCreatorLogo, resolveProjectLogo } = require("./logoService");
 const { buildDocumentationPlan, filterExportGeraetelisten } = require("./documentationPlanService");
 const { pdfBrandIcon } = require('./brandingAssetService');
+const { deviceDatasheetReferences } = require('./deviceDatasheetReferenceService');
 
 const BRAND_LINK_URL = "https://nickgm.de";
 const PAGE_MARGIN = 48;
@@ -128,9 +129,6 @@ function pageContentWidth(doc) {
 // Alle PDF-Arten nutzen dieselbe vollständige Exportstruktur.
 function buildInhaltsverzeichnisEntries(matrix, geraetelisten = [], anhaenge = [], leistungsbereiche = {}, projekt = {}) {
   return buildDocumentationPlan(matrix, geraetelisten, anhaenge, leistungsbereiche, projekt);
-}
-function logicalDeviceListNumbers(matrix, lists = [], areas = {}, attachments = [], project = {}) {
-  return new Map(buildDocumentationPlan(matrix, lists, attachments, areas, project).filter((entry) => entry.deviceListId).map((entry) => [entry.deviceListId, entry.displayKapitel]));
 }
 function manualChapterNumbers(matrix, lists = [], attachments = [], areas = {}, project = {}) {
   return new Map(buildDocumentationPlan(matrix, lists, attachments, areas, project).filter((entry) => entry.attachmentId).map((entry) => [entry.attachmentId, entry.displayKapitel]));
@@ -381,7 +379,7 @@ async function writePdf(filePath, title, writer, options = {}) {
   try {
     doc.info.Title = title;
     if (options.documentId) doc.info.Subject = JSON.stringify({ edoku: 1, id: options.documentId, chapter: options.chapter,
-      ...(options.deviceListVersion ? { deviceListVersion: options.deviceListVersion } : {}) });
+      ...(options.deviceListVersion ? { deviceListVersion: options.deviceListVersion, deviceListReferences: options.deviceListReferences } : {}) });
     doc._systemSettings = options.systemSettings || {};
     doc.pipe(stream);
     // Async writers may yield between row batches; rendering order stays unchanged.
@@ -947,7 +945,9 @@ async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSett
   const paths = await createProjectFolder(rootDir, projekt);
   const generated = [];
   const listen = filterExportGeraetelisten(geraetelisten, leistungsbereiche, projekt);
-  const logicalNumbers = logicalDeviceListNumbers(matrix, listen, leistungsbereiche, anhaenge, projekt);
+  const plan = buildDocumentationPlan(matrix, listen, anhaenge, leistungsbereiche, projekt);
+  const logicalNumbers = new Map(plan.filter(entry => entry.deviceListId).map(entry => [entry.deviceListId, entry.displayKapitel]));
+  const datasheets = await deviceDatasheetReferences(rootDir, projekt, plan, listen, anhaenge);
   const generatedDir = path.join(paths.generatedPath, "Geraetelisten");
   await clearGeneratedPdfs(generatedDir, rootDir);
 
@@ -980,8 +980,9 @@ async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSett
         const value = keys.map(key => row[key]).find(value => typeof value === 'string' && value.trim() || typeof value === 'number' && Number.isFinite(value));
         return value === undefined ? '' : String(value).trim();
       };
-      const publicRows = printableRows.map(row => ({
+      const publicRows = printableRows.map((row, index) => ({
         hersteller: String(row.hersteller || ''), typ: String(row.typ || row.artikelTyp || ''),
+        datenblatt: datasheets.get(liste.id)?.chapters[index] || '–',
         ean: Object.hasOwn(row, 'gtin') ? (row.gtinArt === 'product' && require('./articleIdentifierService').validGtin(row.gtin) ? row.gtin : '') : identifier(row, ['ean', 'EAN', 'GTIN', 'ean13']),
         bestellnummer: identifier(row, ['bestellnummer', 'bestellNr', 'artikelnummer', 'artikelNr', 'herstellerArtikelnummer', 'manufacturerArticleNumber', 'orderNumber'])
       }));
@@ -989,7 +990,8 @@ async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSett
         { name: 'hersteller', label: 'Hersteller', width: 130 },
         { name: 'typ', label: 'Typ', width: 235 },
         ...(publicRows.some(row => row.ean) ? [{ name: 'ean', label: 'EAN', width: 100 }] : []),
-        ...(publicRows.some(row => row.bestellnummer) ? [{ name: 'bestellnummer', label: 'Bestellnummer', width: 120 }] : [])
+        ...(publicRows.some(row => row.bestellnummer) ? [{ name: 'bestellnummer', label: 'Bestellnummer', width: 120 }] : []),
+        { name: 'datenblatt', label: 'Datenblatt · Kapitel', width: 100 }
       ];
       const columns = buildFullWidthColumns(doc, rawColumns);
       const tableBottom = doc.page.height - PDF_THEME.margins.footer;
@@ -1034,7 +1036,7 @@ async function generateGeraetelisten(rootDir, projekt, geraetelisten, systemSett
       }
       doc.y = tableY + 8;
       writeFooter(doc, projekt);
-    }, { margin: 48, systemSettings, documentId: `device-list-${liste.id}`, chapter: displayKapitel, deviceListVersion: DEVICE_LIST_PDF_VERSION, beforeCommit });
+    }, { margin: 48, systemSettings, documentId: `device-list-${liste.id}`, chapter: displayKapitel, deviceListVersion: DEVICE_LIST_PDF_VERSION, deviceListReferences: datasheets.get(liste.id)?.fingerprint, beforeCommit });
     generated.push(filePath);
   }
 

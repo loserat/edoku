@@ -165,6 +165,9 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  if(selectedProperties?.state==='matched')return {matched:true,text,sourceGtins:selectedProperties.sourceGtins,pageModel:selectedProperties.model,...(selectedProperties.sku!==wanted?{documentModel:selectedProperties.sku}:{}),via:'selected_product_properties'};
  if(selectedProperties)return {matched:false,text,sourceGtins:[],reason:selectedProperties.state==='ambiguous'?'ambiguous_article_table':selectedProperties.state==='unbound'?'article_row_pdf_not_linked':'manufacturer_page_article_not_confirmed',via:'selected_product_properties'};
  if(generic.state==='matched')return {matched:true,text,sourceGtins:/^\d{13,14}$/.test(generic.evidence.identity.gtin||'')?[generic.evidence.identity.gtin]:[],...(generic.evidence.identity.model?{pageModel:generic.evidence.identity.model}:{}),...(generic.evidence.identity.sku&&generic.evidence.identity.sku!==wanted?{documentModel:generic.evidence.identity.sku}:{}),via:'labeled_product_table'};
+ const lead=selectedHeadingArticle(clean,pageUrl,sourceUrl,wanted);
+ if(lead?.state==='matched')return {matched:true,text,sourceGtins:[],...(lead.sku!==wanted?{documentModel:lead.sku}:{}),via:'selected_heading_article'};
+ if(lead)return {matched:false,text,sourceGtins:[],reason:lead.state==='ambiguous'?'ambiguous_article_table':'manufacturer_page_article_not_confirmed',via:'selected_heading_article'};
  const ownHeading=clean.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i)||clean.match(/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]\s*>/i);
  const heading=decode(ownHeading?.[1]?.replace(/<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>/g,' ')||'');
  const primary=primaryArticle(text.slice(0,3000));
@@ -192,6 +195,8 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  const schneiderHeader=Boolean(productCode&&schneiderProductUrls(pageUrl,sourceUrl,wanted)&&accessoryLink.linked
   &&!pageContent(afterTitle.slice(0,productCode.index)).trim()
   &&pageContent(productCode[1]).trim().toUpperCase()===wanted.toUpperCase());
+ const labeledHeader=inHeading&&selectedLabeledHeader(clean,pageUrl,sourceUrl,wanted);
+ if(labeledHeader)return {matched:true,text,sourceGtins:[labeledHeader.gtin],pageModel:wanted,documentModel:labeledHeader.sku,via:'selected_labeled_header'};
  // A variants page is selected by BOTH its product URL and its own exact PDF endpoint.
  // An accessory link or a matching row on an unrelated product page cannot select a product.
  const urlId=(value,id)=>hasIdentifier(decode(value).replace(/[./_-]/g,' '),id.replace(/[./_-]/g,' '));
@@ -217,6 +222,36 @@ function pageEvidence({html,pageUrl,sourceUrl,model,documentModel}){
  }
  if(familyRow)sourceGtins=familyRow.gtins;
  return {matched:matched&&!familyRow?.familyTarget,text,sourceGtins,...(familyRow?.article?{documentModel:familyRow.article}:{}),...(familyRow?.familyTarget?{familyTarget:familyRow.familyTarget}:{}),via:familyRow?'manufacturer_family_row':inHeading?'product_heading':selected||selectedDownload?'selected_product_download':accessory?'accessory_document':headerNumber||schneiderHeader?'product_header_article':articleRow?'manufacturer_article_table':gtinAlias?'confirmed_gtin_alias':'primary_article'};
+}
+// A visible article number directly preceding its own product heading may be
+// outside pageContent's first H1. Bind it to BOTH exact published URL paths;
+// metadata, hidden inputs, navigation and accessory headings are not evidence.
+function selectedLabeledHeader(html,pageUrl,sourceUrl,model){
+ try{
+  const heading=html.match(/<h1\b[^>]*>[\s\S]*?<\/h1\s*>/i);if(!heading)return null;
+  const exact=s=>String(s).normalize('NFKC').toUpperCase().replace(/\s/g,'');
+  if(exact(pageContent(heading[0]))!==exact(model))return null;
+  const after=html.slice(heading.index+heading[0].length,heading.index+heading[0].length+1000).replace(/^\s*(?:<\/div\s*>\s*)+/i,'');
+  const pair=after.match(/^<div\b[^>]*>\s*<span\b[^>]*>\s*<span\b[^>]*>\s*(?:Item number|Article number|Artikelnummer)\s*<\/span>\s*([a-z0-9][a-z0-9._/-]{3,39})\s*<\/span>\s*<span\b[^>]*>\s*<span\b[^>]*>\s*(?:GTIN|EAN)\s*<\/span>\s*(\d{13,14})\s*<\/span>\s*<\/div>/i);
+  if(!pair)return null;const [,sku,gtin]=pair,page=new URL(pageUrl),pdf=new URL(sourceUrl);
+  if(page.origin!==pdf.origin||page.protocol!=='https:'||[page,pdf].some(u=>u.username||u.password||u.port)||page.pathname.split('/').filter(Boolean).at(-1).toUpperCase()!==sku.toUpperCase()||pdf.pathname.split('/').at(-1).toUpperCase()!==sku.toUpperCase()+'_DS.PDF'||!linkedPdf(html,pageUrl,sourceUrl).linked||!require('./articleIdentifierService').canonicalGtin(gtin))return null;
+  return {sku,gtin};
+ }catch{return null;}
+}
+function selectedHeadingArticle(html,pageUrl,sourceUrl,wanted){
+ try{
+  const page=new URL(pageUrl),pdf=new URL(sourceUrl);
+  if(page.origin!==pdf.origin||page.protocol!=='https:'||[page,pdf].some(u=>u.username||u.password||u.port))return null;
+  const records=[];
+  for(const m of html.matchAll(/<p\b[^>]*>([^<]{1,160})<\/p\s*>\s*(?:<p\b[^>]*>[^<]{0,100}<\/p\s*>\s*)?<h1\b[^>]*>([^<]{1,160})<\/h1\s*>/gi)){
+   const sku=decode(m[1]).trim().match(/^#(\d{6,10})(?:\s*\|\s*Maße:[^\n]{1,100})?$/)?.[1];if(!sku)continue;
+   if(!page.pathname.split('/').includes(sku)||pdf.pathname.split('/').at(-1)!==sku+'.pdf'||!linkedPdf(html,pageUrl,sourceUrl).linked)continue;
+   records.push({sku,title:decode(m[2]).trim()});
+  }
+  if(!records.length)return null;if(records.length!==1)return {state:'ambiguous'};
+  const r=records[0],exact=s=>String(s).normalize('NFKC').toUpperCase().replace(/\s/g,'');
+  return exact(wanted)===r.sku||exact(wanted)===exact(r.title)?{state:'matched',sku:r.sku}:{state:'mismatch'};
+ }catch{return null;}
 }
 function selectedPropertyArticle(html,pageUrl,sourceUrl,wanted){
  // A selected product's explicit two-cell type field also occurs as a genuine

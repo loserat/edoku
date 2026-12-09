@@ -1,5 +1,22 @@
 # Herstellerunterlagen prüfen
 
+## Herstellerübergreifende Quellenbindung 0.8.19
+
+Produktregel V25 ergänzt sichtbare Artikelnummern unmittelbar vor dem eigenen Produktkopf. Nummer, Produktadresse und tatsächlich veröffentlichter PDF-Pfad müssen exakt zusammenpassen. Versteckte Felder, Metadaten und Zubehörköpfe zählen nicht. Eigene unmittelbar beschriftete Modell-/SKU-/GTIN-Köpfe können einen grafischen Herstellerbeleg weiterhin nur zusammen mit derselben Artikel-/GTIN-Angabe im Original bestätigen. Andere Varianten und Nachbarwerte bleiben gesperrt.
+
+Die belegte Rittal-Punktformatierung gilt für DK-, SK- und VX-Kennungen mit unverändertem Familienpräfix und allen sieben Ziffern. Große Tabellen mit ausschließlich anderen vollständigen Kennungen blockieren eine anderweitig exakt gebundene Produktseite nicht. Enthält eine große Tabelle eine eigene vollständige Kennungszelle, bleibt die bestehende Auswertungsgrenze wirksam.
+
+Bestehende Daten, Quellen und Freigaben bleiben erhalten. Nur passend betroffene ältere Befunde werden einmal wieder prüfbar; Netz-, Varianten- und Identitätskonflikte werden nicht geöffnet. Jede neue Datei bleibt bis zur manuellen Einzelprüfung offen. API 3.36.0 / MCP 3.37.0 unverändert gegenüber 0.8.18.
+
+
+## Bibliotheks-Datenblätter und vollständige längere PDFs V24
+
+`manufacturer_pdf_article_variant_v24` ergänzt einen eigenen Datenblatt-Bibliotheksweg. `libraryDocumentId` bezieht sich auf die veröffentlichte Dokumentkarte. Eigener Datenblatttitel mit vollständigem Modell, explizite Dokumentart, ID, Teil und echter Original-Link müssen dieselbe einzelne Veröffentlichung bezeichnen. Die Suche selbst und benachbarte Karten sind keine Artikelbelege. Datenblätter werden nicht zu Katalogen umetikettiert.
+
+Das vollständige PDF muss den gleichen Dokument-/Modellkopf tragen; spätere widersprechende Köpfe werden nicht übergangen. Anschließend gelten die bisherigen Hersteller-/Artikel-/Variantenregeln ohne Ausnahme. Bekannte eigene Bestellnummern oder Produkt-GTIN dürfen nicht durch Dokumentnummern oder Nachbarwerte ersetzt werden. Die Bibliotheksquelle allein ist keine PDF-Freigabe.
+
+Für diesen Weg und längere Datenblätter bereits exakt gebundener Produktseiten gilt ein vollständiger Leser bis64 Seiten. Rohtext bleibt auf90.000 Zeichen insgesamt /12000jeSeite begrenzt. Geometrie:1.200 Zellen /90.000 Zellzeichen. Zeit-/Speicher-/Ausgabegrenzen bleiben erhalten; jede Text-/Tabellenkürzung sperrt. Nur eine tatsächlich vollständige Auswertung erhält `extraction.complete=true` und `truncated=false`. Die bestehenden Kataloggrenzen werden nicht erhöht. Beobachtete Browserquellen und jede neue Datei erfordern weiterhin die manuelle Quellen-/Dateieinzelprüfung. Alte Originale und Freigaben bleiben erhalten.
+
 ## Katalogprüfung V23
 
 `manufacturer_pdf_article_variant_v23` ergänzt einen ausdrücklich begrenzten Katalogweg mit `catalogueId`. Die veröffentlichte eigene Dokumentkarte muss genau diese Dokument-ID, gegebenenfalls den Dokumentteil und den tatsächlichen Original-PDF-Anker enthalten. Eine Suchadresse, Familienüberschrift oder bloße Verlinkung bestätigt noch keinen Artikel.

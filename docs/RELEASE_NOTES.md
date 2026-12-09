@@ -1,6 +1,37 @@
 # Release Notes
 
+## 0.8.21 – Tatsächliche Datenblattkapitel in Gerätelisten
 
+Die Spalte „Datenblatt · Kapitel“ verweist je Geräteposition auf das wirkliche Kapitel des zugeordneten Datenblatts aus demselben nummerierten Exportplan wie das Inhaltsverzeichnis. Gemeinsame Originale erhalten denselben Verweis. Nur lesbare, im Export enthaltene PDFs der Kategorie Datenblätter mit gültiger Gerätezuordnung werden referenziert; offene Vorschläge, ausgeschlossene, interne, fehlende oder unpassende Unterlagen erhalten „–“. Keine geratenen Kapitelnummern und keine internen Recherchetexte im Kunden-PDF.
+
+Geräte-PDF-Profil 6 speichert einen Prüfwert der tatsächlichen Datenblattbezüge. Ändert sich die Kapitelnummer, Zuordnung oder Verfügbarkeit, erkennt die Exportprüfung die bisherige Geräteliste als veraltet. Vorhandene Originale, Gerätewerte, Dateifreigaben und Historie bleiben unverändert. Gerätelisten vor dem aktuellen Export neu erzeugen. API 3.37.0, MCP 3.38.0, Produktregel V25 und Materialregel V3 bleiben unverändert.
+
+
+## 0.8.20 – Dosen getrennt im Dokumentationsumfang auswählen
+
+Materialregel `documentation_material_exclusions_v3` ergänzt `deviceBoxes` (Schalter-/Gerätedosen) und `junctionBoxes` (Abzweig-/Verbindungsdosen). Beide Werte sind optional; `true` nimmt die Gruppe aus neuer Materialübernahme, Recherche und erzeugten Gerätelisten aus. Beide sind für neue und bestehende Projekte zunächst `false`; vorhandene Projekte werden beim Lesen nicht verändert. Aktive Geräte, Unterverteiler, Brandschutz und Funktionserhalt bleiben geschützt; eine Marke oder unbekannte Zahlenkennung allein führt nicht zum Ausschluss.
+
+Die GUI bietet zwei unabhängige Checkboxen mit Herstellerbeispielen. Erst eine tatsächliche Auswahländerung speichert Regelversion 3 samt Vorher-/Nachher-Historie. Alte Regelversionen 1/2 bleiben gültig. Ältere API-/MCP-Clients sowie bereits offene Formulare der Version 2 behalten die neuen Werte bei, wenn sie diese nicht übergeben. Neue Formulare verwenden Version 3. Bestehende Gerätepositionen, Originaldateien und Freigaben werden nicht gelöscht oder automatisch umentschieden; Ausschalten einer Option nimmt die erhaltenen Positionen wieder in Recherche und neu erzeugte Listen auf.
+
+
+## 0.8.19 – Herstellerübergreifende Quellenbindung
+
+Produktregel V25 ergänzt sichtbare Artikelnummern unmittelbar vor dem eigenen Produktkopf. Nummer, Produktadresse und tatsächlich veröffentlichter PDF-Pfad müssen exakt zusammenpassen. Versteckte Felder, Metadaten und Zubehörköpfe zählen nicht. Eigene unmittelbar beschriftete Modell-/SKU-/GTIN-Köpfe können einen grafischen Herstellerbeleg weiterhin nur zusammen mit derselben Artikel-/GTIN-Angabe im Original bestätigen. Andere Varianten und Nachbarwerte bleiben gesperrt.
+
+Die belegte Rittal-Punktformatierung gilt für DK-, SK- und VX-Kennungen mit unverändertem Familienpräfix und allen sieben Ziffern. Große Tabellen mit ausschließlich anderen vollständigen Kennungen blockieren eine anderweitig exakt gebundene Produktseite nicht. Enthält eine große Tabelle eine eigene vollständige Kennungszelle, bleibt die bestehende Auswertungsgrenze wirksam.
+
+Bestehende Daten, Quellen und Freigaben bleiben erhalten. Nur passend betroffene ältere Befunde werden einmal wieder prüfbar; Netz-, Varianten- und Identitätskonflikte werden nicht geöffnet. Jede neue Datei bleibt bis zur manuellen Einzelprüfung offen. API 3.36.0 / MCP 3.37.0 unverändert gegenüber 0.8.18.
+
+
+
+
+## 0.8.18 – Bibliotheks-Datenblätter und vollständige längere PDF-Prüfung
+
+Ein Herstellerdatenblatt aus einer Bibliothek kann mit `libraryDocumentId` geprüft werden. Die eigene veröffentlichte Karte muss Datenblattart, vollständiges Titelmodell, Dokument-ID und Originalanker eindeutig nennen. Dokumentteil und gleiche Dokument-/Modellköpfe im PDF bleiben bindend. Suchtext, Nachbarkarten, ID-Präfixe, andere Typvarianten und die Umbenennung eines Datenblatts zu einem Katalog ersetzen diese Belege nicht.
+
+Der neue vollständige Leser prüft höchstens 64 Seiten innerhalb fester Text-/Tabellen-/Zeitgrenzen. Er gilt für Bibliotheks-Datenblätter und automatisch für längere Datenblätter einer bereits exakt bestätigten Produktseite. Die reguläre Hersteller-/Artikel-/Variantenprüfung liest weiterhin die tatsächlich extrahierten Originalseiten. Kürzungen oder überschrittene Grenzen führen zu einer Sperre. Vollständigkeit wird im Prüfbericht und in der Prüfansicht ausgewiesen; Originaldateien bleiben unverändert.
+
+App 0.8.18, HTTP-API 3.36.0, MCP 3.37.0, Produktregel V24. Bestehende Daten, Quellen und Freigaben erhalten; keine Datenmigration oder automatische Dateifreigabe. Browserbeobachtungen benötigen weiterhin zusätzliche manuelle Quellenbestätigung. Veröffentlichung und Online-Aktivierung werden getrennt nachgewiesen.
 
 ## 0.8.17 – Artikelbezogene Katalogprüfung
 

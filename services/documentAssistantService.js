@@ -257,6 +257,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
   async function propose(userId, jobId, metadata, upload) {
     const parent = job(userId, jobId), data = parse(documentInput, metadata);
     if(data.catalogueId&&data.category!=='Datenblätter')throw fault('Katalogprüfung gilt ausschließlich für Datenblätter.',400,'CATALOGUE_CATEGORY_REQUIRED');
+    if(data.libraryDocumentId&&data.category!=='Datenblätter')throw fault('Bibliotheks-Datenblätter benötigen die Kategorie Datenblätter.',400,'LIBRARY_CATEGORY_REQUIRED');
     if(data.browserSource&&!verificationService.technical(data.category))throw fault('Browser-Quellenbelege gelten nur für technische Produktunterlagen.',400,'BROWSER_CATEGORY_REQUIRED');
     require('./fireProtectionPolicy').assertDocumentBinding(data, fault);
     if (data.supersedes.length && !data.expectedJobVersion) throw fault("Ablösungen benötigen die zuletzt gelesene Auftragsversion.", 428, "PRECONDITION_REQUIRED");

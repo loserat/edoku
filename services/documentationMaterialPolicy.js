@@ -1,8 +1,9 @@
-const POLICY='documentation_material_exclusions_v2';
+const POLICY='documentation_material_exclusions_v3';
 const legacyKeys=['connectionTerminals','cablesAndWires','fasteningMaterial'];
-const keys=[...legacyKeys,'distributionTerminals','screwFuses','cableLugsAndConnectors','switchMaterial','installationSystems','smallConsumables'];
-const labels={connectionTerminals:'Verbindungsklemmen (z. B. WAGO)',distributionTerminals:'Verteiler- und Reihenklemmen',cablesAndWires:'Kabel und Leitungen',fasteningMaterial:'Befestigungsmaterial',screwFuses:'Schraubsicherungen (D01/D02)',cableLugsAndConnectors:'Kabelschuhe und Pressverbinder',switchMaterial:'Schaltermaterial',installationSystems:'Verlegesysteme',smallConsumables:'Kleinverbrauchsmaterial',manual_consumable:'Manuell ausgenommene Verbrauchsmaterialien'};
-const newProjectExclusions=Object.freeze({connectionTerminals:true,cablesAndWires:true,fasteningMaterial:true,distributionTerminals:true,screwFuses:false,cableLugsAndConnectors:false,switchMaterial:false,installationSystems:false,smallConsumables:false});
+const v2Keys=[...legacyKeys,'distributionTerminals','screwFuses','cableLugsAndConnectors','switchMaterial','installationSystems','smallConsumables'];
+const keys=[...v2Keys,'deviceBoxes','junctionBoxes'];
+const labels={connectionTerminals:'Verbindungsklemmen (z. B. WAGO)',distributionTerminals:'Verteiler- und Reihenklemmen',cablesAndWires:'Kabel und Leitungen',fasteningMaterial:'Befestigungsmaterial',screwFuses:'Schraubsicherungen (D01/D02)',cableLugsAndConnectors:'Kabelschuhe und Pressverbinder',switchMaterial:'Schaltermaterial',deviceBoxes:'Schalter- und Gerätedosen (z. B. KAISER, PRIMO)',junctionBoxes:'Abzweig- und Verbindungsdosen (z. B. Spelsberg, WISKA, Hensel)',installationSystems:'Verlegesysteme',smallConsumables:'Kleinverbrauchsmaterial',manual_consumable:'Manuell ausgenommene Verbrauchsmaterialien'};
+const newProjectExclusions=Object.freeze({connectionTerminals:true,cablesAndWires:true,fasteningMaterial:true,distributionTerminals:true,screwFuses:false,cableLugsAndConnectors:false,switchMaterial:false,deviceBoxes:false,junctionBoxes:false,installationSystems:false,smallConsumables:false});
 const norm=v=>String(v||'').normalize('NFKC').replace(/[®™]/g,'').replace(/[‐‑‒–—−]/g,'-').trim();
 function expand(exclusions){return Object.fromEntries(keys.map(k=>[k,typeof exclusions[k]==='boolean'?exclusions[k]:k==='distributionTerminals'?exclusions.connectionTerminals===true:false]));}
 function historicalSample(row={}){
@@ -11,8 +12,8 @@ function historicalSample(row={}){
 }
 function explicit(project={}){
  const value=project.assistantMaterialPolicy;if(value===undefined)return false;
- const required=value?.version===1?legacyKeys:keys;
- if(!value||![1,2].includes(value.version)||!value.exclusions||!required.every(k=>typeof value.exclusions[k]==='boolean')||keys.some(k=>k in value.exclusions&&typeof value.exclusions[k]!=='boolean'))throw Object.assign(new Error('Die gespeicherten Materialregeln sind ungültig.'),{status:409,apiCode:'MATERIAL_POLICY_INVALID'});
+ const required=value?.version===1?legacyKeys:value?.version===2?v2Keys:keys;
+ if(!value||![1,2,3].includes(value.version)||!value.exclusions||!required.every(k=>typeof value.exclusions[k]==='boolean')||keys.some(k=>k in value.exclusions&&typeof value.exclusions[k]!=='boolean'))throw Object.assign(new Error('Die gespeicherten Materialregeln sind ungültig.'),{status:409,apiCode:'MATERIAL_POLICY_INVALID'});
  return true;
 }
 function effective(project={}){
@@ -25,8 +26,17 @@ function classify(row={}){
  const primary=v=>{v=norm(v);return brand&&v.toLocaleLowerCase('de').startsWith(brand.toLocaleLowerCase('de')+' ')?v.slice(brand.length).trim():v;};
  const type=primary(row.typ),text=[type,primary(row.beschreibung),primary(row.kategorie)];
  // Einbaudaten, Brandschutz und komplette technische Geräte sind keine Verbrauchsteile.
- if(text.some(v=>/\b(?:Brandschutz|Kabelabschottung|Funktionserhalt)/i.test(v))||text.some(v=>/^(?:Leitungsschutzschalter|Sicherungsautomat|Sicherungslasttrennschalter|Fehlerstromschutzschalter|FI[- ]|RCD\b|Reiheneinbaugerät|Klemmenkasten|Abzweigdose|Unterverteilung|Steuerung|SPS)\b/i.test(v)))return null;
+ if(text.some(v=>/\b(?:Brandschutz|Kabelabschottung|Funktionserhalt)/i.test(v))||text.some(v=>/^(?:Leitungsschutzschalter|Sicherungsautomat|Sicherungslasttrennschalter|Fehlerstromschutzschalter|FI[- ]|RCD\b|Reiheneinbaugerät|Klemmenkasten|Unterverteilung|Steuerung|SPS)\b/i.test(v)))return null;
  if(/^WAGO(?:\s|$)/i.test(brand)&&/^750[-\s]/.test(type))return null;
+ // Nur ausdrücklich bezeichnete passive Dosen; ein Markenname oder eine
+ // Zahlenkennung allein nimmt weder Verteiler noch aktive Geräte aus.
+ const deviceBox=text.some(v=>/^(?:(?:Unterputz|Aufputz|Hohlwand|Betonbau|UP|AP)[- ]+)?(?:Schalterdosen?|Gerätedosen?|Geräte[- ]?Verbindungsdosen?|Schalter[-/ ]*(?:und[- ]+)?Gerätedosen?|Hohlwand(?:[- ](?:Geräte|Schalter))?dosen?|Beton(?:bau)?(?:[- ](?:Geräte|Schalter))?dosen?|Unterputzdosen?)\b/i.test(v));
+ const junctionBox=text.some(v=>/^(?:(?:Unterputz|Aufputz|UP|AP)[- ]+)?(?:(?:Kabel|Installations)[- ]?)?(?:Abzweigdosen?|Abzweigk[aä]sten?|Verbindungsdosen?|Verteilerdosen?)\b/i.test(v));
+ if(deviceBox||junctionBox){
+  if(text.some(v=>/\b(?:mit|inkl(?:usive)?\.?|integriert(?:er|e|em)?)\s+(?:einer?\s+)?(?:Steuerung|Elektronik|Netzteil|Schutzschalter|Schaltgerät|Sicherungs|Überspannungs)/i.test(v)))return null;
+  return deviceBox?'deviceBoxes':'junctionBoxes';
+ }
+
  if(text.some(v=>/^(?:Verteiler|Hauptleitungsabzweig|Reihen|Durchgangs|Installationsetagen|Etagen|Doppelstock|Dreistock|Schutzleiter|N[- ]Trenn)klemmen?\b/i.test(v)))return 'distributionTerminals';
  if(/^WAGO(?:\s|$)/i.test(brand)&&/^(?:221|222|224|2273)[-\s]/.test(type))return 'connectionTerminals';
  if(text.some(v=>/^(?:(?:elektrische|isolierte)\s+)?(?:Verbindungs|Hebel|Steck|Leuchten|Dosen|Abzweig|Federzug|Federsteck|Installations)klemmen?\b/i.test(v)))return 'connectionTerminals';
@@ -52,7 +62,7 @@ function save(project,exclusions,{actor,source,evidence}){
  const before=effective(project).exclusions;exclusions={...before,...exclusions};if(keys.every(k=>before[k]===exclusions[k])&&explicit(project))return false;
  const history=project.assistantMaterialHistory||[];
  if(!Array.isArray(history)||history.length>=200)throw Object.assign(new Error('Die Materialregel-Historie ist ungültig oder voll.'),{status:409,apiCode:'MATERIAL_POLICY_HISTORY_LIMIT'});
- const at=new Date().toISOString();project.assistantMaterialPolicy={...project.assistantMaterialPolicy,version:2,exclusions:{...exclusions},updatedAt:at,updatedBy:actor};
+ const at=new Date().toISOString();project.assistantMaterialPolicy={...project.assistantMaterialPolicy,version:3,exclusions:{...exclusions},updatedAt:at,updatedBy:actor};
  project.assistantMaterialHistory=[...history,{before,after:{...exclusions},actor,source,evidence,recordedAt:at}];return true;
 }
 function excludedRequirement(data,requirement){
@@ -73,4 +83,4 @@ function historicalRequirement(data,requirement){
  });
 }
 function assertIncluded(row,project){const group=manualExcluded(row)||explicit(project)&&excluded(row,project);if(group)throw Object.assign(new Error(`${labels[group]||'Manuell ausgenommene Verbrauchsmaterialien'} sind im Doku-Assistenten ausgeschlossen. Projektregeln beachten.`),{status:409,apiCode:'DOCUMENTATION_MATERIAL_EXCLUDED'});}
-module.exports={POLICY,keys,legacyKeys,expand,labels,newProjectExclusions,effective,explicit,classify,excluded,projectLists,save,excludedRequirement,assertIncluded,historicalSample,historicalRequirement,manualExcluded,MANUAL_CONSUMABLE_CATEGORY};
+module.exports={POLICY,keys,v2Keys,legacyKeys,expand,labels,newProjectExclusions,effective,explicit,classify,excluded,projectLists,save,excludedRequirement,assertIncluded,historicalSample,historicalRequirement,manualExcluded,MANUAL_CONSUMABLE_CATEGORY};

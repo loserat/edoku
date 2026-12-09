@@ -99,13 +99,13 @@ function createIntegrationService(root) {
       if (stat.size !== document.bytes || stat.size > 15 * 1024 * 1024 || crypto.createHash("sha256").update(await fs.readFile(file)).digest("hex") !== document.sha256) throw fault("Freigegebene Quelldatei wurde verändert.", 409, "FILE_CHANGED");
       const lists = await devices(auth, projectId);
       const currentReferences=resolveDeviceReferences(lists,input.devices,attachment.category,attachment.mimeType).map(({reference,position})=>({...reference,variant:[position.abmessung,position.farbe].filter(Boolean).join(' · ')}));
-      const catalogueId=document.catalogueId||provenance.catalogueId;
-      const catalogueNewTargets=catalogueId&&currentReferences.some(ref=>!(attachment.deviceReferences||[]).some(old=>referenceKey(old)===referenceKey(ref)&&old.manufacturer===ref.manufacturer&&old.model===ref.model&&String(old.variant||'')===String(ref.variant||'')));
+      const catalogueId=document.catalogueId||provenance.catalogueId,libraryDocumentId=document.libraryDocumentId||provenance.libraryDocumentId;
+      const catalogueNewTargets=(catalogueId||libraryDocumentId)&&currentReferences.some(ref=>!(attachment.deviceReferences||[]).some(old=>referenceKey(old)===referenceKey(ref)&&old.manufacturer===ref.manufacturer&&old.model===ref.model&&String(old.variant||'')===String(ref.variant||'')));
       const needsRecheck=catalogueNewTargets||currentReferences.some(ref=>(attachment.deviceReferences||[]).some(old=>referenceKey(old)===referenceKey(ref)&&(old.manufacturer!==ref.manufacturer||old.model!==ref.model||String(old.variant||'')!==ref.variant)));
       if(needsRecheck){
         const verifier=require('./productDocumentVerificationService').createProductDocumentVerificationService(root);
         if(!verifier.technical(attachment.category))throw fault('Geänderte Variante benötigt eine erneute Originalprüfung.',409,'PRODUCT_DOCUMENT_RECHECK_REQUIRED');
-        const checked=catalogueId?await verifier.checkStoredOriginal(project(auth,projectId).userId,projectId,provenance.jobId,{...provenance,category:attachment.category,catalogueId,deviceReferences:input.devices},await fs.readFile(file),provenance.productVerification):await verifier.check(project(auth, projectId).userId,projectId,provenance.jobId,{category:attachment.category,manufacturerPageUrl:document.manufacturerPageUrl,sourceUrl:document.sourceUrl,deviceReferences:input.devices});
+        const checked=(catalogueId||libraryDocumentId)?await verifier.checkStoredOriginal(project(auth,projectId).userId,projectId,provenance.jobId,{...provenance,category:attachment.category,catalogueId,libraryDocumentId,deviceReferences:input.devices},await fs.readFile(file),provenance.productVerification):await verifier.check(project(auth, projectId).userId,projectId,provenance.jobId,{category:attachment.category,manufacturerPageUrl:document.manufacturerPageUrl,sourceUrl:document.sourceUrl,deviceReferences:input.devices});
         if(checked.report.state!=='matched')throw verifier.blocked(checked.report);
         if(checked.report.sha256!==document.sha256)throw fault('Aktuelles Hersteller-PDF unterscheidet sich vom freigegebenen Original. Neue Datei manuell prüfen lassen.',409,'APPROVED_SOURCE_CHANGED');
       }

@@ -1,5 +1,29 @@
 # Tests
 
+## Datenblattkapitel in Gerätelisten 0.8.21
+
+`scripts/device-datasheet-chapters.test.js` prüft tatsächliche PDF-Texte gegen das Inhaltsverzeichnis, gemeinsame Originale, manuelle Altverknüpfungen, Umnummerierung, Verschiebung und Exportausschluss. Fehlende/defekte Dateien, interne/unfreigegebene Unterlagen, geänderte Typen/Varianten und doppelte Bezüge ergeben keine falsche Kapitelangabe. Vorhandene Geräte-PDFs werden bei geänderten Bezügen als veraltet erkannt; Neuerzeugung stellt den Gleichstand her. Materialfilter und gespeicherte Originaldaten bleiben erhalten. Alle Projekte und Freigabeangaben dieser Regression sind synthetisch. Zusammen mit Exportzählungs-, Layout-, Material- und kompakten PDF-Tests: 61 gezielte Tests erfolgreich.
+
+## Dosen-Materialauswahl 0.8.20
+
+`material-exclusions.test.js` ergänzt getrennte Dosenklassifizierung, geschützte technische Negativfälle, unveränderte Altregeln, ältere GUI-Formulare/Clients, echte API-/MCP-Auswahl, Aufnahme-/Recherchegrenzen, tatsächliche PDF-Listen und Wiederaufnahme mit erhaltenen Positionen sowie vorhandener künstlicher Einzeldateifreigabe. Alle Tests nutzen künstliche Daten; echte Freigaben werden nicht simuliert.
+
+
+## Herstellerübergreifende Quellenbindung 0.8.19
+
+Produktregel V25 ergänzt sichtbare Artikelnummern unmittelbar vor dem eigenen Produktkopf. Nummer, Produktadresse und tatsächlich veröffentlichter PDF-Pfad müssen exakt zusammenpassen. Versteckte Felder, Metadaten und Zubehörköpfe zählen nicht. Eigene unmittelbar beschriftete Modell-/SKU-/GTIN-Köpfe können einen grafischen Herstellerbeleg weiterhin nur zusammen mit derselben Artikel-/GTIN-Angabe im Original bestätigen. Andere Varianten und Nachbarwerte bleiben gesperrt.
+
+Die belegte Rittal-Punktformatierung gilt für DK-, SK- und VX-Kennungen mit unverändertem Familienpräfix und allen sieben Ziffern. Große Tabellen mit ausschließlich anderen vollständigen Kennungen blockieren eine anderweitig exakt gebundene Produktseite nicht. Enthält eine große Tabelle eine eigene vollständige Kennungszelle, bleibt die bestehende Auswertungsgrenze wirksam.
+
+Bestehende Daten, Quellen und Freigaben bleiben erhalten. Nur passend betroffene ältere Befunde werden einmal wieder prüfbar; Netz-, Varianten- und Identitätskonflikte werden nicht geöffnet. Jede neue Datei bleibt bis zur manuellen Einzelprüfung offen. API 3.36.0 / MCP 3.37.0 unverändert gegenüber 0.8.18.
+
+
+## Bibliotheks-Datenblätter und längere PDFs 0.8.18
+
+`scripts/library-datasheets.test.js` prüft synthetische eigene Bibliothekskarten, Dokument-ID/Teil, ganze Modelle, Veröffentlichungsart, echte Anker, Nachbarkarten und Mehrdeutigkeit. Echte 16-seitige Test-PDFs werden vollständig gelesen. Spätere falsche Modell-/Dokumentköpfe, ein 65-seitiges PDF und Text-/Tabellenlimits bleiben gesperrt. Reguläre API und echter MCP erzeugen ausschließlich offene unveränderte Dateivorschläge. Wiederverwendung eines ausschließlich synthetischen freigegebenen Bibliotheksoriginals prüft neue Zielbezüge erneut und erhält Freigabe/Bytes; andere Varianten werden abgewiesen. Die normale exakt gebundene Produktseite nutzt denselben vollständigen längeren Leser. Volltextausgabe, neue Benutzerentscheidungen oder eine automatische Freigabe sind nicht Teil des Weges.
+
+Tests mit dem tatsächlichen LK/S4.3-Original sowie Build-, Sicherungs-/Wiederherstellungs- und Aktivierungsnachweise werden getrennt vom synthetischen Vertragstest geführt. Keine privaten Herstelleroriginale oder Projektdaten im öffentlichen Repository.
+
 ## Katalog-Prüfweg 0.8.17 – 08.12.2026
 
 `scripts/catalogue-verification.test.js` prüft mit synthetischen Originalen die veröffentlichte eigene Katalog-ID/Teil-/Ankerbindung, leere wiederholte Tabellenzellen, vollständige eigene Modell-/Bestellnummerzeile, Nachbarvarianten, Mehrdeutigkeit, Hersteller-/Variantengrenzen und begrenzte Indexierung jenseits der ersten zwölf Seiten. API und echter MCP erzeugen einen gemeinsamen offenen Originalvorschlag mit drei Gerätebezügen, ohne Geräte oder vorhandene Dateientscheidungen umzuschreiben. Identische Wiederholung bleibt derselbe Vorschlag. Wiederverwendung einer ausschließlich synthetischen freigegebenen Datei prüft neue Zeilen erneut; unpassende Varianten bleiben gesperrt. Vorschau startet auf einer Fundseite und kann direkt zwischen Fundseiten sowie normal im vollständigen Original blättern.

@@ -13,7 +13,7 @@ async function emptyProjectDocuments(dataDir,input={}) {
  if(input.auftragGewerk===undefined)project.auftragGewerk='Elektrotechnik';
  project.logoPfad='';
  project.assistantMaterialImports={version:1,activeId:null,imports:[]};
- project.assistantMaterialPolicy={version:1,exclusions:{...require('./documentationMaterialPolicy').newProjectExclusions}};
+ project.assistantMaterialPolicy={version:3,exclusions:{...require('./documentationMaterialPolicy').newProjectExclusions}};
  if(Array.isArray(input.stockwerke))project.stockwerke=input.stockwerke.filter(v=>typeof v==='string');
  return {
   'projekt.json':project,

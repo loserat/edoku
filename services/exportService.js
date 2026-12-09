@@ -8,6 +8,8 @@ const { readJson, writeJson } = require("./jsonService");
 const { buildDocumentationPlan, summarizeExportEntries } = require("./documentationPlanService");
 const { generateInhaltsverzeichnis } = require("./pdfService");
 const { DEVICE_LIST_PDF_VERSION } = require("./geraetelistenService");
+const { filterExportGeraetelisten } = require('./documentationPlanService');
+const { deviceDatasheetReferences } = require('./deviceDatasheetReferenceService');
 const { brandschutzPhotosRelevant, inspectBrandschutzPhotos, photoWarningsFromEntries } = require("./brandschutzPhotoService");
 
 // * INFO: Sucht rekursiv alle PDF-Dateien in einem Ordner. Fehlende Ordner liefern eine leere Liste.
@@ -177,7 +179,7 @@ async function inspectPdf(filePath) {
     const seiten = pdf.getPageCount();
     let metadata = {};
     try { const parsed = JSON.parse(pdf.getSubject() || "{}"); if (parsed && typeof parsed === "object") metadata = parsed; } catch {}
-    return seiten ? { status: "vorhanden", seiten, pdfDocumentId: metadata.edoku === 1 ? metadata.id : null, pdfChapter: metadata.edoku === 1 ? metadata.chapter : null, pdfDeviceListVersion: metadata.edoku === 1 ? metadata.deviceListVersion : null } : { status: "fehlerhaft", seiten: 0, fehler: "PDF enthält keine Seiten." };
+    return seiten ? { status: "vorhanden", seiten, pdfDocumentId: metadata.edoku === 1 ? metadata.id : null, pdfChapter: metadata.edoku === 1 ? metadata.chapter : null, pdfDeviceListVersion: metadata.edoku === 1 ? metadata.deviceListVersion : null, pdfDeviceListReferences: metadata.edoku === 1 ? metadata.deviceListReferences : null } : { status: "fehlerhaft", seiten: 0, fehler: "PDF enthält keine Seiten." };
   } catch (error) {
     return { status: error.code === "ENOENT" ? "fehlt" : "fehlerhaft", seiten: 0, fehler: error.code === "ENOENT" ? "Datei nicht vorhanden." : "PDF ist nicht lesbar oder verschlüsselt." };
   }
@@ -212,6 +214,7 @@ async function buildExportliste(rootDir, projekt, matrix, exportlistePath, proje
     return inspected.get(file);
   }
   const plan = buildDocumentationPlan(matrix, geraetelisten, anhaenge, leistungsbereiche, projekt);
+  const datasheets = await deviceDatasheetReferences(rootDir, projekt, plan, filterExportGeraetelisten(geraetelisten, leistungsbereiche, projekt), anhaenge, inspect);
   const entries = [];
   let tocPath = path.join(paths.generatedPath, "Inhaltsverzeichnis.pdf");
   for (const source of sources) {
@@ -238,7 +241,8 @@ async function buildExportliste(rootDir, projekt, matrix, exportlistePath, proje
       for (const file of candidates) {
         const metadata = await inspect(file);
         if (metadata.pdfDocumentId === node.id && metadata.pdfChapter === node.displayKapitel
-          && (!node.deviceListId || metadata.pdfDeviceListVersion === DEVICE_LIST_PDF_VERSION)) identified.push(file);
+          && (!node.deviceListId || metadata.pdfDeviceListVersion === DEVICE_LIST_PDF_VERSION
+            && metadata.pdfDeviceListReferences === datasheets.get(node.deviceListId)?.fingerprint)) identified.push(file);
         else stale = true;
       }
       source = takeMatchingFile(identified, node, used);

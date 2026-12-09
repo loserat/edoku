@@ -2,7 +2,7 @@
 // evaluated independently after a bounded complete index of the original PDF.
 const {pageContent,linkedPdf}=require('./manufacturerPageService');
 const {variantProperties}=require('./genericProductEvidenceService');
-const {variantFound}=require('./productDocumentMatchingService');
+const {variantFound,hasProductIdentifier}=require('./productDocumentMatchingService');
 const CATALOGUE_POLICY='catalogue_article_rows_v1';
 const INDEX_LIMITS=Object.freeze({pages:128,chars:2000000,evidencePages:12,evidenceChars:90000,pageChars:12000,cells:1200,cellChars:12000});
 const modelKey=s=>String(s||'').normalize('NFKC').toUpperCase().replace(/[\s\u2010-\u2015-]/g,'').replace(/,/g,'.');
@@ -16,7 +16,7 @@ function urlReference(raw,id){
   return u.pathname.split('/').map(decodeURIComponent).some(segment=>skuKey(segment.replace(/\.pdf$/i,''))===skuKey(id));
  }catch{return false;}
 }
-function publicationEvidence(html,pageUrl,sourceUrl,id){
+function publicationEvidence(html,pageUrl,sourceUrl,id,options={}){
  if(!id||!urlReference(sourceUrl,id)||!linkedPdf(html,pageUrl,sourceUrl).linked)return null;
  const source=new URL(sourceUrl),part=[...source.searchParams].find(([key])=>key.toLowerCase()==='documentpartid')?.[1]||'';
  const blocks=[],stack=[];let tags=0;
@@ -33,18 +33,27 @@ function publicationEvidence(html,pageUrl,sourceUrl,id){
  const valid=blocks.flatMap(record=>{
   const block=record.html;
   if(!linkedPdf(block,pageUrl,sourceUrl).linked)return [];
-  const text=pageContent(block).replace(/\s+/g,' ');
+  const visible=pageContent(block),text=visible.replace(/\s+/g,' ');
   const ids=[...text.matchAll(/\b(?:ID|Dokument(?:nummer|\s*ID)|Document\s*(?:ID|number)|Reference)\s*:\s*([a-z0-9][a-z0-9._/-]{1,79})\b/gi)].map(m=>m[1]);
-  if(ids.length!==1||skuKey(ids[0])!==skuKey(id)||! /\b(?:Katalog|Catalogue|Catalog|Catalogo)\b/i.test(text))return [];
+  if(ids.length!==1||skuKey(ids[0])!==skuKey(id))return [];
+  let title;
+  if(options.kind==='datasheet'){
+   const before=visible.split(/\b(?:ID|Dokument(?:nummer|\s*ID)|Document\s*(?:ID|number)|Reference)\s*:/i)[0];
+   const lines=before.split('\n').map(s=>s.trim()).filter(s=>s&&!/^(?:PUBLIC|ÖFFENTLICH)$/i.test(s));
+   if(lines.length!==1||lines[0].length>240||!hasProductIdentifier(lines[0],options.model)||! /\b(?:data\s*sheet|datenblatt|technische\s+daten)\b/i.test(lines[0]))return [];
+   const metadata=visible.slice(before.length).split('\n').map(s=>s.trim());
+   if(!metadata.some(s=>/^(?:(?:technical|product)\s+)?data\s*sheet$|^(?:Technische Daten|(?:Produkt)?datenblatt)$/i.test(s)))return [];
+   title=lines[0];
+  }else if(! /\b(?:Katalog|Catalogue|Catalog|Catalogo)\b/i.test(text))return [];
   if(part&&!new RegExp('\\b(?:PART|Teil|Part\\s*ID)\\s*:\\s*'+escaped(part)+'(?=\\s|[,;]|$)','i').test(text))return [];
-  return [{text,bytes:Buffer.byteLength(block),start:record.start,end:record.end}];
+  return [{text,title,bytes:Buffer.byteLength(block),start:record.start,end:record.end}];
  }).sort((a,b)=>a.bytes-b.bytes);
  if(!valid.length)return null;
  // Nested wrappers share the same visible record. Distinct records with the
  // same ID are not made unique by choosing the first hit.
  const leaves=valid.filter(v=>!valid.some(other=>other!==v&&other.start>=v.start&&other.end<=v.end));
  if(leaves.length!==1)return null;
- return {id,part:part||null,policy:CATALOGUE_POLICY,kind:'manufacturer_catalogue_publication'};
+ return options.kind==='datasheet'?{id,part:part||null,title:leaves[0].title,policy:'library_datasheet_v1',kind:'manufacturer_library_datasheet'}:{id,part:part||null,policy:CATALOGUE_POLICY,kind:'manufacturer_catalogue_publication'};
 }
 const modelLabels=/^(?:Typ|Type|Modell|Model)$/i,skuLabels=/^(?:Bestell(?:nummer|\s*Nr\.?)|Artikel(?:nummer|\s*Nr\.?)|Article\s*(?:number|no\.?)|Order\s*(?:number|no\.?)|SKU|MPN|Part\s*(?:number|no\.?))$/i;
 const explicitLabel=text=>({farbe:'color',colour:'color',color:'color',breite:'width',width:'width',höhe:'height',height:'height',länge:'length',length:'length',spannung:'voltage',voltage:'voltage',leistung:'power',power:'power','ip rating':'ip',schutzart:'ip',gtin:'gtin',ean:'gtin',hersteller:'manufacturer',manufacturer:'manufacturer',brand:'manufacturer'})[text.toLocaleLowerCase('de').trim()];

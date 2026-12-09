@@ -100,7 +100,7 @@ function htmlArticleEvidence(html,wanted,text,linked){
   const raw=[...table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)];
   // Large ETIM/navigation tables without the requested identity cannot hide a
   // second matching product. Keep the strict limit for relevant tables.
-  if(raw.length>60){if(code(text(table[1])).includes(code(wanted)))return {state:'limited'};continue;}
+  if(raw.length>60){if(raw.some(row=>[...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)].some(cell=>code(text(cell[1]).trim())===code(wanted))))return {state:'limited'};continue;}
   const rows=raw.map(row=>({html:row[0],cells:[...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)].map((c,index)=>({text:text(c[1]).trim(),x:index*100}))}));
   // Catalogue tables may label the model "Bezeichnung" and include a picture
   // column. Require both the distinct description AND order-number columns;

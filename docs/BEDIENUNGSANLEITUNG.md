@@ -1,5 +1,10 @@
 # Bedienungsanleitung
 
+## Dosen im Dokumentationsumfang auswählen
+
+Unter Doku-Assistent → Einstellungen → Materialauswahl stehen zusätzlich „Schalter- und Gerätedosen“ (z. B. KAISER, PRIMO) sowie „Abzweig- und Verbindungsdosen“ (z. B. Spelsberg, WISKA, Hensel). Ein Häkchen bedeutet **nicht dokumentieren**. Beide sind zunächst abgewählt. Auswahl speichern; neue Übernahmen, Recherche und neu erzeugte Gerätelisten folgen dieser Auswahl. Bereits gespeicherte Positionen, Dateien und Freigaben bleiben erhalten. Zum Wiederaufnehmen die jeweilige Option abwählen und speichern; vorhandene PDF-Ausgaben bei Bedarf neu erzeugen. Brandschutz-/Funktionserhaltsdosen und aktive Geräte werden nicht pauschal ausgeschlossen.
+
+
 Im Doku-Assistenten unter **Dokumentationsumfang** Verbindungsklemmen, Kabel/Leitungen und Befestigungsmaterial projektbezogen ausnehmen und speichern. Dies steuert neue Übernahme, Recherche und erzeugte Gerätelisten; vorhandene Daten und Freigaben bleiben erhalten. [Details und Aktivierungsstand](DOKU_ASSISTENT.md).
 
 Neuer Quellstand 0.2.0-beta.6: [Projekte starten inhaltlich leer](DOKU_ASSISTENT.md). Bestehende Projekte bleiben erhalten; den tatsächlich aktivierten lokalen Stand beachten.
@@ -132,7 +137,7 @@ Die **Summenansicht** zeigt die Listenübersicht. Ihr Zähler in der Seitenauswa
 
 **LV-Position anzeigen:** In der jeweiligen Liste das Drei-Punkte-Menü öffnen und **LV-Position anzeigen** abwählen. Das blendet die Spalte nur am Bildschirm aus. Die Einstellung gilt pro Konto, Projekt und Liste in diesem Browser; ohne verfügbaren Browserspeicher nur bis zum Neuladen. LV-Werte bleiben gespeichert und die PDF-Ausgabe unverändert. Zum Bearbeiten der LV-Werte die Spalte wieder einblenden.
 
-**Kunden-PDF:** Neu erzeugte Gerätelisten zeigen nur Hersteller und Typ. Strukturierte EAN/GTIN und Bestell-/Artikelnummern erscheinen als zusätzliche Spalten, wenn vorhanden. Beschreibungen, Einbaustatus, interne Quellen, System-/LV-Angaben und Unterlagenverweise bleiben außerhalb des Kunden-PDFs. Die gespeicherten Angaben und GUI-Verknüpfungen bleiben erhalten. Frühere erzeugte Geräte-PDFs werden als veraltet markiert; unter Export → PDF-Dokumentation die Gerätelisten neu erzeugen. Originaldateien und Freigaben bleiben erhalten.
+**Kunden-PDF:** Neu erzeugte Gerätelisten zeigen Hersteller, Typ und das zugehörige Datenblattkapitel. Strukturierte EAN/GTIN und Bestell-/Artikelnummern erscheinen als zusätzliche Spalten, wenn vorhanden. Die Spalte „Datenblatt · Kapitel“ nennt das tatsächliche Kapitel des zugeordneten, lesbaren und im aktuellen Export enthaltenen Datenblatts, identisch zum Inhaltsverzeichnis. Ohne passenden freigegebenen Bezug steht „–“; ein noch offener Vorschlag zählt nicht. Gemeinsame Originale können bei mehreren Geräten dieselbe Kapitelnummer tragen. Beschreibungen, Einbaustatus, interne Quellen und System-/LV-Angaben bleiben außerhalb des Kunden-PDFs. Verschieben, Umnummerieren, Ausschließen oder Entfernen eines verknüpften Datenblatts macht die bisher erzeugte Geräteliste veraltet. Dann die Gerätelisten unter Export → PDF-Dokumentation neu erzeugen. Die gespeicherten Angaben und GUI-Verknüpfungen bleiben erhalten. Frühere erzeugte Geräte-PDFs werden als veraltet markiert; unter Export → PDF-Dokumentation die Gerätelisten neu erzeugen. Originaldateien und Freigaben bleiben erhalten.
 
 ## 7. Anhänge und Nachweise verwalten
 
@@ -549,3 +554,8 @@ Neu strukturierte GTIN erscheint nur mit Zuordnung „Produkt“ im Kunden-Gerä
 ### Datenblätter aus Herstellerkatalogen
 
 Ein vorgeschlagener Herstellerkatalog bleibt als vollständiges Original erhalten. Unter „Dateien prüfen“ startet die Vorschau auf einer belegten Artikel-Fundseite. Mit den Fundseiten-Schaltflächen direkt zur nächsten relevanten Seite springen; die normale Navigation zeigt weiterhin alle Originalseiten. Die technische Prüfung bezieht sich auf die genannten Artikelzeilen. Quelle, Artikelzuordnung und Datei selbst prüfen und erst dann diese einzelne Datei freigeben. Bei einem übergebenen Browserbeleg muss zusätzlich die Herkunft anhand der Herstellerseite und des Original-Links bestätigt werden. Ein Katalogvorschlag kann mehrere bereits bestätigte Gerätepositionen abdecken.
+
+
+### Bibliotheks-Datenblätter
+
+Herstellerbibliotheken können eine eigene Datenblattkarte mit Dokumentnummer und Typ bereitstellen. In der Einzelprüfung zeigt „Quelle“ die gebundene Dokumentnummer und bei vollständiger technischer Auswertung die gelesene Seitenzahl. Quelle, Original-PDF und richtige Gerätezuordnung selbst prüfen. Eine technische Vollständigkeitsmeldung bestätigt weder den tatsächlichen Einbau noch eine fachliche Abnahme. Browserbelege benötigen weiterhin die zusätzliche manuelle Quellenbestätigung. Jede neue Datei einzeln freigeben.

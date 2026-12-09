@@ -40,7 +40,7 @@ test('Gerätelisten: nur Hersteller/Typ und vorhandene strukturierte Kennungen, 
   for(const expected of ['Hersteller','Typ','EAN','Bestellnummer','ABB','S2C-H10','4016779600000','2CDS200912R0001','MEG1010-9019'])assert.ok(all.includes(expected),expected);
   for(const forbidden of ['INTERNAL-','Einbau nicht belegt','Beschreibung','LV-Pos.','Spannung','Pos.'])assert.ok(!all.includes(forbidden),forbidden);
   assert.equal(JSON.stringify(lists),before);
-  const doc=await PDFDocument.load(await fs.readFile(files[0]));assert.equal(JSON.parse(doc.getSubject()).deviceListVersion,5);
+  const doc=await PDFDocument.load(await fs.readFile(files[0]));assert.equal(JSON.parse(doc.getSubject()).deviceListVersion,6);
   const original=await fs.readFile(files[0]);
   doc.setSubject(JSON.stringify({...JSON.parse(doc.getSubject()),deviceListVersion:3}));await fs.writeFile(files[0],await doc.save());
   const exportPath=path.join(root,'exportliste.json'),build=require('../services/exportService').buildExportliste;

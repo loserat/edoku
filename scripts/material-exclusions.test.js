@@ -55,11 +55,32 @@ test('Alte Auswahl bleibt wirksam; ältere Clients setzen neue Gruppen nicht zur
  legacy.assistantMaterialPolicy.exclusions.privateNote='behalten';const stored=JSON.stringify(legacy);assert.equal(rules.effective(legacy).exclusions.privateNote,undefined);assert.equal(JSON.stringify(legacy),stored);delete legacy.assistantMaterialPolicy.exclusions.privateNote;
  const effective=rules.effective(legacy);assert.equal(effective.exclusions.distributionTerminals,true);assert.equal(effective.exclusions.screwFuses,false);assert.equal(JSON.stringify(legacy),before);
  const source={actor:'test',source:'test',evidence:{sourceQuote:'Kabelschuhe ausnehmen'}};
- assert.equal(rules.save(legacy,{...effective.exclusions,cableLugsAndConnectors:true},source),true);assert.equal(legacy.assistantMaterialPolicy.version,2);
+ assert.equal(rules.save(legacy,{...effective.exclusions,cableLugsAndConnectors:true},source),true);assert.equal(legacy.assistantMaterialPolicy.version,3);
  rules.save(legacy,{connectionTerminals:false,cablesAndWires:false,fasteningMaterial:false},source);
  assert.equal(legacy.assistantMaterialPolicy.exclusions.cableLugsAndConnectors,true);assert.equal(legacy.assistantMaterialPolicy.exclusions.distributionTerminals,true);
  assert.equal(legacy.assistantMaterialHistory.length,2);
  assert.throws(()=>rules.effective({assistantMaterialPolicy:{version:2,exclusions:{connectionTerminals:true}}}),e=>e.apiCode==='MATERIAL_POLICY_INVALID');
+});
+test('Dosen werden ausdrücklich und getrennt erkannt; Marken, aktive Geräte und Brandschutz bleiben geschützt',()=>{
+ const cases=[
+  [{hersteller:'KAISER',typ:'1555-04',beschreibung:'Geräte-Verbindungsdose 60/66'},'deviceBoxes'],
+  [{hersteller:'PRIMO',typ:'P-100',beschreibung:'Betonbau-Gerätedose'},'deviceBoxes'],
+  [{typ:'Schalter-/Gerätedose'},'deviceBoxes'],[{typ:'Unterputzdose'},'deviceBoxes'],[{typ:'Hohlwand-Geräte-Verbindungsdose'},'deviceBoxes'],
+  [{hersteller:'Spelsberg',typ:'Mini 25-L/w',beschreibung:'Abzweigdose'},'junctionBoxes'],
+  [{hersteller:'WISKA',typ:'COMBI 308',beschreibung:'WISKA Verbindungsdose IP66'},'junctionBoxes'],
+  [{hersteller:'Hensel',typ:'DK 0200',beschreibung:'Kabelabzweigkasten'},'junctionBoxes'],
+  [{typ:'Abzweigkästen'},'junctionBoxes']
+ ];
+ for(const [row,key]of cases){assert.equal(rules.classify(row),key,JSON.stringify(row));assert.equal(rules.excluded(row,{assistantMaterialPolicy:{version:3,exclusions:{...none,[key]:true}}}),key);assert.equal(rules.excluded(row,{assistantMaterialPolicy:{version:3,exclusions:none}}),null);}
+ for(const row of [{hersteller:'KAISER',typ:'1555-04'},{hersteller:'PRIMO',typ:'X'},{hersteller:'Spelsberg',typ:'AK 09',beschreibung:'Unterverteilung'},{hersteller:'Hensel',typ:'Klemmenkasten'},{typ:'Brandschutz-Gerätedose'},{typ:'Abzweigdose mit Funktionserhalt E90'},{typ:'Abzweigkasten mit Steuerung'},{typ:'Messgerät für Abzweigdosen'}])assert.equal(rules.classify(row),null,JSON.stringify(row));
+});
+test('Regelversion 2 wird lesend bewahrt; ausgelassene neue Optionen bleiben in alten Clients erhalten',()=>{
+ const v2={assistantMaterialPolicy:{version:2,exclusions:Object.fromEntries(rules.v2Keys.map(k=>[k,false]))}},snapshot=JSON.stringify(v2),source={actor:'test',source:'test',evidence:{selection:'synthetic'}};
+ assert.equal(rules.effective(v2).exclusions.deviceBoxes,false);assert.equal(rules.effective(v2).exclusions.junctionBoxes,false);assert.equal(JSON.stringify(v2),snapshot);
+ rules.save(v2,{deviceBoxes:true},source);assert.equal(v2.assistantMaterialPolicy.version,3);assert.equal(v2.assistantMaterialPolicy.exclusions.junctionBoxes,false);
+ rules.save(v2,{connectionTerminals:true,cablesAndWires:false,fasteningMaterial:false},source);assert.equal(v2.assistantMaterialPolicy.exclusions.deviceBoxes,true);
+ assert.throws(()=>rules.effective({assistantMaterialPolicy:{version:2,exclusions:{...v2.assistantMaterialPolicy.exclusions,junctionBoxes:'true'}}}),e=>e.apiCode==='MATERIAL_POLICY_INVALID');
+ assert.throws(()=>rules.effective({assistantMaterialPolicy:{version:3,exclusions:Object.fromEntries(rules.v2Keys.map(k=>[k,false]))}}),e=>e.apiCode==='MATERIAL_POLICY_INVALID');
 });
 async function setup({many=false,explicit=true,noJob=false}={}){
  const f=await fixture({setup:async({root})=>{
@@ -157,12 +178,49 @@ test('GUI zeigt alle Materialgruppen und speichert mit CSRF/Version, auch ohne A
  const f=await setup({explicit:false,noJob:true});try{
   const cookies=new Map();const browser=async(route,options={})=>{const r=await fetch(f.base+route,{redirect:'manual',...options,headers:{Cookie:[...cookies].map(([k,v])=>k+'='+v).join('; '),...options.headers}});for(const line of r.headers.getSetCookie()){const pair=line.split(';')[0],i=pair.indexOf('=');cookies.set(pair.slice(0,i),pair.slice(i+1));}return r;};
   let html=await(await browser('/login')).text(),csrf=html.match(/name="csrf-token" content="([a-f0-9]+)"/)[1];assert.equal((await browser('/login',{method:'POST',body:new URLSearchParams({email:'alice',password:f.password,_csrf:csrf})})).status,302);
-  html=await(await browser('/assistent')).text();assert.match(html,/Verbindungsklemmen \(z\. B\. WAGO\)/);assert.match(html,/Kabel und Leitungen/);assert.match(html,/Befestigungsmaterial/);
+  html=await(await browser('/assistent')).text();assert.match(html,/Verbindungsklemmen \(z\. B\. WAGO\)/);assert.match(html,/Kabel und Leitungen/);assert.match(html,/Befestigungsmaterial/);assert.match(html,/Schalter- und Gerätedosen/);assert.match(html,/Abzweig- und Verbindungsdosen/);assert.match(html,/name="materialPolicyFormVersion" value="3"/);
   for(const key of rules.keys)assert.match(html,new RegExp('name="'+key+'"'));assert.doesNotMatch(html,/name="manual_consumable"/);
   csrf=html.match(/name="csrf-token" content="([a-f0-9]+)"/)[1];const revision='"'+store.projectDataRevision(f.root,'alice','same')+'"',before=await readJson(f.files.geraetelisten);
   assert.equal((await browser('/assistent/materialregeln',{method:'POST',body:new URLSearchParams({projectId:'same',revision})})).status,403);
   const r=await browser('/assistent/materialregeln',{method:'POST',body:new URLSearchParams({_csrf:csrf,projectId:'same',revision,materialPolicyFormVersion:'2',connectionTerminals:'on',cablesAndWires:'on',fasteningMaterial:'on'})});assert.equal(r.status,302);
   const project=await readJson(f.files.projekt);assert.deepEqual(project.assistantMaterialPolicy.exclusions,{...all,distributionTerminals:false});assert.equal(project.assistantMaterialHistory[0].source,'manual_gui');assert.deepEqual(await readJson(f.files.geraetelisten),before);
   assert.equal((await browser('/assistent/materialregeln',{method:'POST',body:new URLSearchParams({_csrf:csrf,projectId:'same',revision})})).status,412);
+  const currentRevision=()=>JSON.stringify(store.projectDataRevision(f.root,'alice','same'));
+  const choose=await browser('/assistent/materialregeln',{method:'POST',body:new URLSearchParams({_csrf:csrf,projectId:'same',revision:currentRevision(),materialPolicyFormVersion:'3',connectionTerminals:'on',cablesAndWires:'on',fasteningMaterial:'on',deviceBoxes:'on',junctionBoxes:'on'})});assert.equal(choose.status,302);
+  assert.equal((await readJson(f.files.projekt)).assistantMaterialPolicy.version,3);
+  const oldTab=await browser('/assistent/materialregeln',{method:'POST',body:new URLSearchParams({_csrf:csrf,projectId:'same',revision:currentRevision(),materialPolicyFormVersion:'2',connectionTerminals:'on',cablesAndWires:'on',fasteningMaterial:'on'})});assert.equal(oldTab.status,302);
+  const retained=(await readJson(f.files.projekt)).assistantMaterialPolicy.exclusions;assert.equal(retained.deviceBoxes,true);assert.equal(retained.junctionBoxes,true);assert.deepEqual(await readJson(f.files.geraetelisten),before);
+
  }finally{await f.cleanup();}
+});
+test('Dosenwahl über API/MCP: Recherche, Import und PDF folgen getrennt der Auswahl; Freigabe und Originalpositionen bleiben',async()=>{
+ const f=await setup({explicit:false}),client=mcpClient(f.base,f.token,true);try{
+  const lists=await readJson(f.files.geraetelisten);lists[0].positionen.push(
+   {pos:6,hersteller:'KAISER',typ:'BOX-DEVICE',beschreibung:'Gerätedose'},
+   {pos:7,hersteller:'PRIMO',typ:'BOX-DEVICE-2',beschreibung:'Hohlwanddose'},
+   {pos:8,hersteller:'Spelsberg',typ:'BOX-JUNCTION',beschreibung:'Abzweigdose'},
+   {pos:9,hersteller:'WISKA',typ:'BOX-JUNCTION-2',beschreibung:'Verbindungsdose'},
+   {pos:10,hersteller:'Hensel',typ:'BOX-TECHNICAL',beschreibung:'Klemmenkasten'},
+   {pos:11,hersteller:'KAISER',typ:'BOX-FIRE',beschreibung:'Brandschutz-Gerätedose'});await writeJson(f.files.geraetelisten,lists);
+  const pdf=await require('pdf-lib').PDFDocument.create();pdf.addPage().drawText('SYNTHETIC BOX ORIGINAL');
+  const ref={listId:'devices',position:6,manufacturer:'KAISER',model:'BOX-DEVICE'};
+  const doc=await f.assistant.propose('alice',f.job.id,{title:'Synthetische Gerätedose',category:'Datenblätter',sourceLabel:'Künstliche Testquelle',reason:'Vorhandene Einzelentscheidung schützen.',deviceReferences:[ref]},{buffer:Buffer.from(await pdf.save()),originalName:'box-synthetic.pdf'});
+  // Viewing/approval only in this artificial test project.
+  await f.assistant.content('alice',f.job.id,doc.id);f.assistant.viewed('alice',f.job.id,doc.id,doc.sha256);
+  await f.assistant.approve('alice',f.job.id,doc.id,{reviewed:'on',sha256:doc.sha256,revision:store.projectDataRevision(f.root,'alice','same'),metadata:{title:doc.title,category:doc.category}});
+  const before=await readJson(f.files.geraetelisten),approved=f.db.prepare('SELECT * FROM document_proposals WHERE id=?').get(doc.id),attachments=await readJson(f.files.anhaenge);
+  await client.initialize();
+  const select=async values=>{const r=(await client.rpc('tools/call',{name:'edoku_start_workflow',arguments:{projectId:'same',etag:'"'+store.projectDataRevision(f.root,'alice','same')+'"',input:{jobId:f.job.id,materialExclusions:values,evidence:{sourceLabel:'Synthetischer Benutzerauftrag',sourceQuote:'Gerätedosen und Abzweigdosen getrennt ausnehmen.'}}}})).result;assert.ok(!r.isError,JSON.stringify(r));};
+  await select({...none,deviceBoxes:true});let project=await readJson(f.files.projekt);assert.equal(project.assistantMaterialPolicy.exclusions.junctionBoxes,false);
+  let coverage=await f.request('/projects/same/datasheet-coverage?limit=1');assert.equal(coverage.data.data.summary.excludedPositions,2);
+  const revision=()=>store.projectDataRevision(f.root,'alice','same');
+  const blocked=await f.request('/projects/same/device-lists/devices/positions',{method:'POST',headers:{'If-Match':'"'+revision()+'"'},body:{hersteller:'KAISER',typ:'NEW',beschreibung:'Gerätedose'}});assert.equal(blocked.status,409);assert.equal(blocked.data.error.code,'DOCUMENTATION_MATERIAL_EXCLUDED');
+  await select({...none,deviceBoxes:true,junctionBoxes:true});project=await readJson(f.files.projekt);coverage=await f.request('/projects/same/datasheet-coverage?limit=1');assert.equal(coverage.data.data.summary.excludedPositions,4);
+  const finder=require('../services/manufacturerLinkService').createManufacturerLinkService(f.root,{sourceLoader:async()=>{throw Error('Excluded box must not download');}});assert.equal((await finder.inspect('alice','same',f.job.id,{listId:'devices',position:8,manufacturerPageUrl:'https://manufacturer.example/box'})).state,'excluded');
+  const projected=filterExportGeraetelisten(before,{aktiv:[area]},project);assert.deepEqual(projected[0].positionen.map(r=>r.pos),[1,2,3,4,5,10,11]);
+  const data=await require('../services/projectWorkspaceService').loadProjectWorkspace(f.root,'alice','same');const outputs=await require('../services/pdfService').generateGeraetelisten(f.root,data.projekt,data.geraetelisten,data.systemSettings,data.matrix,data.leistungsbereiche,data.anhaenge);assert.equal(outputs.length,1);
+  const parsed=await require('../services/productDocumentVerificationService').extractPdf(typeof outputs[0]==='string'?outputs[0]:outputs[0].filePath);const text=parsed.pages.map(p=>p.text).join(' ');assert.ok(!text.includes('BOX-DEVICE')&&!text.includes('BOX-JUNCTION'));assert.ok(text.includes('BOX-TECHNICAL')&&text.includes('BOX-FIRE'));
+  assert.deepEqual(await readJson(f.files.geraetelisten),before);assert.deepEqual(await readJson(f.files.anhaenge),attachments);assert.deepEqual(f.db.prepare('SELECT * FROM document_proposals WHERE id=?').get(doc.id),approved);
+  await select({...none});project=await readJson(f.files.projekt);assert.equal(filterExportGeraetelisten(before,{aktiv:[area]},project)[0].positionen.length,11);assert.deepEqual(await readJson(f.files.geraetelisten),before);
+ }finally{await client.close();await f.cleanup();}
 });

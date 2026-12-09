@@ -169,7 +169,9 @@ for (const documentArea of [area, "Brandschutzabschottungen"]) test("Anleitung, 
     const pdf = await loading.promise;
     try {
       const text = (await (await pdf.getPage(1)).getTextContent()).items.map(item => item.str).join(" ");
-      assert.doesNotMatch(text, /Anleitung|Datenblatt|Kap\./);
+      const sheetChapter = buildDocumentationPlan([], lists, attachments, { aktiv: [area] }, project).find(entry => entry.attachmentId === position.datenblattId)?.displayKapitel;
+      assert.ok(sheetChapter); assert.match(text, /Datenblatt · Kapitel/); assert.ok(text.includes(sheetChapter));
+      assert.doesNotMatch(text, /Anleitung|Kap\./);
       assert.doesNotMatch(text, /INTERNE_QUELLE_TEST|quelle\.example|Bemerkung|Spannung|Leistung|230 V|125 W/);
     } finally { await loading.destroy(); }
     const html = await ejs.renderFile(path.join(__dirname, "../views/geraetelisten.ejs"), { active: "geraetelisten", user: { name: "Test", role: "systemadmin" }, cspNonce: "synthetic", flash: {}, csrfToken: "synthetic", jsonForHtml,

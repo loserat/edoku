@@ -1,4 +1,6 @@
 const rules = [
+  [/PDF_FULL_|LIBRARY_PDF_INCOMPLETE/i,'PDF_FULL_READ_LIMIT','technical','maintainer','Vollständige begrenzte PDF-Auswertung prüfen; Text- oder Tabellenkürzung nicht als vollständige Prüfung behandeln.'],
+  [/LIBRARY_(?:PDF_)?PUBLICATION_/i,'LIBRARY_PUBLICATION_UNCONFIRMED','source','agent','Eigene veröffentlichte Datenblattkarte, Dokument-ID, Titelmodell, Originalanker und identische PDF-Dokumentköpfe prüfen; keine Nachbarkarte oder Katalogumdeutung.'],
   [/CATALOGUE_(?:INDEX|OUTPUT|PAGE|EVIDENCE|LAYOUT|FILE|TARGET)/i,'CATALOGUE_LIMIT','technical','maintainer','Begrenzte Katalogindexierung oder eigene Originalunterlage gezielt prüfen; Fundseiten nicht als vollständige Dokumentprüfung darstellen.'],
   [/CATALOGUE_PUBLICATION_UNCONFIRMED/i,'CATALOGUE_PUBLICATION_UNCONFIRMED','source','agent','Veröffentlichte Katalog-ID, eigene Dokumentkarte und tatsächlich verlinktes Original-PDF belegen; Suchparameter allein genügt nicht.'],
   [/PDF_ENCRYPTED|PDF_INVALID|PDF_PAGE_LIMIT/i,'PDF_INTAKE_UNSUPPORTED','technical','maintainer','Unverändertes Original im Vorschlags-/Exportleser nicht unterstützt. Regulär lesbare Herstellerunterlage verwenden; keine Verschlüsselung ignorieren oder Originale umschreiben.'],
