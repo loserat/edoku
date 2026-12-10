@@ -29,6 +29,25 @@ function findArticleEvidence(pages,wanted,{allowIdentityOnly=false}={}){
   // uniqueness if part of the geometric table has been omitted.
   if(!page.tableLayoutTruncated){
    const rows=page.tableLines||String(page.text||'').split('\n').map(line=>({cells:line.trim().split(/\s{2,}|\t+/).map((text,index)=>({text,x:index*100}))}));
+   // A two-line order table may place the barcode suffix into the order-number
+   // cell. Keep its explicit model/description/SKU columns, but never invent a
+   // full GTIN from the abbreviated barcode or borrow a neighbouring row.
+   for(let i=0;i<rows.length-2;i++){
+    const h=rows[i].cells,sub=rows[i+1].cells;
+    if(h.length!==5||normalize(h[0].text)!=='kurzbezeichnung'||normalize(h[1].text)!=='bezeichnung'||normalize(h[2].text)!=='erzeugnis nr'||!sub.some(c=>normalize(c.text)==='ean'&&c.x>h[2].x))continue;
+    const matches=[];let started=false;
+    for(let j=i+2;j<Math.min(rows.length,i+62);j++){
+     const c=rows[j].cells;
+     if(c.length!==5||c.slice(0,3).some((cell,n)=>Math.abs(cell.x-h[n].x)>3)){if(started)break;continue;}
+     started=true;
+     const sku=c[2].text.trim().match(/^([a-z0-9][a-z0-9._/-]{2,79})\s+\d{4,6}\s+\d$/i)?.[1];
+     if(code(c[0].text)!==expected)continue;
+     if(!sku){limited=true;continue;}
+     matches.push({model:c[0].text.trim(),sku,description:c[1].text.trim()});
+    }
+    if(matches.length>1)ambiguous=true;
+    if(matches.length===1)collect(matches[0],page.page,'labeled_order_barcode_row');
+   }
    for(let i=0;i<rows.length;i++){
     const header=rows[i].cells,keys=header.map(c=>field(c.text));
     if(keys.length<2||keys.length>16||keys.some(k=>!k)||new Set(keys).size!==keys.length||!keys.some(k=>identity.has(k)))continue;

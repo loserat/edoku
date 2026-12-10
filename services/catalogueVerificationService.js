@@ -40,7 +40,7 @@ function publicationEvidence(html,pageUrl,sourceUrl,id,options={}){
   if(options.kind==='datasheet'){
    const before=visible.split(/\b(?:ID|Dokument(?:nummer|\s*ID)|Document\s*(?:ID|number)|Reference)\s*:/i)[0];
    const lines=before.split('\n').map(s=>s.trim()).filter(s=>s&&!/^(?:PUBLIC|ÖFFENTLICH)$/i.test(s));
-   if(lines.length!==1||lines[0].length>240||!hasProductIdentifier(lines[0],options.model)||! /\b(?:data\s*sheet|datenblatt|technische\s+daten)\b/i.test(lines[0]))return [];
+   if(lines.length!==1||lines[0].length>240||!hasProductIdentifier(lines[0],options.model)||! /\b(?:data\s*sheet|technical\s+data|datenblatt|technische\s+daten)\b/i.test(lines[0]))return [];
    const metadata=visible.slice(before.length).split('\n').map(s=>s.trim());
    if(!metadata.some(s=>/^(?:(?:technical|product)\s+)?data\s*sheet$|^(?:Technische Daten|(?:Produkt)?datenblatt)$/i.test(s)))return [];
    title=lines[0];

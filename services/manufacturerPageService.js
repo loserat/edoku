@@ -163,6 +163,8 @@ function productFragment(html,pageUrl){
 }
 function pageEvidence({html,pageUrl,sourceUrl,model,documentModel,manufacturer,storedArticleNumber,storedProductGtin}){
  const clean=cleanHtml(html),text=pageContent(html),wanted=documentModel||model;
+ const compound=!documentModel&&require('./compoundProductHeaderService').identify({html:clean,pageUrl,sourceUrl,model,manufacturer,storedArticleNumber,storedProductGtin},{text:pageContent,linked:linkedPdf});
+ if(compound)return {...compound,text};
  const retained=!documentModel&&require('./articlePageIdentityService').identify({html:clean,pageUrl,sourceUrl,model,manufacturer,storedArticleNumber,storedProductGtin},{text:pageContent,linked:linkedPdf});
  if(retained)return {...retained,text};
  const ownHeader=require('./selectedProductHeaderService').identify({html:clean,pageUrl,sourceUrl,model:wanted,manufacturer,storedArticleNumber,storedProductGtin},{text:pageContent,linked:linkedPdf});

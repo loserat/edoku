@@ -1,8 +1,17 @@
 # Versionierung
 
+## 0.8.29 – Bibliotheksdatenblätter und eindeutige Artikelköpfe
+
+Die Produktprüfung V29 erkennt eigene Bibliothekskarten mit „Technical Data“ und ältere seitengebundene Dokument-/Modellköpfe. Eine veröffentlichte Modellliste muss vollständig mit dem Original übereinstimmen; eigene Artikelzeilen bleiben zusätzlich erforderlich. Der vollständige Leser erhält breite Diagrammzeilen innerhalb der unveränderten Gesamtgrenzen von 64 Seiten, 90.000 Textzeichen und 1.200 Tabellenzellen; gekürzte Auswertungen bleiben gesperrt.
+
+OBO-Typ-/Artikel-/GTIN-Köpfe bleiben auch mit Layout-Hüllen und leeren Kopierknöpfen gebunden. Eine reine Maßtrenner-Schreibweise benötigt zusätzlich identische gespeicherte Bestellnummer und Produkt-GTIN sowie den eigenen veröffentlichten PDF-Pfad. DEHN-Bestandsbezeichnungen mit angehängter Bestellnummer werden nur bei exakt getrennt belegtem Typ und identischer Nummer in Herstellerseite und Original erkannt. Fehlende Zusätze werden nicht ergänzt; insbesondere bleibt eine unbestätigte FM-Ausführung offen.
+
+Keine Gerätewerte, Originale, Konten oder Freigaben werden migriert oder überschrieben. Jede neue Datei bleibt ein Vorschlag zur manuellen GUI-Einzelprüfung. Herstellerlinks V11, HTTP-API 3.39.0, MCP 3.40.0, Aufgabenvertrag 2.14 und Datenbankschema unverändert. Veröffentlichung und Online-Aktivierung bleiben eigene Schritte.
+
+
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.26` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.29` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.39.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.40.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
@@ -11,12 +20,12 @@
 | Datenblatt-Fehlerfolge | `datasheet_recovery_v1` | `services/datasheetRecoveryService.js` |
 | Kandidatenauswahl | `article_candidate_decisions_v1` | `services/articleCandidateService.js` |
 | Belegabgleich | `article_evidence_review_v1` | `services/articleRecoveryService.js` |
-| Herstellerlinks | `manufacturer_link_discovery_v9` | `services/manufacturerLinkService.js` |
+| Herstellerlinks | `manufacturer_link_discovery_v11` | `services/manufacturerLinkService.js` |
 | Fortschritt | `documentation_inputs_v3` | `services/documentationProgressService.js` |
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v27` | `services/productDocumentVerificationService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v29` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
-| Materialauswahl | `documentation_material_exclusions_v4` | `services/documentationMaterialPolicy.js` |
+| Materialauswahl | `documentation_material_exclusions_v5` | `services/documentationMaterialPolicy.js` |
 | Geräte-PDF | `6` | `services/geraetelistenService.js`; Kapitelbezug-Prüfwert im erzeugten PDF |
 | Materialzuordnung | `material_dependencies_v2` | `services/materialImportService.js` |
 

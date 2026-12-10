@@ -10,7 +10,7 @@ try{
  const data=new Uint8Array(await fs.readFile(process.argv[2]));
  const task=getDocument({data,verbosity:0,disableFontFace:true,useSystemFonts:false,isEvalSupported:false,enableXfa:false,useWasm:false,useWorkerFetch:false,standardFontDataUrl:path.join(base,'standard_fonts')+path.sep,cMapUrl:path.join(base,'cmaps')+path.sep,cMapPacked:true});
  const pdf=await task.promise,metadata=await pdf.getMetadata().catch(()=>({})),documentTitle=String(metadata.info?.Title||'').slice(0,200),pages=[],totalPages=pdf.numPages;let chars=0,truncated=false;
- const layoutBudget={cells:1200,chars:extended?90000:12000},layoutReader=require('../pdfTableLayoutService');
+ const layoutBudget={cells:1200,chars:extended?90000:12000,...(extended?{rowCells:1200}:{})},layoutReader=require('../pdfTableLayoutService');
  if(extended&&totalPages>pageLimit){await task.destroy();process.stdout.write(JSON.stringify({pages:[],totalPages,truncated:true,error:'PDF_FULL_PAGE_LIMIT'}));process.exit(0);}
  for(let n=1;n<=Math.min(pdf.numPages,pageLimit)&&chars<90000;n++){
   const page=await pdf.getPage(n),content=await page.getTextContent();let text='';

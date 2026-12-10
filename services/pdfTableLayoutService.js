@@ -19,8 +19,8 @@ function tableLines(items,budget={cells:1200,chars:12000}){
    if(last&&gap>=-1&&gap<=8){last.text+=' '+cell.text;last.width=cell.x+cell.width-last.x;if(last.text.length>300)truncated=true;}
    else cells.push({...cell});
   }
-  if(cells.length>20)truncated=true;
-  return {cells:cells.slice(0,20).map(({text,x})=>({text,x:Math.round(x*100)/100}))};
+  if(cells.length>(budget.rowCells||20))truncated=true;
+  return {cells:cells.slice(0,budget.rowCells||20).map(({text,x})=>({text,x:Math.round(x*100)/100}))};
  });
  return {truncated,lines};
 }

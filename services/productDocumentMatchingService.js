@@ -263,7 +263,7 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
   const modelCodeConflict=modelCodes.length>0&&!/^\d+$/.test(t.documentModel||t.model)&&!modelCodes.some(value=>plain(value)===plain(t.documentModel||t.model));
   let evidence,via='pdf_article';
   const familyHeader=t.familyDocument&&pages.some(p=>[...p.text.split('\n'),...(p.tableLines||[]).filter(row=>row.cells.length===1).map(row=>row.cells[0].text)].some(line=>plain(line.replace(/\bsystem\b/gi,'')).replaceAll(plain(t.familyDocument.manufacturer),'')===t.familyDocument.family));
-  const generic=(t.pageArticleConfirmed||familyHeader)&&sourceLinked&&!manual&&!truncated?(t.familyDocument?familyTableEvidence(pages,t):require('./genericProductEvidenceService').findArticleEvidence(pages,t.documentModel||t.model)):{state:'not_found'};
+  const generic=(t.pageArticleConfirmed||familyHeader)&&sourceLinked&&!manual&&!truncated?(t.pageArticleNumber?require('./compoundProductHeaderService').originalEvidence(pages,t):t.familyDocument?familyTableEvidence(pages,t):require('./genericProductEvidenceService').findArticleEvidence(pages,t.documentModel||t.model)):{state:'not_found'};
   if(generic.state==='matched'){evidence=generic.evidence;via=evidence.strategy==='labeled_property_block'?'pdf_article':evidence.strategy==='labeled_product_column'?'pdf_product_column':'pdf_article_table';}
   for(const p of pages){
    if(evidence||['ambiguous','limited'].includes(generic.state))break;

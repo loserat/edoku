@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.29 – Bibliotheksdatenblätter und eindeutige Artikelköpfe
+
+Die Produktprüfung V29 erkennt eigene Bibliothekskarten mit „Technical Data“ und ältere seitengebundene Dokument-/Modellköpfe. Eine veröffentlichte Modellliste muss vollständig mit dem Original übereinstimmen; eigene Artikelzeilen bleiben zusätzlich erforderlich. Der vollständige Leser erhält breite Diagrammzeilen innerhalb der unveränderten Gesamtgrenzen von 64 Seiten, 90.000 Textzeichen und 1.200 Tabellenzellen; gekürzte Auswertungen bleiben gesperrt.
+
+OBO-Typ-/Artikel-/GTIN-Köpfe bleiben auch mit Layout-Hüllen und leeren Kopierknöpfen gebunden. Eine reine Maßtrenner-Schreibweise benötigt zusätzlich identische gespeicherte Bestellnummer und Produkt-GTIN sowie den eigenen veröffentlichten PDF-Pfad. DEHN-Bestandsbezeichnungen mit angehängter Bestellnummer werden nur bei exakt getrennt belegtem Typ und identischer Nummer in Herstellerseite und Original erkannt. Fehlende Zusätze werden nicht ergänzt; insbesondere bleibt eine unbestätigte FM-Ausführung offen.
+
+Keine Gerätewerte, Originale, Konten oder Freigaben werden migriert oder überschrieben. Jede neue Datei bleibt ein Vorschlag zur manuellen GUI-Einzelprüfung. Herstellerlinks V11, HTTP-API 3.39.0, MCP 3.40.0, Aufgabenvertrag 2.14 und Datenbankschema unverändert. Veröffentlichung und Online-Aktivierung bleiben eigene Schritte.
+
+
 ## 0.8.28 – Gemeinsamer Prüfplatz und kurze Recherchegrundregeln
 
 „Dateien prüfen“ bündelt fertige Dateivorschläge und vorhandene offene Quellen-/Artikelentscheidungen. Die bestehenden Prüf- und Auswahldialoge bleiben erhalten; eine Quellen- oder Artikelwahl gibt keine Datei frei. Suche und Statusfilter beziehen prüfbare Auswahlen ein. Andere Assistentenansichten führen zu diesem gemeinsamen Prüfplatz. Technische Probleme bleiben vom tatsächlichen Entscheidungsbedarf getrennt.

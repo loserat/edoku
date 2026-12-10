@@ -1,5 +1,10 @@
 # Tests
 
+## Artikelprüfung 0.8.29
+
+Die Bibliotheks- und Artikelkopfregressionen prüfen englische Technical-Data-Karten, vollständige Modelllisten, ältere Dokumentköpfe, abweichende Dokument-IDs, Nachbarartikel, Diagrammzeilen unter gemeinsamem Zellbudget, Layout-Hüllen und Quellen-/GTIN-Konflikte. Getrennte API-/MCP-Fixtures prüfen zusammengefasste Typ-/Bestellnummern gegen eigenständige PDF-Felder und erzeugen ausschließlich offene Vorschläge. Falsche Originalnummern, fehlende Zusätze, doppelte Belege und abgeschnittene Layouts müssen scheitern; Geräte, Anhänge und Sichtungsnachweise bleiben unverändert. Echte Herstelleroriginale werden zusätzlich ausschließlich in privaten getrennten Testprojekten nachgeprüft.
+
+
 ## Ausschließlich echte Datenblätter 0.8.22
 
 `datasheets-only.test.js` und die umgestellten Katalogregressionen prüfen die verbindliche Dokumentart: Katalog-/Auszugslabel und PDF-Köpfe schlagen umbenannte Datenblattbeschriftungen; Artikelkennungen wie „Catalog No.“ bleiben gültig. API/MCP erzeugen nur echte Datenblattvorschläge als pending. Unklare Dokumentart, alte Katalogparameter, historische Katalogfreigaben und neue Wiederverwendung bleiben gesperrt. Historische Dateien/Freigaben werden nicht verändert und zählen nicht als Datenblattabdeckung/-export. Getrennte Tests erhalten die regulären längeren Bibliotheks-Datenblätter. Alle Altzustände sind ausdrücklich synthetische Fixtures.

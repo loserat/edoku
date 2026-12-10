@@ -5,6 +5,39 @@ const {readJson}=require('../services/jsonService'),{dataFilesForProject}=requir
 const id='SYN-DOC2026',model='SYN-100',pageUrl='https://manufacturer.example/library',sourceUrl='https://manufacturer.example/'+id+'.pdf';
 const card=()=>`<div><div>PUBLIC</div><div>Technical data sheet (.PDF) [EN] ${model}</div><div>ID: ${id}</div><div>Data sheet</div><a href="${sourceUrl}">PDF</a></div>`;
 const target={manufacturer:'Testhersteller',model,variant:'',publisherNames:['Testhersteller']};
+test('Technical Data ist ein Datenblatttitel nur mit eigener Dokumentart, ID und vollständiger Modellliste',()=>{
+ const html=card().replace('Technical data sheet','Technical Data');
+ const record=library.publication(html,pageUrl,sourceUrl,id,[target]);assert.equal(record.id,id);assert.deepEqual(record.publishedModels,[model]);
+ assert.equal(library.publication(html.replace('Data sheet</div>','Catalogue</div>'),pageUrl,sourceUrl,id,[target]),null);
+ const list=html.replace('[EN] '+model,'[EN] '+model+', SYN-200');const publication=library.publication(list,pageUrl,sourceUrl,id,[target]);
+ const p=text=>({pages:[{page:1,text:'Technische Daten'},{page:2,text}],totalPages:2,truncated:false});
+ const own='2 '+id+' Rev. A | '+model+', SYN-200';
+ assert.equal(library.originalEvidence(p(own),[target],publication).matched,true);
+ for(const text of [own.replace('SYN-200','SYN-201'),own.replace(id,'OTHER2026'),own.replace('2 ','3 '),own.replace(model,model+'-L')])assert.equal(library.originalEvidence(p(text),[target],publication).matched,false);
+ assert.equal(library.originalEvidence(p(own),[target],record).matched,false);
+});
+test('Vollständiger Leser erhält Diagrammzeilen innerhalb desselben globalen Zellbudgets',()=>{
+ const {tableLines}=require('../services/pdfTableLayoutService');
+ const items=Array.from({length:24},(_,i)=>({str:String(i),transform:[1,0,0,1,i*20,20],width:1}));
+ const r=tableLines(items,{cells:1200,chars:90000,rowCells:1200});assert.equal(r.truncated,false);assert.equal(r.lines[0].cells.length,24);
+ assert.equal(tableLines(items,{cells:1200,chars:90000}).truncated,true);
+ assert.equal(tableLines(items,{cells:20,chars:90000,rowCells:1200}).truncated,true);
+});
+test('Eigene Bestellzeile mit abgekürztem Barcode bindet Modell und SKU, erfindet aber keine GTIN',()=>{
+ const {findArticleEvidence}=require('../services/genericProductEvidenceService');
+ const row=(model,sku)=>({cells:[{text:model,x:10},{text:'Spannungsversorgung 320 mA',x:110},{text:sku+' 12345 6',x:250},{text:'0,25',x:400},{text:'1',x:450}]});
+ const rows=[{cells:[{text:'Kurzbezeichnung',x:10},{text:'Bezeichnung',x:110},{text:'Erzeugnis-Nr.',x:250},{text:'bbn 40 00000 Gew.',x:350},{text:'Verp.-einh.',x:450}]},{cells:[{text:'EAN',x:350},{text:'[kg]',x:400}]},row('SYN-100','ORDER100'),row('SYN-200','ORDER200')];
+ const run=tableLines=>findArticleEvidence([{page:1,text:'Technische Daten',tableLines}],model);
+ const r=run(rows);assert.equal(r.state,'matched');assert.deepEqual(r.evidence.identity,{model,sku:'ORDER100'});assert.equal(r.evidence.identity.gtin,undefined);
+ assert.equal(run([...rows,row(model,'ORDEROTHER')]).state,'ambiguous');
+ assert.equal(run(rows.map((r,i)=>i===2?row(model+'-L','ORDER100'):r)).state,'not_found');
+ assert.equal(run(rows.map((r,i)=>i===2?{cells:r.cells.map((c,n)=>n===2?{...c,text:'not an order code'}:c)}:r)).state,'limited');
+ const {retryAfterPolicyChange,POLICY}=require('../services/productDocumentVerificationService');
+ const target={manufacturer:'OBO',model:'MTM2B'},old={outcome:'blocked',verificationPolicy:'manufacturer_pdf_article_variant_v28',blockerCode:'ARTICLE_SOURCE_UNCONFIRMED',sources:['https://www.obo.de/de-de/produkte/example-7407784.html','https://www.obo.de/datasheet/de-de/7407784/MTM_2B-7407784-de_DE.pdf']};
+ assert.equal(retryAfterPolicyChange(old,target),true);
+ for(const change of [{verificationPolicy:POLICY},{reason:'variant_not_confirmed'},{reason:'stored_product_gtin_conflict'},{reason:'SOURCE_ACCESS_CHALLENGE'},{sources:['https://fake.invalid/sheet.pdf']}])assert.equal(retryAfterPolicyChange({...old,...change},target),false);
+});
+
 async function original({pages=16,wrongPage,wrongModel,wrongId,body='',dense=false}={}){
  const pdf=await PDFDocument.create();for(let n=1;n<=pages;n++){
   const p=pdf.addPage();p.drawText('Testhersteller\nTECHNICAL DATA\n'+model+'\n'+body,{x:40,y:740,size:11});

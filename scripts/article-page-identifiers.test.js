@@ -78,7 +78,7 @@ test('Gira: siebenstelliges Original läuft von Linkermittlung bis offenem Vorsc
   const files=dataFilesForProject(f.root,'alice','same'),lists=await readJson(files.geraetelisten);Object.assign(lists[0].positionen[0],{bestellnummer:'268005',gtin:'4010337037040',gtinArt:'product',farbe:'schwarz'});await writeJson(files.geraetelisten,lists);
   const before=JSON.stringify(await readJson(files.geraetelisten)),views=f.db.prepare('SELECT count(*) n FROM document_review_views').get().n;
   const links=await require('../services/manufacturerLinkService').createManufacturerLinkService(f.root,{sourceLoader:async url=>({finalUrl:url,bytes:Buffer.from(html)})}).inspect('alice','same',f.job.id,{manufacturerPageUrl:pageUrl,listId:'devices',position:1});
-  assert.equal(links.policy,'manufacturer_link_discovery_v10');assert.equal(links.state,'found');assert.equal(links.candidates[0].sourceUrl,sourceUrl);assert.equal(links.pdfDownloaded,false);assert.equal(links.proposalCreated,false);
+  assert.equal(links.policy,'manufacturer_link_discovery_v11');assert.equal(links.state,'found');assert.equal(links.candidates[0].sourceUrl,sourceUrl);assert.equal(links.pdfDownloaded,false);assert.equal(links.proposalCreated,false);
   const {catalogueId,...metadata}=f.metadata;metadata.title='Synthetisches Gira-Original';metadata.deviceReferences=[{...f.refs[0],variant:'schwarz'}];
   const check=await f.call({mode:'check',metadata});assert.ok(!check.isError,JSON.stringify(check));assert.equal(check.structuredContent.data.verification.state,'matched');
   const created=await f.call({metadata});assert.ok(!created.isError,JSON.stringify(created));assert.equal(created.structuredContent.data.state,'pending');

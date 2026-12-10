@@ -6,9 +6,10 @@ const exact=value=>String(value||'').normalize('NFKC').toUpperCase().replace(/\s
 function identify(input,{text,linked}){
  const {html,pageUrl,sourceUrl,model,manufacturer,storedArticleNumber,storedProductGtin}=input;
  if(!['obo','obobettermann'].includes(String(manufacturer||'').toLowerCase().replace(/[^a-z]/g,'')))return null;
- const headings=[...html.matchAll(/<h1\b[^>]*>[\s\S]*?<\/h1\s*>/gi)];
+ const layout=html.replace(/<svg\b[\s\S]*?<\/svg\s*>/gi,'').replace(/<button\b[^>]*>[\s\S]*?<\/button\s*>/gi,tag=>text(tag).trim()?tag:'').replace(/<\/?div\b[^>]*>/gi,'');
+ const headings=[...layout.matchAll(/<h1\b[^>]*>[\s\S]*?<\/h1\s*>/gi)];
  if(headings.length!==1)return null;
- const after=html.slice(headings[0].index+headings[0][0].length,headings[0].index+headings[0][0].length+2400);
+ const after=layout.slice(headings[0].index+headings[0][0].length,headings[0].index+headings[0][0].length+2400);
  const span='<span\\b[^>]*>([^<>]{1,120})<\\/span\\s*>';
  const fields=after.match(new RegExp('^\\s*'+span+'\\s*'+span+'\\s*'+span,'i'));
  if(!fields)return null;
@@ -23,6 +24,7 @@ function identify(input,{text,linked}){
  const heading=text(headings[0][0]).replace(new RegExp('(?<![\\p{L}])(?='+identityLabel+'(?![\\p{L}]))','giu'),'\n');
  const headingIds=require('./productDocumentMatchingService').labeledIds(heading);
  for(const identity of headingIds){
+  if(/^typ(?:e)?\b/i.test(heading.slice(identity.index))&&/\bfür\b[^\n]*\n$/i.test(heading.slice(0,identity.index)))continue;
   const code=identity.text.trim().match(/^([a-z0-9._/-]+)(?:\s+(\d[a-z0-9._/-]*))?/i);
   const value=code?.[1]&&code[1]+(code[2]||'');
   if(value&&value.length>=4&&/\d/.test(value)&&exact(value)!==exact(type)&&exact(value)!==sku)return fail('stored_article_model_conflict');
@@ -34,7 +36,8 @@ function identify(input,{text,linked}){
  // Another identity span before the own download is not an unambiguous header.
  const beforeLink=remainder.split(/<a\b/i)[0];
  if(/<span\b[^>]*>\s*(?:Typ\b|Art[.]?\s*(?:Nr|nummer)|EAN\b|GTIN\b)/i.test(beforeLink))return fail('ambiguous_article_table');
- if(exact(type)!==exact(model))return fail('stored_article_model_conflict');
+ const dimensionFormat=storedArticleNumber&&storedProductGtin&&/(?<=\d)\/(?=\d)/.test(model)&&exact(model.replace(/(?<=\d)\/(?=\d)/g,''))===exact(type);
+ if(exact(type)!==exact(model)&&!dimensionFormat)return fail('stored_article_model_conflict');
  if(storedArticleNumber&&exact(storedArticleNumber)!==sku)return fail('stored_article_number_conflict');
  if(storedProductGtin&&canonicalGtin(storedProductGtin)!==canonicalGtin(gtin))return fail('stored_product_gtin_conflict');
  try{
@@ -48,6 +51,6 @@ function identify(input,{text,linked}){
  }catch{return fail('article_row_pdf_not_linked');}
  // Do not turn the page SKU into a model alias: the PDF must independently
  // retain and confirm the original full type, including every suffix.
- return {matched:true,sourceGtins:[gtin],pageModel:type,via:'selected_type_header'};
+ return {matched:true,sourceGtins:[gtin],pageModel:type,...(dimensionFormat?{documentModel:type}:{}),via:'selected_type_header'};
 }
 module.exports={identify};
