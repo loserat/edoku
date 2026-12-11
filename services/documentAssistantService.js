@@ -22,6 +22,10 @@ const questionOpen = question => question.required && !question.answer && !quest
 const {createProductDocumentVerificationService,compactVerification}=require('./productDocumentVerificationService');
 
 function createDocumentAssistantService(root, { db = connection(), checkStorage = async () => {}, verificationService=createProductDocumentVerificationService(root) } = {}) {
+  // Only this closure can hand a verified download to propose(). Nothing from
+  // request metadata, multipart fields or another request can create a receipt.
+  const manufacturerChecks = new WeakMap();
+  const checkBinding = data => {const input={...data};delete input.productVerificationPolicy;delete input.withdrawnPredecessors;return JSON.stringify(parse(documentInput,input));};
   const exists = () => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='documentation_jobs'").get());
   function schema() {
     db.exec(`CREATE TABLE IF NOT EXISTS documentation_jobs (
@@ -324,7 +328,11 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     data.productVerificationPolicy=require('./productDocumentVerificationService').POLICY;
     let checked;
     if(verificationService.technical(data.category)){
-      checked=await verificationService.check(userId,parent.project_id,jobId,data,upload.buffer);
+      const prepared=manufacturerChecks.get(upload);manufacturerChecks.delete(upload);
+      if(prepared){
+        if(prepared.userId!==userId||prepared.jobId!==jobId||prepared.binding!==checkBinding(data)||prepared.checked.report.sha256!==digest)throw fault('Der Herstellerprüfnachweis passt nicht mehr zur Datei oder Zuordnung.',409,'PRODUCT_CHECK_CHANGED');
+        checked=prepared.checked;
+      }else checked=await verificationService.check(userId,parent.project_id,jobId,data,upload.buffer);
       if(checked.report.state!=='matched')throw verificationService.blocked(checked.report);
       data.productVerification=checked.report;
     }
@@ -534,7 +542,10 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     if(checked.report.state!=='matched'||mode==='check')await candidateCheck.recordAttempt(root,userId,parent.project_id,metadata,checked.report);
     if(mode==='check')return {state:checked.report.state,verification:require('./productDocumentVerificationService').compactVerification(checked.report),proposalCreated:false};
     if(checked.report.state!=='matched')throw verificationService.blocked(checked.report);
-    const result=await propose(userId,jobId,metadata,{buffer:checked.bytes,originalName:'Hersteller-'+checked.report.sha256.slice(0,16)+'.pdf'});
+    const upload={buffer:checked.bytes,originalName:'Hersteller-'+checked.report.sha256.slice(0,16)+'.pdf'};
+    manufacturerChecks.set(upload,{userId,jobId,binding:checkBinding(metadata),checked});
+    let result;
+    try{result=await propose(userId,jobId,metadata,upload);}finally{manufacturerChecks.delete(upload);}
     let candidateReceipt=true;
     try{await candidateCheck.recordAttempt(root,userId,parent.project_id,metadata,checked.report,result.id);}catch{candidateReceipt=false;} // A committed pending proposal remains authoritative.
     return {...(!candidateReceipt?{candidateStateRefreshRequired:true}:{}),...Object.fromEntries(['id','jobId','title','category','state','bytes','sha256','attachmentId','productVerification'].map(k=>[k,result[k]])),

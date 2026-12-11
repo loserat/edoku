@@ -1,5 +1,11 @@
 # API und MCP
 
+## Technische PDF-Produktdatensätze ab 0.8.32
+
+Produktprüfung V34 und Datenblattart V5 korrigieren eigene technische Modell-/Artikelköpfe, geometrische Eigenschaftsblöcke und grafische Herstellerwortmarken. Ausgeschriebene Typangaben benötigen ihre eigenen vollständig belegten technischen Einzelwerte. Produktadressen und ausdrücklich dargestellte Dokumentverweise sind keine Katalogtitel; echte Kataloge bleiben gesperrt. Keine neuen Parameter, Rechte, Freigabewege oder Antwortgrößen; API 3.40.0 / MCP 3.41.0 unverändert. [Prüfregeln](PRODUKTPRUEFUNG.md).
+
+Der Prüf-/Vorschlagsweg verwendet pro Aufruf genau einen Originaldownload. Die interne Übergabe ist an Originalhash, Eingaben, Benutzer/Auftrag und aktuelle Projektrevision gebunden. Externe Uploads und spätere manuelle Freigaben behalten ihre unabhängigen Prüfungen. Kein neuer Parameter oder übertragbarer Prüfschlüssel.
+
 ## PDF-Produktköpfe ab 0.8.31
 
 Produktprüfung V33 und Datenblattart V4 erweitern die bestehenden Prüfwege ohne neue Parameter, Rechte oder Freigabewerkzeuge. Eigene Erstseitenköpfe und Bestelltabellen bleiben an vollständige Artikelkennungen gebunden. Die begrenzte lokale Bilderkennung darf ausschließlich den grafischen Herausgeber bestätigen. PDF-eigene Artikel-/Variantenprüfung und manuelle Quellen-/Dateieinzelprüfung bleiben erforderlich. [Prüfregeln](PRODUKTPRUEFUNG.md).

@@ -11,7 +11,7 @@ const {assertSafePath}=require('./pathService');
 const {resolveDeviceReferences,referenceKey}=require('./deviceDocumentService');
 const store=require('./projectDataStoreService');
 const {fault}=require('../src/api/validation');
-const POLICY='manufacturer_pdf_article_variant_v33';
+const POLICY='manufacturer_pdf_article_variant_v34';
 function retryCompatibilityAfterPolicyChange(record,target){
  const v=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
  return record.outcome==='blocked'&&(!v||Number(v)<17)&&/^OBO(?: Bettermann)?$/i.test(target.manufacturer)&&target.model==='GK-OTGRW'&&/^passend für GK-\d{5}(?:RW|CW|LGR)$/.test(target.variant||'')
@@ -82,6 +82,11 @@ function retryAfterPolicyChange(record,target){
  if(retryManufacturerCopy(record,target))return true;
  const previous=String(record.verificationPolicy||'').match(/^manufacturer_pdf_article_variant_v(\d+)$/)?.[1];
  const issue=[record.reason,record.blockerCode].join(' ');
+ if(previous&&Number(previous)>=30&&Number(previous)<34&&record.outcome==='blocked'
+  &&/article_not_confirmed|ARTICLE_UNCONFIRMED|DATASHEET_TYPE_UNCONFIRMED|COPY_PUBLISHER_UNCONFIRMED|CATALOGUE_NOT_ALLOWED/.test(issue)
+  &&!/variant|dimension|conflict|PROPOSAL_|SOURCE_(?:HTTP|TIMEOUT|DOWNLOAD|FILE|ADDRESS|URL|ACCESS)/i.test(issue)
+  &&(record.sources||[]).some(url=>trustedPage(target.manufacturer,url))
+  &&(record.sources||[]).some(url=>{try{return new URL(url).protocol==='https:'&&/\.pdf$/i.test(new URL(url).pathname);}catch{return false;}}))return true;
  if(Number(previous)===31&&record.outcome==='blocked'&&/COPY_PUBLISHER_UNCONFIRMED/.test(issue)&&!/variant|dimension|conflict|SOURCE_(?:HTTP|TIMEOUT|DOWNLOAD|FILE|ADDRESS|URL|ACCESS)/i.test(issue)
   &&(record.sources||[]).some(url=>{try{return /\.pdf$/i.test(new URL(url).pathname)&&trustedPage(target.manufacturer,url);}catch{return false;}}))return true;
  if(Number(previous)===30&&record.outcome==='blocked'&&/article_not_confirmed|ARTICLE_UNCONFIRMED|document_order_number_unconfirmed|DATASHEET_TYPE_UNCONFIRMED|COPY_PUBLISHER_UNCONFIRMED|manufacturer_page_article_not_confirmed/.test(issue)
@@ -240,7 +245,7 @@ function createProductDocumentVerificationService(root,{sourceLoader=downloadRes
    // Only the issuer may be recovered visually, after document type is known.
    // Article, SKU, GTIN and variants always remain text/geometry checks.
    if(checked.reason==='COPY_PUBLISHER_UNCONFIRMED'&&checked.documentType?.state==='confirmed'){
-    const text=await require('./pdfPublisherOcrService').extract(file);
+    const text=await require('./pdfPublisherOcrService').extract(file,{publisherNames:expected.flatMap(t=>publisherNames(t.manufacturer,extra))});
     if(text&&extracted.pages[0]){extracted.pages[0].publisherOcrText=text;checked=require('./manufacturerCopyVerificationService').inspect(extracted,expected,extra,publisherOrigin);}
    }
    store.assertProjectRevision(root,userId,projectId,revision);

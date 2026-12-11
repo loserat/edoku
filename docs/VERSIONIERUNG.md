@@ -1,5 +1,16 @@
 # Versionierung
 
+## 0.8.32 – Technische Produktdatensätze und grafische Herstellerzeichen
+
+Produktprüfung V34 und Datenblattart V5 lesen eigene Modellköpfe mit anschließender technischer Produkttabelle sowie geometrisch beschriftete Artikel-/Typzeilen unabhängig von der PDF-Textreihenfolge. Ausgeschriebene Typzusätze bleiben nur bei einzeln belegter Polzahl, Nennstrom und Baugröße gebunden. Bei vollständig beschrifteten Typ-/Bestellnummer-/GTIN-Blöcken wird die eng begrenzte Strom-/Fehlerstromnotation mit Dezimalkomma oder -punkt und abschließendem Suffixtrenner berücksichtigt. Alle Typbuchstaben und Ziffern bleiben erforderlich. Gerätewerte werden dabei nicht verändert; fremde Zeilen, fehlende Zusätze und widersprüchliche Kennungen bleiben gesperrt.
+
+Eine Produktadresse mit Seitenzähler und ausdrücklich dargestellte Dokumentverweise gelten bei einem unabhängig belegten eigenen technischen Produktdatensatz nicht als Katalogüberschrift. Echte Katalogtitel und Händlerausdrucke bleiben ausgeschlossen. Die begrenzte lokale Bilderkennung isoliert bei Bedarf eine farbige Wortmarke im Kopfbereich; Erkennungssicherheit, genaue Herstellernamen, Prozess-/Bildgrenzen und reine Herausgeberfunktion bleiben erhalten. Sie liefert keine Artikel- oder Variantenbelege.
+
+Herstelleroriginale werden je Vorschlagsvorgang nur einmal heruntergeladen. Ein ausschließlich serverinterner, an Originalhash, Eingabe, Benutzer, Auftrag und Projektrevision gebundener Nachweis übergibt genau diese geprüften Bytes an den Vorschlag. Er ist weder ein Eingabefeld noch ein Freigabeweg; normale Uploads werden weiter unabhängig geprüft. Dynamisch erzeugte Originale scheitern dadurch nicht an einem unbeabsichtigten zweiten Download.
+
+Bestehende Konten, Originaldateien, Projekte und Freigaben bleiben unverändert. Nur betroffene ältere Quellenbefunde werden einmal wieder prüfbar; Transportfehler, echte Größenüberschreitungen und Variantenkonflikte bleiben offen. Neue PDFs sind weiterhin einzeln manuell zu prüfen; zusätzliche Herkunftsprüfung bei externen Kopien bleibt erforderlich. App 0.8.32; HTTP-API 3.40.0 / MCP 3.41.0, Parameter, Rechte und Antwortgrenzen unverändert. Lokale Aktivierung und Online-Veröffentlichung bleiben getrennte Schritte.
+
+
 ## 0.8.31 – Eigene PDF-Produktköpfe und grafische Herausgeber
 
 Produktprüfung V33 erkennt begrenzte eigene Erstseitenköpfe, getrennt beschriftete Artikelnummern und Bestelltabellen mit ausgerichteten Einheitenzeilen. Produktinformationen mit einer mitgelieferten Anleitung werden von echten Anleitungsdokumenten unterschieden. Eigene Typ-/Bestellnummer-/GTIN-Blöcke und technische Eigenschaften belegen einzelne Produktdatensätze; Katalogkennzeichnungen haben weiterhin Vorrang.
@@ -31,7 +42,7 @@ Keine Gerätewerte, Originale, Konten oder Freigaben werden migriert oder übers
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.31` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.32` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.40.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.41.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
@@ -43,7 +54,7 @@ Keine Gerätewerte, Originale, Konten oder Freigaben werden migriert oder übers
 | Herstellerlinks | `manufacturer_link_discovery_v11` | `services/manufacturerLinkService.js` |
 | Fortschritt | `documentation_inputs_v3` | `services/documentationProgressService.js` |
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v33` | `services/productDocumentVerificationService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v34` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v5` | `services/documentationMaterialPolicy.js` |
 | Geräte-PDF | `6` | `services/geraetelistenService.js`; Kapitelbezug-Prüfwert im erzeugten PDF |

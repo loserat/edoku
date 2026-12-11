@@ -6,7 +6,7 @@ const labels={
  sku:['artikelnummer','artikel nr','art nr','art no','artikel','article number','article no','item number','item no','order number','order no','bestellnummer','bestell nr','product no','product number','sku','mpn','part number','part no'],
  model:['typ','type','modell','model','model number','model no','modellcode'],
  gtin:['gtin','ean','ean 13','barcode'],manufacturer:['hersteller','manufacturer','brand','marke'],
- description:['beschreibung','bezeichnung','description','product description','produktbeschreibung'],moduleWidth:['mb'],packing:['verp einh','verp einh.','pu'],weight:['gew inkl verp','weight'],documentLink:['download','downloads','document','dokument'],compatibility:['kompatibilität','compatibility','compatible with','passend für'],accessory:['compatible accessory','passendes zubehör','accessory'],incompatibility:['not compatible with','nicht kompatibel mit'],incompatibleAccessory:['incompatible accessory','nicht geeignetes zubehör'],
+ description:['beschreibung','bezeichnung','bezeichnung 1','description','product description','produktbeschreibung'],moduleWidth:['mb'],packing:['verp einh','verp einh.','pu'],weight:['gew inkl verp','weight'],documentLink:['download','downloads','document','dokument'],compatibility:['kompatibilität','compatibility','compatible with','passend für'],accessory:['compatible accessory','passendes zubehör','accessory'],incompatibility:['not compatible with','nicht kompatibel mit'],incompatibleAccessory:['incompatible accessory','nicht geeignetes zubehör'],
  color:['farbe','colour','color'],width:['breite','width'],height:['höhe','height'],length:['länge','length'],
  voltage:['spannung','voltage','rated voltage','nennspannung'],power:['leistung','power','rated power'],
  ip:['schutzart','ip rating','degree of protection'],temperature:['farbtemperatur','colour temperature','color temperature']
@@ -29,6 +29,18 @@ function findArticleEvidence(pages,wanted,{allowIdentityOnly=false}={}){
   // uniqueness if part of the geometric table has been omitted.
   if(!page.tableLayoutTruncated){
    const rows=page.tableLines||String(page.text||'').split('\n').map(line=>({cells:line.trim().split(/\s{2,}|\t+/).map((text,index)=>({text,x:index*100}))}));
+   // PDF reading order often lists every value before every label. Keep the
+   // original positional label/value pairs; never zip independent text lists.
+   let properties={},columns=null;
+   const flushProperties=()=>{collect(properties,page.page,'labeled_geometric_properties');properties={};columns=null;};
+   for(const row of rows){
+    const cells=row.cells;
+    if(cells.length!==2||!field(cells[0].text)||cells[1].x<=cells[0].x){flushProperties();continue;}
+    const k=field(cells[0].text);
+    if(columns&&(Math.abs(cells[0].x-columns[0])>3||Math.abs(cells[1].x-columns[1])>3)||Object.hasOwn(properties,k))flushProperties();
+    columns=[cells[0].x,cells[1].x];properties[k]=cells[1].text.trim();
+   }
+   flushProperties();
    // A two-line order table may place the barcode suffix into the order-number
    // cell. Keep its explicit model/description/SKU columns, but never invent a
    // full GTIN from the abbreviated barcode or borrow a neighbouring row.

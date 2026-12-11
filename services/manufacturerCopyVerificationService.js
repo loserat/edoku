@@ -4,6 +4,10 @@ const {hasIdentifier}=require('./productDocumentMatchingService');
 const {publisherNames,domainsFor}=require('./manufacturerSourcePolicy');
 const {canonicalGtin}=require('./articleIdentifierService');
 const code=value=>String(value||'').normalize('NFKC').replace(/[‐‑‒–—−]/g,'-').replace(/\s/g,'').toUpperCase();
+// Current/residual-current type notation: decimal comma/point and the terminal
+// suffix separator are presentation only. Every type letter and digit remains;
+// this is never applied to SKUs, GTINs or arbitrary article punctuation.
+const ratedType=value=>code(value).replace(/^([A-Z]\d{3}[A-Z]-\d{1,3}\/0)[.,](\d{2,3})-?([A-Z])$/,'$1.$2-$3');
 function issuer(pages,target,profiles){
  const names=publisherNames(target.manufacturer,profiles),domains=domainsFor(target.manufacturer,profiles);
  return pages.some(page=>String(page.text||'').split('\n').some(line=>{
@@ -21,7 +25,7 @@ function productHeader(pages,model){
   const key=Object.keys(keys).find(k=>keys[k].test(label));if(!key)continue;
   if(values[key]&&values[key]!==value)conflict=true;values[key]=value;
  }
- if(conflict||!values.model||code(values.model)!==code(model)||!values.sku||!canonicalGtin(values.gtin))return null;
+ if(conflict||!values.model||ratedType(values.model)!==ratedType(model)||!values.sku||!canonicalGtin(values.gtin))return null;
  const property=/^(?:farbe|colou?r|breite|width|höhe|height|länge|length|spannung|voltage|leistung|power|rated (?:current|voltage)|nennstrom|bemessungsstrom|schutzart|degree of protection|product net (?:width|height|depth))\b/i;
  const variantText=(first.tableLines||[]).flatMap(row=>{if(row.cells.length!==2)return [];const [a,b]=row.cells.map(c=>c.text.trim());return property.test(a)?[a+': '+b]:property.test(b)?[b+': '+a]:[];}).join('\n');
  return {page:first.page,text:first.text,variantText,identity:values,strategy:'own_pdf_type_order_gtin'};
@@ -33,13 +37,13 @@ function inspect(extracted,targets,profiles,origin=null){
  // Require their independently labeled type/order/GTIN tuple in the PDF itself.
  const ownReader=require('./pdfOwnProductEvidenceService');
  const namedHeader=ownReader.articleNameHeader(extracted.pages[0]);
- const headers=targets.map(t=>productHeader(extracted.pages,t.model)||ownReader.heading(extracted.pages[0],t.model)||ownReader.labeledSku(extracted.pages[0],t.model)||ownReader.skuRecord(extracted.pages[0],t.model)||(namedHeader&&[namedHeader.identity.model,namedHeader.identity.sku].some(v=>code(v)===code(t.model))?namedHeader:null));
+ const headers=targets.map(t=>productHeader(extracted.pages,t.model)||ownReader.heading(extracted.pages[0],t.model)||ownReader.labeledSku(extracted.pages[0],t.model)||ownReader.skuRecord(extracted.pages[0],t.model)||ownReader.technicalRecord(extracted.pages,t.model)||(namedHeader&&[namedHeader.identity.model,namedHeader.identity.sku].some(v=>code(v)===code(t.model))?namedHeader:null));
  const ownTypes=(extracted.pages[0]?.tableLines||[]).filter(r=>r.cells.length===2&&/^(?:Typ|Type|Modell|Model|Extended Product Type)\s*:?$/i.test(r.cells[0].text.trim())).map(r=>r.cells[1].text.trim());
  const technicalRecord=ownTypes.length===1&&productHeader(extracted.pages,ownTypes[0]);
  const ownProductRecord=Boolean(technicalRecord)||headers.length>0&&headers.every(Boolean);
  const type=require('./datasheetDocumentTypeService').inspect({pages:extracted.pages,sourceUrl:'',documentTitle:extracted.documentTitle,ownProductRecord});
  if(type.state!=='confirmed'&&type.reason!=='CATALOGUE_NOT_ALLOWED'&&headers.every(Boolean)&&/\b(?:PRODUCT[ -]DETAILS|Produktdetails)\b/i.test(first)&&/\b(?:Technical|Technische\s+Daten)\b/i.test(extracted.pages.map(p=>p.text).join('\n'))){Object.assign(type,{state:'confirmed',kind:'datasheet',via:'pdf_product_record'});delete type.reason;}
- if(type.state==='unconfirmed'&&type.kind==='unknown'&&ownProductRecord&&ownReader.properties(extracted.pages[0]?.tableLines||[]).length>=2){Object.assign(type,{state:'confirmed',kind:'datasheet',via:'pdf_own_technical_record'});delete type.reason;}
+ if(type.state==='unconfirmed'&&type.kind==='unknown'&&ownProductRecord&&(ownReader.properties(extracted.pages[0]?.tableLines||[]).length>=2||headers.every(h=>h&&['own_designated_technical_record','own_model_technical_information'].includes(h.strategy)))){Object.assign(type,{state:'confirmed',kind:'datasheet',via:'pdf_own_technical_record'});delete type.reason;}
  if(type.state!=='confirmed')return {reason:type.reason,documentType:type};
  if(namedHeader&&targets.some(t=>![namedHeader.identity.model,namedHeader.identity.sku].some(v=>code(v)===code(t.model))))return {reason:'document_article_conflict',documentType:type};
  if(/\b(?:add to cart|in den warenkorb|inkl[.]?\s*(?:mwst|ust)|shopping cart|shopausdruck)\b/i.test(first))return {reason:'MERCHANT_PRINT_NOT_ALLOWED',documentType:type};

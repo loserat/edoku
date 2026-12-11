@@ -48,4 +48,55 @@ function articleNameHeader(page){
  }
  return hits.length===1?hits[0]:null;
 }
-module.exports={heading,labeledSku,skuRecord,articleNameHeader,properties};
+// Some publishers use an unlabeled model heading followed by a technical
+// section on the next page. Both headings must identify the same whole model.
+function technicalInformation(pages,model){
+ const first=pages[0];if(!first||first.page!==1||pages.some(p=>p.tableLayoutTruncated))return null;
+ const lead=(first.tableLines||[]).slice(0,3);
+ const codes=lead.flatMap(r=>r.cells.length===1&&token(r.cells[0].text.trim())?[r.cells[0].text.trim()]:[]);
+ if(codes.length!==1||key(codes[0])!==key(model)||!(first.tableLines||[]).some(r=>r.cells.length===1&&/^Technical Information$/i.test(r.cells[0].text.trim())))return null;
+ const records=pages.slice(1,3).filter(p=>{
+  const rows=p.tableLines||[],titles=rows.filter(r=>r.cells.length===2&&/^Title$/i.test(r.cells[0].text.trim()));
+  return titles.length===1&&rows.indexOf(titles[0])<=2&&key(titles[0].cells[1].text)===key(model);
+ });
+ if(records.length!==1)return null;
+ const rows=records[0].tableLines||[],details=rows.filter(r=>r.cells.length===2&&/^(?:Connection Type|Gender|Insulation Resistance|Contact Resistance|Rated Current)$/i.test(r.cells[0].text.trim()));
+ if(details.length<3||new Set(details.map(r=>key(r.cells[0].text))).size!==details.length)return null;
+ const firstRows=first.tableLines||[],start=firstRows.findIndex(r=>r.cells.length>=2&&/^Article Name$/i.test(r.cells[0].text.trim())&&/^Details$/i.test(r.cells[1].text.trim()));
+ const end=firstRows.findIndex((r,i)=>i>start&&r.cells.length===1&&/^Technical Information$/i.test(r.cells[0].text.trim()));
+ if(start>=0&&end<=start)return null;
+ const ownVariants=start>=0?firstRows.slice(start+1,end).filter(r=>r.cells.length>=2&&key(r.cells[0].text)===key(model)):[];
+ if(ownVariants.length>1)return null;
+ const variantText=[...lead.filter(r=>r.cells.length===1&&!token(r.cells[0].text.trim())).map(r=>r.cells[0].text),...ownVariants.flatMap(r=>r.cells.slice(1).map(c=>c.text)),...details.map(r=>r.cells.map(c=>c.text).join(' '))].join('\n');
+ return {page:1,text:[first.text,records[0].text].join('\n'),variantText,identity:{model},strategy:'own_model_technical_information'};
+}
+function designatedRecord(pages,model){
+ const first=pages[0];if(!first||first.page!==1||pages.some(p=>p.tableLayoutTruncated))return null;
+ const rows=first.tableLines||[],lead=rows.slice(0,12),values={};
+ for(const r of lead){
+  if(r.cells.length!==1)continue;
+  const m=r.cells[0].text.trim().match(/^(Type designation|Article number)\s*:\s*(\S.{2,79})$/i);
+  if(!m)continue;const k=/^Type/i.test(m[1])?'model':'sku';if(values[k])return null;values[k]=m[2].trim();
+ }
+ if(!token(values.model||'')||!token(values.sku||''))return null;
+ const ownType=rows.filter(r=>r.cells.length===2&&/^Type\s*:?$/i.test(r.cells[0].text.trim()));
+ if(ownType.length!==1||key(ownType[0].cells[1].text)!==key(values.model))return null;
+ const details=rows.filter(r=>r.cells.length===2&&/^(?:Rated operating (?:current|voltage)(?:\s+I|\s+U)?|Size|Rated frequency|Product standard)\s*:?$/i.test(r.cells[0].text.trim()));
+ if(details.length<3)return null;
+ const own=key(model)===key(values.model)||key(model)===key(values.sku);
+ // A legacy type may include explicitly written ratings. Bind every suffix to
+ // its own labeled value; never discard suffixes or alter the saved device.
+ if(!own){
+  const m=String(model).match(/^([^,]{4,80}),\s*(\d{1,2})\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*A,\s*Gr[.:\s]+(\d{1,2})$/i);
+  if(!m||key(m[1])!==key(values.model))return null;
+  const numeric=v=>String(v).replace(',','.');
+  const current=details.filter(r=>/^Rated operating current/i.test(r.cells[0].text));
+  const size=details.filter(r=>/^Size/i.test(r.cells[0].text));
+  const next=pages[1],sameTitle=next&&(next.tableLines||[]).slice(0,3).some(r=>r.cells.some(c=>require('./productDocumentMatchingService').hasProductIdentifier(c.text,values.model)));
+  const poles=sameTitle?(next.tableLines||[]).filter(r=>r.cells.length===2&&/^Poles\s*:?$/i.test(r.cells[0].text.trim())):[];
+  if(current.length!==1||size.length!==1||poles.length!==1||numeric(current[0].cells[1].text.trim().replace(/\s*A$/i,''))!==numeric(m[3])||size[0].cells[1].text.trim()!=='NH'+m[4]||poles[0].cells[1].text.trim()!==m[2])return null;
+ }
+ return {page:1,text:first.text,variantText:details.map(r=>r.cells.map(c=>c.text).join(' ')).join('\n'),identity:values,strategy:'own_designated_technical_record'};
+}
+function technicalRecord(pages,model){return technicalInformation(pages,model)||designatedRecord(pages,model);}
+module.exports={heading,labeledSku,skuRecord,articleNameHeader,properties,technicalRecord};

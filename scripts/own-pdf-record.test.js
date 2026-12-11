@@ -48,7 +48,8 @@ test('Nur belegte betroffene V30-PDF-Sperren werden neu prüfbar, keine Konflikt
  for(const patch of [{verificationPolicy:POLICY},{reason:'variant_not_confirmed'},{reason:'SOURCE_HTTP_ERROR 403'},{reason:'document_product_gtin_conflict'},{sources:[r.sources[0]]},{outcome:'not_found'}])assert.equal(retryAfterPolicyChange({...r,...patch},target),false);
  const owned={...r,verificationPolicy:'manufacturer_pdf_article_variant_v31',sources:['https://www.obo.de/product','https://files.obo.de/original.pdf']};
  assert.equal(retryAfterPolicyChange(owned,{manufacturer:'OBO',model:'A-100'}),true);
- assert.equal(retryAfterPolicyChange({...owned,sources:[owned.sources[0],'https://merchant.example/file.pdf']},{manufacturer:'OBO',model:'A-100'}),false);
+ // V34 can recheck externally hosted originals with the corrected graphical issuer reader.
+ assert.equal(retryAfterPolicyChange({...owned,sources:[owned.sources[0],'https://merchant.example/file.pdf']},{manufacturer:'OBO',model:'A-100'}),true);
 });
 test('Tatsächliche Hersteller-Downloadwurzel belegt nur den Herausgeber, keine Artikel oder fremden Redirects',()=>{
  const d=extract(ownRows,'Data sheet'),profiles={maker:{domains:['maker.example']}},origin={sourceUrl:'https://maker.example/a.pdf',finalUrl:'https://files.maker.example/a.pdf'};
