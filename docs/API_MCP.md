@@ -1,5 +1,11 @@
 # API und MCP
 
+## Betriebskarteien ab 0.8.33
+
+HTTP-API 3.41.0 / MCP 3.42.0 ergänzen die Kategorie `Betriebskarteien`. Eine BK01-/BK02-PDF wird mit `matrixDocumentId` an die aktive passende Betriebskartei der Projektmatrix gebunden. Die ausführliche Anlagenbeschreibung in ihrem eigenen Kapitel ist kein BK-Ziel. Bestehende Upload-/Vorschlagswege behalten ihre Größen-, Quellen- und Rechteprüfungen. PDFs bleiben bis zur manuellen Einzelprüfung unübernommen; kein Freigabewerkzeug ergänzt.
+
+Die strukturierte gemeinsame Eingabe und PDF-Erzeugung erfolgen in der Projekt-GUI. Der allgemeine Projekttext-Generator erzeugt keine tabellarischen BK-Formulare. Bestehende Projektmatrizen, Dateien und Freigaben werden nicht migriert. Schemaänderung ausschließlich an Dokumentkategorien und Beschreibung des vorhandenen Zielbezugs; Endpunkt-/Werkzeugzahl unverändert. Die erzeugte Referenz bleibt maßgeblich.
+
 ## Technische PDF-Produktdatensätze ab 0.8.32
 
 Produktprüfung V34 und Datenblattart V5 korrigieren eigene technische Modell-/Artikelköpfe, geometrische Eigenschaftsblöcke und grafische Herstellerwortmarken. Ausgeschriebene Typangaben benötigen ihre eigenen vollständig belegten technischen Einzelwerte. Produktadressen und ausdrücklich dargestellte Dokumentverweise sind keine Katalogtitel; echte Kataloge bleiben gesperrt. Keine neuen Parameter, Rechte, Freigabewege oder Antwortgrößen; API 3.40.0 / MCP 3.41.0 unverändert. [Prüfregeln](PRODUKTPRUEFUNG.md).
@@ -26,7 +32,7 @@ Keine Gerätewerte, Originale, Konten oder Freigaben werden migriert oder übers
 
 edoku bietet eine geschützte HTTP-API und einen lokalen MCP-Adapter sowie einen optionalen Remote-MCP-Zugang. Beide verwenden dieselben Projektdienste, API-Schlüssel und Rechte. Die GUI nutzt dieselben Fachregeln. edoku berechnet den nächsten Arbeitsschritt; ein externer Agent führt ihn aus. Ein eingebautes Sprachmodell oder automatischer Recherche-Agent wird nicht gestartet.
 
-HTTP-API **3.39.0**, MCP **3.40.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
+HTTP-API **3.41.0**, MCP **3.42.0**: **72 REST-Operationen, 61 MCP-Werkzeuge (23 Lesen / 38 Schreiben)** und der getrennte MCP-Protokollendpunkt `/mcp`. Maßgeblich für Eingaben, Rechte und Grenzen ist die [erzeugte Referenz](api/README.md), nicht ein Chatverlauf.
 
 
 ## Quellenprüfung und Materialklassen ab 0.8.27

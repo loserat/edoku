@@ -1,7 +1,7 @@
 {
   "server": {
     "name": "edoku",
-    "version": "3.41.0"
+    "version": "3.42.0"
   },
   "instructions": "Beginne mit edoku_next_action (compact). Neue Materiallisten zuerst über edoku_record_material_import erfassen. Plan, tatsächlicher Umfang, Materialausschlüsse und belegte Benutzerantworten sind führend; bei unbekanntem Umfang keinen Gesamtfortschritt erfinden. execution=continue selbstständig abarbeiten: Einzelne Sperren blockieren keine unabhängigen Artikel/Hersteller. Den bestätigten relevanten Bestand systematisch bearbeiten. Geeignete Zusatzquellen wie Reichelt (reichelt.de, cdn-reichelt.de) für Original-PDF-Hinweise einbeziehen. Alle relevanten Artikel unabhängig weiterbearbeiten; passende Originale prüfen, nichts erfinden, Doppelvorschläge vermeiden. Jede Datei bleibt zur manuellen Einzelprüfung offen. Herstellerquellen zuerst mit Hersteller-Bestellnummer, Produkt-GTIN oder vollständigem Typ suchen. Nur passende echte Originalunterlagen mit Artikel, Variante und Quelle regulär prüfen; Kataloge und Händler-Webausdrucke ersetzen keine Datenblätter. Freigegebene passende Originale wiederverwenden. Keine Sichtung, Quellenbestätigung, Freigabe oder Benutzerentscheidung simulieren. Unklarheiten/Nichtfunde belegen und offenlassen; keine Geräte-, Einbau- oder Messdaten raten. Vor Fragen Antworten prüfen, echte Restfragen zielbezogen bündeln. Kleine gezielte Seiten/Details lesen, nextOffset und Antwortgrenzen einhalten; Schreibantworten/continuation weiterverwenden. Bekannte Blocker ohne neue Belege nicht wiederholen. Details gezielt im Plan, Agentenvertrag und passenden Werkzeugen/Guides lesen. Budget, Benutzerstopp, Daten und Historie schützen.",
   "tools": [
@@ -1024,6 +1024,7 @@
                     "category": {
                       "type": "string",
                       "enum": [
+                        "Betriebskarteien",
                         "Abnahmeprotokolle",
                         "Einweisungsprotokolle",
                         "Anlagenbeschreibungen",
@@ -3996,7 +3997,7 @@
                 "format": "uri"
               },
               "matrixDocumentId": {
-                "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                "description": "Aktives Exportziel für Abnahme, Einweisung oder BK01/BK02. ID aus der Projektmatrix verwenden; spätestens bei Einzelprüfung zuordnen.",
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
               },
@@ -4008,6 +4009,7 @@
               "category": {
                 "type": "string",
                 "enum": [
+                  "Betriebskarteien",
                   "Abnahmeprotokolle",
                   "Einweisungsprotokolle",
                   "Anlagenbeschreibungen",
@@ -6621,6 +6623,7 @@
           "__schema17": {
             "type": "string",
             "enum": [
+              "Betriebskarteien",
               "Abnahmeprotokolle",
               "Einweisungsprotokolle",
               "Anlagenbeschreibungen",

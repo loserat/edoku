@@ -411,7 +411,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     if(savedMetadata.sourceKind==='manufacturer_copy'&&browserSourceReviewed!=='on')throw fault('Bitte zusätzlich die externe Quelle und die Herstellerfassung dieser PDF selbst prüfen und bestätigen.',409,'COPY_SOURCE_REVIEW_REQUIRED');
     if(savedMetadata.browserSource&&browserSourceReviewed!=='on')throw fault('Bitte zusätzlich die beobachtete Browserquelle und den Original-Link für diese Datei prüfen und bestätigen.',409,'BROWSER_SOURCE_REVIEW_REQUIRED');
     assertProtocolPdf(values.category,row.mime_type);
-    if(protocolKind({category:values.category}))values.matrixDocumentId=resolveProtocolTarget(await readJson(dataFilesForProject(root,userId,parent.project_id).dokumentenmatrix,[]),values);
+    if(protocolKind({category:values.category})||values.category==='Betriebskarteien')values.matrixDocumentId=resolveProtocolTarget(await readJson(dataFilesForProject(root,userId,parent.project_id).dokumentenmatrix,[]),values);
     else if(values.matrixDocumentId)throw fault('Bitte die Kategorie des Zielprotokolls wählen.',400,'PROTOCOL_CATEGORY_REQUIRED');
     let reviewProductVerification;
     require('./fireProtectionPolicy').assertDocumentBinding(savedMetadata, fault);
@@ -448,7 +448,13 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
         linkDeviceDocuments(lists, values.deviceReferences, values.category, row.mime_type, attachmentId);
         await writeJson(files.geraetelisten, lists);
       }
-      if(protocolKind({category:values.category}))resolveProtocolTarget(await readJson(files.dokumentenmatrix,[]),values);
+      if(protocolKind({category:values.category})||values.category==='Betriebskarteien')resolveProtocolTarget(await readJson(files.dokumentenmatrix,[]),values);
+      if(values.category==='Betriebskarteien') {
+        for(const previous of attachments.filter(item=>item.matrixDocumentId===values.matrixDocumentId&&item.export!==false)) {
+          previous.export=false;
+          previous.replacedByAttachmentId=attachmentId;
+        }
+      }
       const defaults = defaultDocumentMetaForCategory(values.category);
       if (preparedContent) {
         const matrix = await readJson(files.dokumentenmatrix, []);

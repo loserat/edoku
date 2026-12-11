@@ -1,0 +1,5 @@
+<fieldset class="bk-task" data-bk-task><legend>Prüf-/Wartungsaufgabe</legend><input type="hidden" data-task-id value="<%=task.id%>">
+  <div class="bk-fields"><% for(const [key,label] of taskFields){ %><label><span><%=label%></span><textarea rows="2" maxlength="2000" data-key="<%=key%>"><%=task[key]||''%></textarea></label><% } %></div>
+  <label class="bk-checkbox"><input type="checkbox" data-key="gesetzlich" <%=task.gesetzlich?'checked':''%>><span>Frist ist öffentlich-rechtlich veranlasst · Grundlage erforderlich</span></label>
+  <button type="button" class="secondary bk-remove" data-bk-remove-task>Aufgabe entfernen</button>
+</fieldset>

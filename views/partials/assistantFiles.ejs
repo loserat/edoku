@@ -19,7 +19,7 @@
       <div class="assistant-file-rows"><% group.documents.forEach(document => { %>
         <a class="assistant-file-row" data-file-row data-review-target data-review-entry data-review-state="<%= document.state %>" id="review-<%= document.id %>" href="<%= document.reviewHref || base + '/dateien/' + document.id %>">
           <span class="assistant-file-icon" aria-hidden="true"><%= document.mimeType === 'application/pdf' ? 'PDF' : 'BILD' %></span>
-          <span class="assistant-file-name"><strong><%= document.title %></strong><small><%= document.documentRevision ? 'Revision ' + document.documentRevision + ' · ' : '' %><%= (document.bytes/1024).toFixed(0) %> KiB</small></span>
+          <span class="assistant-file-name"><strong><%= document.title %></strong><small><%= document.category === 'Betriebskarteien' ? 'Gespeicherte Eingabe · ' : document.documentRevision ? 'Revision ' + document.documentRevision + ' · ' : '' %><%= (document.bytes/1024).toFixed(0) %> KiB</small></span>
           <span class="badge <%= document.state === 'pending' ? 'off' : 'on' %>"><%= document.state === 'pending' ? 'Prüfen' : document.projectDocument && document.projectDocument.scope !== 'documentation' ? 'Intern' : 'Übernommen' %></span><span aria-hidden="true">→</span>
         </a>
       <% }) %></div>

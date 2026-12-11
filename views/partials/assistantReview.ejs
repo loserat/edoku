@@ -31,7 +31,7 @@
           <% if (editableReview) { %>
           <label><span>Titel</span><input type="text" name="title" value="<%= review.title %>" maxlength="200" required></label>
           <label><span>Kategorie</span><select name="category" required><% categories.forEach(category=>{ %><option value="<%= category %>"<%= category === review.category ? ' selected' : '' %>><%= category %></option><% }) %></select></label>
-          <label data-protocol-target<%= ['Abnahmeprotokolle','Einweisungsprotokolle'].includes(review.category)?'':' hidden' %>><span>Protokoll im Export</span><select name="matrixDocumentId"<%= ['Abnahmeprotokolle','Einweisungsprotokolle'].includes(review.category)?'':' disabled' %>>
+          <label data-protocol-target<%= ['Abnahmeprotokolle','Einweisungsprotokolle','Betriebskarteien'].includes(review.category)?'':' hidden' %>><span><%=review.category==='Betriebskarteien'?'Betriebskartei im Export':'Protokoll im Export'%></span><select name="matrixDocumentId"<%= ['Abnahmeprotokolle','Einweisungsprotokolle','Betriebskarteien'].includes(review.category)?'':' disabled' %>>
             <option value="">Automatisch zuordnen</option>
             <% (typeof protocolTargets!=='undefined'?protocolTargets:[]).forEach(t=>{ %><option value="<%= t.id %>" data-category="<%= t.category %>"<%= t.id===review.matrixDocumentId?' selected':'' %>><%= t.category %> · <%= t.chapter %> · <%= t.title %></option><% }); %>
           </select></label>

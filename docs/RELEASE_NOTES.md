@@ -1,5 +1,14 @@
 # Release Notes
 
+## 0.8.33 – Gemeinsame Betriebskarteien BK01 und BK02
+
+BK01 (Bestandsliste mit Prüf-/Wartungsaufgaben) und BK02 (tabellarische Anlagenbeschreibung) erhalten unter Projekte eine gemeinsame Eingabe mit stabilen Anlagenkennungen, gemeinsamen Kopfdaten und gespeicherter PDF-Vorschau. Mehrere Aufgaben je Anlage und mehrere BK02-Karten werden unterstützt. Fristen, Verwaltungsrollen, Baujahr und Inbetriebnahme werden nicht aus Beispielwerten abgeleitet. Die ausführliche Anlagenbeschreibung bleibt eigenständig; Verweise folgen dem tatsächlichen Exportplan.
+
+Fertige PDFs werden ausschließlich als offene Vorschläge unter „Dateien prüfen“ bereitgestellt. Identische gespeicherte Fassungen werden nicht erneut vorgeschlagen. Vorhandene Originale bleiben bis zur neuen manuellen Einzelprüfung aktiv; neue Übernahmen erhalten frühere Dateien und Entscheidungen in der Historie. Kein automatischer Umbau bestehender Projektmatrizen. Die neuen Standardtitel gelten für neu angelegte Projekte.
+
+App 0.8.33, HTTP-API 3.41.0 und MCP 3.42.0: zusätzliche Dokumentkategorie `Betriebskarteien` und expliziter `matrixDocumentId`-Bezug auf BK01/BK02. Keine neuen öffentlichen API-Endpunkte oder MCP-Werkzeuge; keine Freigabe über API/MCP. Datenbankschema unverändert. Lokale Aktivierung und Online-Veröffentlichung bleiben getrennt.
+
+
 ## 0.8.32 – Technische Produktdatensätze und grafische Herstellerzeichen
 
 Produktprüfung V34 und Datenblattart V5 lesen eigene Modellköpfe mit anschließender technischer Produkttabelle sowie geometrisch beschriftete Artikel-/Typzeilen unabhängig von der PDF-Textreihenfolge. Ausgeschriebene Typzusätze bleiben nur bei einzeln belegter Polzahl, Nennstrom und Baugröße gebunden. Bei vollständig beschrifteten Typ-/Bestellnummer-/GTIN-Blöcken wird die eng begrenzte Strom-/Fehlerstromnotation mit Dezimalkomma oder -punkt und abschließendem Suffixtrenner berücksichtigt. Alle Typbuchstaben und Ziffern bleiben erforderlich. Gerätewerte werden dabei nicht verändert; fremde Zeilen, fehlende Zusätze und widersprüchliche Kennungen bleiben gesperrt.

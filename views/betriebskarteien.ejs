@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de"><head><%- include('partials/head', {pageTitle:'Betriebskarteien'}) %><link rel="stylesheet" href="/css/components/betriebskarteien.css"></head>
+<body><%- include('partials/header',{active}) %>
+<main id="main-content" tabindex="-1" class="page wide compact-work-page bk-page">
+  <%- include('partials/sectionTabs',{active}) %>
+  <header class="bk-heading"><div><p class="eyebrow"><%= projekt.projektname || 'Projekt' %></p><h1>Betriebskarteien</h1><p class="page-subtitle">Einmal erfassen. BK01 und BK02 verwenden dieselben Anlagen und Kopfdaten.</p></div><a class="button-link secondary" href="/projekte?ansicht=projekt">Zur Projektverwaltung</a></header>
+  <div data-bk-editor>
+    <div class="bk-toolbar" aria-label="Betriebskarteien speichern und prüfen">
+      <button type="button" data-bk-save>Speichern</button>
+      <% for(const kind of ['bk01','bk02']){ const exists=bkTargets.filter(target=>target.kind===kind).length===1; %>
+        <button type="button" class="secondary" data-bk-preview="<%=kind%>" <%=exists?'':'disabled'%>><%=kind.toUpperCase()%> Vorschau</button>
+        <button type="button" class="secondary" data-bk-propose="<%=kind%>" <%=exists?'':'disabled'%>><%=kind.toUpperCase()%> zur Einzelprüfung</button>
+      <% } %>
+      <a class="bk-review-link" href="/assistent?ansicht=dateien">Dateien prüfen →</a>
+    </div>
+    <p class="bk-status" data-bk-status role="status" aria-live="polite">Vorhandene Angaben prüfen und fehlende Felder ergänzen.</p>
+    <% if(bkTargets.filter(t=>t.kind==='bk01').length!==1 || bkTargets.filter(t=>t.kind==='bk02').length!==1){ %><div class="bk-notice"><p>BK01 und BK02 sind noch nicht eindeutig eingerichtet. Fehlende Ziele ergänzen; vorhandene Kapitel und Originale bleiben erhalten.</p><button type="button" class="secondary" data-bk-configure>BK01 und BK02 einrichten</button></div><% } %>
+    <div class="bk-layout">
+      <form data-bk-form action="/projekt/betriebskarteien" method="post">
+        <%- include('partials/formSecurity') %>
+        <section class="bk-panel"><header><h2>Gemeinsame Kopfdaten</h2><p>Gelten für beide Formulare. Beispielwerte und Prüffristen werden nicht automatisch eingesetzt.</p></header>
+          <div class="bk-fields" data-bk-common><% for(const [key,label] of commonFields){ %><label><span><%=label%></span><input type="text" data-key="<%=key%>" maxlength="300" value="<%=bkData.gemeinsam[key]%>"></label><% } %></div>
+        </section>
+        <section class="bk-panel"><header class="bk-section-head"><div><h2>Anlagen</h2><p>Die Anlagen-Nr. verbindet Bestandsliste und Anlagenkarte.</p></div><button type="button" class="secondary" data-bk-add>Anlage hinzufügen</button></header>
+          <nav class="bk-asset-nav" data-bk-nav aria-label="Anlage bearbeiten"></nav>
+          <p data-bk-empty <%=bkData.anlagen.length?'hidden':''%>>Noch keine Anlagen erfasst. Lege die erste Anlage an, um BK01 und BK02 vorzubereiten.</p>
+          <div data-bk-assets><% for(const asset of bkData.anlagen){ %><%- include('partials/betriebskarteiAsset',{asset,assetFields,taskFields}) %><% } %></div>
+        </section>
+        <section class="bk-panel bk-routing"><h2>Zuordnung im Export</h2><% for(const target of bkTargets){ %><p><strong><%=target.kind.toUpperCase()%></strong> <%=target.chapter%> · <%=target.title%></p><% } %><p>Ausführliche Anlagenbeschreibung: <%=bkDescription || 'Noch kein aktives Ziel vorhanden.'%></p><p class="meta-line">Eine Vorschau gibt keine Datei frei. Neue PDFs werden unter „Dateien prüfen“ einzeln übernommen. Vorhandene Originale bleiben bis dahin erhalten.</p></section>
+        <noscript><p>Für die gemeinsame Bearbeitung und Vorschau bitte JavaScript aktivieren.</p></noscript>
+      </form>
+      <aside class="bk-preview" data-bk-preview-pane hidden aria-label="PDF-Vorschau"><header><h2 data-bk-preview-title>Vorschau</h2><button type="button" class="secondary" data-bk-close-preview>Schließen</button></header>
+        <div data-bk-pdf data-pdf-default-fit="page"><div class="bk-pdf-controls"><button type="button" class="secondary" data-pdf-previous disabled aria-label="Vorherige PDF-Seite">←</button><span data-pdf-page>PDF wird geladen …</span><button type="button" class="secondary" data-pdf-next disabled aria-label="Nächste PDF-Seite">→</button><button type="button" class="secondary" data-pdf-fit>Ganze Seite</button><button type="button" class="secondary" data-pdf-width>Seitenbreite</button></div><div class="assistant-pdf-canvas"><canvas aria-label="Betriebskartei als PDF"></canvas></div><p data-pdf-status role="status"></p></div>
+        <a target="_blank" rel="noopener" data-bk-open-pdf>PDF in neuem Tab öffnen ↗</a></aside>
+    </div>
+    <template data-bk-asset-template><%- include('partials/betriebskarteiAsset',{asset:{id:'',aufgaben:[]},assetFields,taskFields}) %></template>
+    <template data-bk-task-template><%- include('partials/betriebskarteiTask',{task:{id:''},taskFields}) %></template>
+  </div>
+</main><%- include('partials/footer') %><script src="/js/app.js"></script><script src="/js/betriebskarteien.js"></script><script type="module" src="/js/assistant-pdf.mjs"></script></body></html>

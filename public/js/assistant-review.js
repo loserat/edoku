@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function protocolTarget(review){
     const category=review.querySelector('[name="category"]')?.value,field=review.querySelector('[data-protocol-target]');if(!field)return;
-    const enabled=['Abnahmeprotokolle','Einweisungsprotokolle'].includes(category),select=field.querySelector('select');field.hidden=!enabled;select.disabled=!enabled;
+    const enabled=['Abnahmeprotokolle','Einweisungsprotokolle','Betriebskarteien'].includes(category),select=field.querySelector('select');field.hidden=!enabled;select.disabled=!enabled;
     for(const option of select.options){option.hidden=!!option.dataset.category&&option.dataset.category!==category;option.disabled=option.hidden;}
     if(select.selectedOptions[0]?.disabled)select.value='';
   }

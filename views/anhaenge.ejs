@@ -23,7 +23,7 @@
           <p class="eyebrow">Anhänge</p>
           <h1><%= selectedKategorie || "Anhänge" %></h1>
           <p class="page-subtitle compact-subtitle">
-            <% if (['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie)) { %>
+            <% if (['Abnahmeprotokolle','Einweisungsprotokolle','Betriebskarteien'].includes(selectedKategorie)) { %>
               Ein zugeordnetes Original-PDF ersetzt die automatisch vorbereitete Vorlage im Export.
             <% } else if (["Stromlaufpläne", "Schaltpläne", "Installationspläne", "Schemata", "Messprotokolle"].includes(selectedKategorie)) { %>
               Diese Dateien werden automatisch im passenden Kapitel einsortiert und nach Projekt-Stockwerk geordnet.
@@ -55,8 +55,8 @@
           <input type="hidden" name="kapitel" value="<%= categoryDefaults.kapitel || "" %>">
           <label class="attachment-drop-zone" data-attachment-drop-zone>
             <span class="attachment-drop-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
-            <span class="attachment-drop-copy"><span class="attachment-drop-heading">Dateien hier ablegen</span><span class="attachment-drop-hint" id="attachment-drop-hint">Hinzufügen zu <strong><%= selectedKategorie %></strong> · <%= ['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie) ? 'PDF' : ['Fotos', 'Brandschottungsfotos'].includes(selectedKategorie) ? 'PNG, JPG, WEBP' : 'PDF, PNG, JPG, WEBP' %> · insgesamt unter 15 MB</span></span>
-            <input type="file" name="anhang" accept="<%= ['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie) ? 'application/pdf' : ['Fotos', 'Brandschottungsfotos'].includes(selectedKategorie) ? 'image/png,image/jpeg,image/webp' : 'image/png,image/jpeg,image/webp,application/pdf' %>" aria-label="Dateien auswählen" aria-describedby="attachment-drop-hint attachment-drop-status attachment-drop-error" required multiple>
+            <span class="attachment-drop-copy"><span class="attachment-drop-heading">Dateien hier ablegen</span><span class="attachment-drop-hint" id="attachment-drop-hint">Hinzufügen zu <strong><%= selectedKategorie %></strong> · <%= ['Abnahmeprotokolle','Einweisungsprotokolle','Betriebskarteien'].includes(selectedKategorie) ? 'PDF' : ['Fotos', 'Brandschottungsfotos'].includes(selectedKategorie) ? 'PNG, JPG, WEBP' : 'PDF, PNG, JPG, WEBP' %> · insgesamt unter 15 MB</span></span>
+            <input type="file" name="anhang" accept="<%= ['Abnahmeprotokolle','Einweisungsprotokolle','Betriebskarteien'].includes(selectedKategorie) ? 'application/pdf' : ['Fotos', 'Brandschottungsfotos'].includes(selectedKategorie) ? 'image/png,image/jpeg,image/webp' : 'image/png,image/jpeg,image/webp,application/pdf' %>" aria-label="Dateien auswählen" aria-describedby="attachment-drop-hint attachment-drop-status attachment-drop-error" required multiple>
           </label>
           <div class="attachment-upload-footer"><p class="attachment-drop-status" id="attachment-drop-status" data-attachment-drop-status aria-live="polite">Noch keine Datei ausgewählt.</p><button class="compact-button" type="button" data-attachment-upload-open>Auswahl prüfen <span aria-hidden="true">→</span></button></div>
           <p class="attachment-drop-error" id="attachment-drop-error" data-attachment-drop-error role="alert" hidden></p>
@@ -71,8 +71,8 @@
               </header>
               <div class="attachment-drop-summary"><span>Projekt: <strong><%= typeof currentProjectName !== 'undefined' && currentProjectName ? currentProjectName : 'Aktuelles Projekt' %></strong> · <%= selectedKategorie %></span><p data-attachment-upload-selection>Noch keine Datei ausgewählt.</p></div>
               <div class="attachment-modal-grid">
-                <% if (['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie)) { %>
-                  <label><span>Protokoll im Export</span><select name="matrixDocumentId" required>
+                <% if (['Abnahmeprotokolle','Einweisungsprotokolle','Betriebskarteien'].includes(selectedKategorie)) { %>
+                  <label><span><%=selectedKategorie==='Betriebskarteien'?'Betriebskartei im Export':'Protokoll im Export'%></span><select name="matrixDocumentId" required>
                     <option value="">Bitte auswählen</option>
                     <% protocolTargets.filter(t=>t.category===selectedKategorie).forEach(t=>{ %><option value="<%= t.id %>"<%= protocolTargets.filter(x=>x.category===selectedKategorie).length===1?' selected':'' %>><%= t.chapter %> · <%= t.title %></option><% }); %>
                   </select></label>
@@ -237,8 +237,8 @@
                           <input type="hidden" name="category" value="<%= selectedKategorie %>">
                         <% } %>
                         <input type="hidden" name="kapitel" value="<%= entry.kapitel || categoryDefaults.kapitel || "" %>">
-                        <% if (['Abnahmeprotokolle','Einweisungsprotokolle'].includes(selectedKategorie)) { %>
-                          <label><span>Protokoll im Export</span><select name="matrixDocumentId" required>
+                        <% if (['Abnahmeprotokolle','Einweisungsprotokolle','Betriebskarteien'].includes(selectedKategorie)) { %>
+                          <label><span><%=selectedKategorie==='Betriebskarteien'?'Betriebskartei im Export':'Protokoll im Export'%></span><select name="matrixDocumentId" required>
                             <option value="">Bitte auswählen</option>
                             <% protocolTargets.filter(t=>t.category===selectedKategorie).forEach(t=>{ %><option value="<%= t.id %>"<%= entry.matrixDocumentId===t.id||(!entry.matrixDocumentId&&protocolTargets.filter(x=>x.category===selectedKategorie).length===1)?' selected':'' %>><%= t.chapter %> · <%= t.title %></option><% }); %>
                           </select></label>

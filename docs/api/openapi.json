@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "edoku Integrations-API",
-    "version": "3.40.0",
+    "version": "3.41.0",
     "description": "Mandantenbezogen zugängliche Projektdaten mit tatsächlichem Benutzerakteur, belegte Chatantworten, interne Projekttextentwürfe mit Exportstandard intern, versionierte Kapitelentwürfe mit verpflichtender GUI-Einzelfreigabe und dauerhafte PDF-/ZIP-Aufträge. Projektänderungen benötigen If-Match und SQLite; Chatantworten/Ablösungen die zuletzt gelesene Auftragsversion. Anlage und Kapitelvorbereitung benötigen Idempotency-Key. Ein technischer Export ersetzt keine fachliche Freigabe."
   },
   "servers": [
@@ -19794,6 +19794,7 @@
                                   "category": {
                                     "type": "string",
                                     "enum": [
+                                      "Betriebskarteien",
                                       "Abnahmeprotokolle",
                                       "Einweisungsprotokolle",
                                       "Anlagenbeschreibungen",
@@ -38364,6 +38365,7 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Betriebskarteien",
                             "Abnahmeprotokolle",
                             "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
@@ -38696,6 +38698,7 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
+                                  "Betriebskarteien",
                                   "Abnahmeprotokolle",
                                   "Einweisungsprotokolle",
                                   "Anlagenbeschreibungen",
@@ -39036,7 +39039,7 @@
                                 "format": "uri"
                               },
                               "matrixDocumentId": {
-                                "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                                "description": "Aktives Exportziel für Abnahme, Einweisung oder BK01/BK02. ID aus der Projektmatrix verwenden; spätestens bei Einzelprüfung zuordnen.",
                                 "type": "string",
                                 "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                               },
@@ -39048,6 +39051,7 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
+                                  "Betriebskarteien",
                                   "Abnahmeprotokolle",
                                   "Einweisungsprotokolle",
                                   "Anlagenbeschreibungen",
@@ -41360,6 +41364,7 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Betriebskarteien",
                             "Abnahmeprotokolle",
                             "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
@@ -43492,6 +43497,7 @@
                                   "category": {
                                     "type": "string",
                                     "enum": [
+                                      "Betriebskarteien",
                                       "Abnahmeprotokolle",
                                       "Einweisungsprotokolle",
                                       "Anlagenbeschreibungen",
@@ -43832,7 +43838,7 @@
                                     "format": "uri"
                                   },
                                   "matrixDocumentId": {
-                                    "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                                    "description": "Aktives Exportziel für Abnahme, Einweisung oder BK01/BK02. ID aus der Projektmatrix verwenden; spätestens bei Einzelprüfung zuordnen.",
                                     "type": "string",
                                     "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                                   },
@@ -43844,6 +43850,7 @@
                                   "category": {
                                     "type": "string",
                                     "enum": [
+                                      "Betriebskarteien",
                                       "Abnahmeprotokolle",
                                       "Einweisungsprotokolle",
                                       "Anlagenbeschreibungen",
@@ -45175,6 +45182,7 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Betriebskarteien",
                             "Abnahmeprotokolle",
                             "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
@@ -47679,6 +47687,7 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
+                                  "Betriebskarteien",
                                   "Abnahmeprotokolle",
                                   "Einweisungsprotokolle",
                                   "Anlagenbeschreibungen",
@@ -48019,7 +48028,7 @@
                                 "format": "uri"
                               },
                               "matrixDocumentId": {
-                                "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                                "description": "Aktives Exportziel für Abnahme, Einweisung oder BK01/BK02. ID aus der Projektmatrix verwenden; spätestens bei Einzelprüfung zuordnen.",
                                 "type": "string",
                                 "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                               },
@@ -48031,6 +48040,7 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
+                                  "Betriebskarteien",
                                   "Abnahmeprotokolle",
                                   "Einweisungsprotokolle",
                                   "Anlagenbeschreibungen",
@@ -50349,7 +50359,7 @@
                           "format": "uri"
                         },
                         "matrixDocumentId": {
-                          "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                          "description": "Aktives Exportziel für Abnahme, Einweisung oder BK01/BK02. ID aus der Projektmatrix verwenden; spätestens bei Einzelprüfung zuordnen.",
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                         },
@@ -50361,6 +50371,7 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Betriebskarteien",
                             "Abnahmeprotokolle",
                             "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
@@ -51571,7 +51582,7 @@
                         "format": "uri"
                       },
                       "matrixDocumentId": {
-                        "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                        "description": "Aktives Exportziel für Abnahme, Einweisung oder BK01/BK02. ID aus der Projektmatrix verwenden; spätestens bei Einzelprüfung zuordnen.",
                         "type": "string",
                         "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                       },
@@ -51583,6 +51594,7 @@
                       "category": {
                         "type": "string",
                         "enum": [
+                          "Betriebskarteien",
                           "Abnahmeprotokolle",
                           "Einweisungsprotokolle",
                           "Anlagenbeschreibungen",
@@ -52902,7 +52914,7 @@
                           "format": "uri"
                         },
                         "matrixDocumentId": {
-                          "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                          "description": "Aktives Exportziel für Abnahme, Einweisung oder BK01/BK02. ID aus der Projektmatrix verwenden; spätestens bei Einzelprüfung zuordnen.",
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                         },
@@ -52914,6 +52926,7 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Betriebskarteien",
                             "Abnahmeprotokolle",
                             "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",
@@ -54089,7 +54102,7 @@
                           "format": "uri"
                         },
                         "matrixDocumentId": {
-                          "description": "Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.",
+                          "description": "Aktives Exportziel für Abnahme, Einweisung oder BK01/BK02. ID aus der Projektmatrix verwenden; spätestens bei Einzelprüfung zuordnen.",
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
                         },
@@ -54101,6 +54114,7 @@
                         "category": {
                           "type": "string",
                           "enum": [
+                            "Betriebskarteien",
                             "Abnahmeprotokolle",
                             "Einweisungsprotokolle",
                             "Anlagenbeschreibungen",

@@ -573,3 +573,17 @@ Erkannte historische Katalogvorschläge werden als unzulässig gekennzeichnet un
 Unter **Gerätelisten** das Papierkorb-Symbol der gewünschten Position wählen. Die Vorschau zeigt, welche Dokumentzuordnungen gelöst werden und ob offene Vorgänge die Löschung sperren. Grund prüfen, die konkrete Position bestätigen und **In den Papierkorb** wählen. Andere Positionsnummern, Originaldateien und Freigabeentscheidungen bleiben erhalten. Ungespeicherte Eingaben vor dem Wechsel speichern.
 
 Über **Gerätelisten → Papierkorb** lässt sich eine entfernte Geräteposition ausdrücklich wiederherstellen. Der Verlauf bleibt sichtbar. Bei inzwischen geänderten Artikelbezügen, Positionskonflikten oder einem Projektreset schützt edoku den aktuellen Stand. Offene Anforderungen, Dateivorschläge und Rückfragen zuerst im Doku-Assistenten klären; diese werden nicht automatisch mitgelöscht. Neue Dateien bleiben ausschließlich unter **Dateien prüfen** manuell einzeln freizugeben.
+
+## Betriebskarteien
+
+Unter **Projekte → Projekt auswählen → Betriebskarteien öffnen** werden BK01 und BK02 gemeinsam gepflegt. Kopfdaten gelten für alle Anlagenkarten. Auftraggeber, hausverwaltende Dienststelle und nutzende Verwaltung sind getrennte Rollen. EMIS-/LINFOS-Kennungen sind optional; die Anlagen-Nr. ist keine Projekt- oder Artikelnummer.
+
+1. Gemeinsame Kopfdaten prüfen und ergänzen.
+2. Anlagen mit jeweils eindeutiger Anlagen-Nr. und Bezeichnung hinzufügen. Dieselbe Zuordnung steht in BK01 und BK02.
+3. Je Anlage technische Angaben und bei Bedarf mehrere Prüf-/Wartungsaufgaben erfassen. Fristen und Zuständigkeiten werden projektspezifisch festgelegt. Eine gesetzlich gekennzeichnete Frist benötigt eine Grundlage; es wird keine bereits erfolgte Prüfung bestätigt.
+4. Speichern oder direkt **BK01 Vorschau / BK02 Vorschau** wählen; Änderungen werden davor gespeichert. Lange Inhalte erhalten lesbare Fortsetzungen. BK02 enthält eine Karte je Anlage.
+5. **BK01/BK02 zur Einzelprüfung** stellt eine fertige PDF unter **Dateien prüfen** bereit. Erst dort einzeln sichten, Zuordnung prüfen und übernehmen. Eine Vorschau ist keine Freigabe. Gleiche gespeicherte Fassungen werden nicht erneut vorgeschlagen.
+
+BK01 ist die Bestandsliste betriebstechnischer Anlagen. BK02 ist die tabellarische Anlagenbeschreibung; die ausführliche Funktions-/Betriebsbeschreibung bleibt eine eigene Unterlage. Ihre Kapitelnummer wird aus der aktuellen Exportstruktur übernommen. Vorhandene ausgefüllte Originale können mit Kategorie **Betriebskarteien** und dem konkreten BK01-/BK02-Ziel zugeordnet werden. Eine neue freigegebene Fassung ersetzt im Export die alte; Originaldatei und bisherige Entscheidung bleiben erhalten.
+
+Für alte Projekte bleiben Kapitel und Titel beim Update unverändert. Mit **BK01 und BK02 einrichten** lassen sich fehlende Ziele bewusst ergänzen beziehungsweise vorhandene Ziele aktivieren. Vorhandene Kapitel, Nummern und Originale bleiben erhalten; bei mehreren gleichartigen Zielen zuerst die Matrix eindeutig zuordnen. Neue Standardprojekte erhalten die vollständigen BK-Titel. Nicht gespeicherte Eingaben bleiben bei Fehlern im Browser stehen; Änderungen in einem anderen Fenster erfordern erneutes Laden und Abgleichen. Lesekonten können gespeicherte Karten ansehen und als Vorschau öffnen, aber keine Daten oder Vorschläge ändern.

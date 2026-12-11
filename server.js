@@ -758,6 +758,8 @@ app.get("/projekt", requireAuth, async (req, res, next) => {
   }
 });
 
+require('./src/routes/betriebskarteien-ui.routes').registerBetriebskarteienRoutes(app, { ROOT_DIR, currentFiles, loadCurrent });
+
 app.post("/projekt", requireAuth, async (req, res) => {
   try {
     const files = await currentFiles(req);
@@ -1619,7 +1621,7 @@ app.post("/anhaenge/:id/aktualisieren", requireAuth, async (req, res) => {
       throw new Error("Bitte das Bild zuerst als Brandschottungsfoto einordnen.");
     }
     assertProtocolPdf(req.body.category,current.mimeType);
-    const matrixDocumentId=protocolKind({category:req.body.category})?resolveProtocolTarget(await readJson(files.dokumentenmatrix,[]),{...current,...req.body}):current.matrixDocumentId||'';
+    const matrixDocumentId=(protocolKind({category:req.body.category})||req.body.category==='Betriebskarteien')?resolveProtocolTarget(await readJson(files.dokumentenmatrix,[]),{...current,...req.body}):current.matrixDocumentId||'';
     const nextAttachments = updateAttachmentDocumentMeta(attachments, req.params.id, {
       matrixDocumentId,
       title: req.body.title,

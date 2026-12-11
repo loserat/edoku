@@ -6,7 +6,7 @@ edoku bringt Projektstammdaten, Gerätelisten, Herstellerunterlagen und Nachweis
 
 [**Bedienung**](docs/BEDIENUNGSANLEITUNG.md) · [**Installation**](INSTALL.md) · [**Agenten verbinden**](#mit-einem-agenten-arbeiten) · [**Änderungen**](docs/RELEASE_NOTES.md)
 
-**Version 0.8.32** · Selbst gehostet · Docker · SQLite
+**Version 0.8.33** · Selbst gehostet · Docker · SQLite
 
 [![Prüfung für main](https://github.com/loserat/edoku/actions/workflows/local-beta.yml/badge.svg?branch=main)](https://github.com/loserat/edoku/actions/workflows/local-beta.yml)
 

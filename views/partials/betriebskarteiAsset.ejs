@@ -1,0 +1,14 @@
+<article class="bk-asset" data-bk-asset>
+  <input type="hidden" data-asset-id value="<%=asset.id%>">
+  <div class="bk-section-head"><h3>Anlagenkarte</h3><button type="button" class="secondary bk-remove" data-bk-remove-asset>Anlage aus Eingabe entfernen</button></div>
+  <div class="bk-fields" data-bk-asset-fields>
+    <% for(const [key,label] of assetFields){ %><label class="<%=['bemerkungen','vorschriften','betriebswerte'].includes(key)?'bk-wide':''%>"><span><%=label%></span>
+      <% if(['nummer','name','anzahl','baujahr','inbetriebnahme'].includes(key)){ %><input type="text" data-key="<%=key%>" maxlength="<%=key==='nummer'||key==='anzahl'?40:key==='name'?200:2000%>" value="<%=asset[key]||''%>" <%=key==='anzahl'?'inputmode=decimal':''%>>
+      <% }else{ %><textarea data-key="<%=key%>" maxlength="2000" rows="2"><%=asset[key]||''%></textarea><% } %>
+    </label><% } %>
+  </div>
+  <details class="bk-tasks" open><summary>Prüfung und Wartung · BK01</summary><p class="meta-line">Mehrere Aufgaben je Anlage möglich. Fristen und Zuständigkeiten projektspezifisch festlegen; es wird keine bereits erfolgte Prüfung bestätigt.</p>
+    <div data-bk-tasks><% for(const task of asset.aufgaben){ %><%- include('betriebskarteiTask',{task,taskFields}) %><% } %></div>
+    <button type="button" class="secondary" data-bk-add-task>Prüf-/Wartungsaufgabe hinzufügen</button>
+  </details>
+</article>

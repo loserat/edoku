@@ -397,3 +397,7 @@ Die Langformat-Tests prüfen zusätzlich tatsächliche Text- und Logo-Mittelpunk
 ## Mandanten und persönliche Unterschriften
 
 `tenant-core.test.js`, `tenant-sharing.test.js` und `creator-profile.test.js` prüfen getrennte Altübernahme, gezielte Firmenzuordnung, gemeinsame Originalprojekte, Fremdmandanten-/Viewer-/Tokenbegrenzung sowie persönliche Daten und Dateisichtungen. Hintergrundexporte prüfen Anforderer und Rechteentzug erneut. `signature-pdf.test.js` prüft optionale echte Rasterbilder und unveränderte externe Originale. `audit-log-gui.test.js` und `attachment-drop.test.js` decken Logdarstellung, unveränderte Ereignisse und den bewusst bestätigten geschützten Dateiimport ab. Alle fachlichen Tests verwenden künstliche Daten. Browsernachweise und Betriebs-/Wiederherstellungsproben separat dokumentieren.
+
+## Betriebskarteien BK01/BK02
+
+`scripts/betriebskarteien.test.js` prüft gemeinsame projektbezogene Daten ohne erfundene Rollen/Fristen, stabile Anlagenkennungen, eindeutige Ziele einschließlich alter Titel und importierter Originale, tatsächliche Kapitelverweise, mehrseitige Tabellen und vollständig lesbare lange Inhalte. Isolierte GUI-Tests prüfen Speicherung mit Versionsschutz, echte PDF-Vorschau, offene Vorschläge ohne Dubletten, Lesekonten und synthetische manuelle Einzelübernahme unter Erhalt der bisherigen Originale. Keine realen Projektdaten oder Dateifreigaben werden in Tests verwendet.

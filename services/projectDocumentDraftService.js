@@ -14,6 +14,7 @@ async function prepareProjectDocument(root, assistant, userId, projectId, jobId,
   if (assistant.job(userId, jobId).project_id !== projectId) throw fault("Auftrag wurde nicht gefunden.", 404, "NOT_FOUND");
   const workspace = await loadProjectWorkspace(root, userId, projectId);
   const target = data.content.documentId ? workspace.matrix.find(entry => entry.id === data.content.documentId && entry.aktiv && (data.content.scope !== "documentation" || entry.export) && entry.formularart === "Text") : null;
+  if (target && require('./betriebskarteiService').bkKind(target)) throw fault('BK01 und BK02 werden als Betriebskarteien mit gemeinsamer Eingabe erstellt, nicht als allgemeiner Projekttext.',409,'BK_FORM_REQUIRED');
   if ((data.content.documentId && !target) || (data.content.scope === "documentation" && !target)) throw fault("Aktives Textkapitel wurde nicht gefunden.", 409, "DOCUMENT_TARGET_CHANGED");
   const category = data.category || (target && (target.dokumenttyp === "Anlagenbeschreibung" || /Anlagenbeschreibung/.test(target.titel)) ? "Anlagenbeschreibungen" : "Betriebsanweisungen");
   const { content, ...metadata } = data;

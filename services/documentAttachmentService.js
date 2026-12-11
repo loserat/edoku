@@ -4,6 +4,7 @@ const { normalizeAttachments } = require("./attachmentService");
 // * INFO: Kategorien, die als importierte Dokumentations-PDFs im Inhaltsverzeichnis
 // * INFO: erscheinen. Andere Anhänge bleiben reine Dateien oder Bildzuordnungen.
 const DOCUMENT_ATTACHMENT_CATEGORIES = [
+  {category:'Betriebskarteien',kapitel:'1',title:'Betriebskarteien',sortierung:1010},
   {category:'Abnahmeprotokolle',kapitel:'8',title:'Abnahmeprotokolle',sortierung:8010},
   {category:'Einweisungsprotokolle',kapitel:'9',title:'Einweisungsprotokolle',sortierung:9010},
   { category: "Anlagenbeschreibungen", kapitel: "3.1", title: "Anlagenbeschreibungen", sortierung: 3010 },

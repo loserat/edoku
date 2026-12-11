@@ -29,7 +29,7 @@ const documentInput = z.object({
   browserSource: require('./browserSourceSchemas').browserSource.optional(),
   fireProtectionDocument: require('./fireProtectionSchemas').document.optional().describe('Erklärungsstand im Brandschutz. Vorlage/Entwurf erfüllt keine Pflicht; Herkunft der ausgefüllten Originalvorlage dokumentieren.'),
   manufacturerPageUrl: z.url().max(2000).optional().describe('Offizielle Hersteller-/Systemseite. Standard: veröffentlicht genau das PDF. manufacturer_copy: Herstellerreferenz ohne behauptete PDF-Verlinkung.'),
-  matrixDocumentId: id.optional().describe('Aktives Zielprotokoll für eine Abnahme-/Einweisungs-PDF. Eindeutigen Bezug aus der Projektmatrix verwenden; ohne Bezug erst bei manueller Freigabe zuordnen.'),
+  matrixDocumentId: id.optional().describe('Aktives Exportziel für Abnahme, Einweisung oder BK01/BK02. ID aus der Projektmatrix verwenden; spätestens bei Einzelprüfung zuordnen.'),
   title: z.string().trim().min(1).max(200), category: z.enum(categories).describe("Passende Kategorie nach dem Dokumentinhalt wählen: technische Produktdaten als Datenblätter, Bedienungs-/Montageanleitungen als Bedienungsanleitungen. Wird in der Einzelprüfung vorausgewählt und zur Vorsortierung verwendet; der Benutzer kann sie korrigieren."),
   sourceUrl: z.string().max(2000).refine(value => { try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password; } catch { return false; } }).optional(),
   sourceLabel: z.string().trim().min(1).max(300), reason: z.string().trim().min(1).max(2000),
