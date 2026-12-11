@@ -355,7 +355,7 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
   const conflictingPublisher=pages.some(p=>[...p.text.matchAll(/\b(?:Hersteller|Manufacturer)\s*:\s*([^\n]{1,100})/gi)].some(m=>!publishers.some(name=>hasIdentifier(m[1],name))));
   const originProof=t.accessoryDocument&&t.accessoryOriginBound&&sourceLinked&&via==='pdf_product_heading'&&!conflictingPublisher;
   const ownPublisherConflict=evidence?.manufacturerValue&&!publishers.some(name=>hasIdentifier(evidence.manufacturerValue,name));
-  const manufacturerFound=(brandInPdf||Boolean(gtin)||originProof)&&!(t.accessoryDocument&&conflictingPublisher)&&!ownPublisherConflict;
+  const manufacturerFound=(brandInPdf||Boolean(gtin)||originProof||t.pdfOwnIdentity&&t.pdfPublisherConfirmed)&&!(t.accessoryDocument&&conflictingPublisher)&&!ownPublisherConflict;
   const oboDimensions=evidence?oboPlmDimensions({pages,target:t,evidence:originalEvidence,sourceLinked,manual,truncated}):null;
   // Barcode/order-number digits are not variant text. A split-cell table
   // supplies only its own description/colour cells for this comparison.
@@ -372,6 +372,7 @@ function matchDocument({pages,totalPages,truncated,pageText,sourceLinked,manual,
    ...(explicitCompatibility?{variantEvidence:'explicit_manufacturer_compatibility'}:{}),
    ...(evidence&&cantileverVariantFound(evidence.text,variant,t)?{variantEvidence:'niedax_ktum_support_length'}:{}),manufacturerMatched:manufacturerFound,manufacturerEvidence:brandInPdf?'pdf_text':gtin?'manufacturer_product_gtin':null,...(gtin?{gtin}:{}),articleMatched:Boolean(evidence),variantMatched:variantMatch,variantRequired:Boolean(variant),via:evidence?via:null,page:evidence?.page||null,
    ...(originProof&&!brandInPdf&&!gtin?{manufacturerEvidence:'manufacturer_accessory_origin'}:{}),
+   ...(t.pdfOwnIdentity&&t.pdfPublisherConfirmed&&!brandInPdf?{manufacturerEvidence:t.pdfPublisherEvidence||'pdf_visual_publisher'}:{}),
    ...(evidence&&rawVariantFound(evidence.text,variant,t)?{variantEvidence:'niedax_raw_inside_and_total_width'}:{}),
    state:manufacturerFound&&evidence&&variantMatch&&!modelCodeConflict&&!genericModelConflict&&!pageGtinConflict?'matched':'unclear',
    reason:generic.state==='ambiguous'?'ambiguous_article_table':ownPublisherConflict||t.accessoryDocument&&conflictingPublisher?'manufacturer_conflict':!manufacturerFound?'manufacturer_not_in_pdf':modelCodeConflict||genericModelConflict?'document_article_conflict':pageGtinConflict?'document_product_gtin_conflict':!evidence?'article_not_confirmed':!variantMatch?(oboDimensions?.reason||'variant_not_confirmed'):null,

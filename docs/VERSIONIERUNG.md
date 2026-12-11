@@ -1,5 +1,14 @@
 # Versionierung
 
+## 0.8.31 – Eigene PDF-Produktköpfe und grafische Herausgeber
+
+Produktprüfung V33 erkennt begrenzte eigene Erstseitenköpfe, getrennt beschriftete Artikelnummern und Bestelltabellen mit ausgerichteten Einheitenzeilen. Produktinformationen mit einer mitgelieferten Anleitung werden von echten Anleitungsdokumenten unterschieden. Eigene Typ-/Bestellnummer-/GTIN-Blöcke und technische Eigenschaften belegen einzelne Produktdatensätze; Katalogkennzeichnungen haben weiterhin Vorrang.
+
+Bei fehlendem lesbaren Herausgeber kann eine begrenzte lokale Bilderkennung den Kopf- und Fußbereich der ersten PDF-Seite prüfen. Sie liefert ausschließlich einen Herausgeberbeleg, niemals Artikelnummern, Varianten oder eine Herstellerverlinkung. Zwei parallele Prozesse, feste Bild-/Zeit-/Speichergrenzen und temporäre Dateien begrenzen diesen Zusatzweg. Ohne eindeutiges Ergebnis bleibt die Quelle offen. Docker enthält dafür Poppler, Standardschriften und Tesseract mit einem Sprachmodell. Tatsächlich angefragte und finale HTTPS-Downloadadressen innerhalb derselben registrierten Herstellerwurzeln können alternativ den Herausgeber belegen; Händlerhosts und fremde Weiterleitungsziele nicht. Eine Verlinkung auf der Produktseite wird dadurch nicht behauptet.
+
+Dynamische DEHN-Einzelköpfe binden den vollständig veröffentlichten Typ an dieselbe Artikelnummer und den tatsächlichen Originalpfad. Fehlende FM-Zusätze, fremde Nummern und widersprüchliche Varianten werden nicht ergänzt. Bestehende Geräte, Originale, Konten und Freigaben unverändert, keine Datenmigration. Neue PDFs bleiben einzeln manuell freizugeben; externe Herstellerkopien benötigen weiterhin die zusätzliche Herkunftsprüfung. App0.8.31, DatenblattartV4; API3.40.0/MCP3.41.0 und Werkzeugumfang unverändert. Veröffentlichung und Online-Aktivierung bleiben eigene Schritte.
+
+
 ## 0.8.30 – Herstellerdatenblätter aus zusätzlichen Quellen
 
 Größere Aufträge unterstützen bis zu 1.000 Dateivorschläge statt bisher 100 über sämtliche Entscheidungsstände. Speicher-, Antwortgrößen- und Einzelprüfungsgrenzen bleiben erhalten; Wiederholungen erzeugen weiterhin keine Dubletten.
@@ -22,7 +31,7 @@ Keine Gerätewerte, Originale, Konten oder Freigaben werden migriert oder übers
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.30` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| Anwendung | `0.8.31` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
 | HTTP-API | `3.40.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
 | MCP-Server | `3.41.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
@@ -34,7 +43,7 @@ Keine Gerätewerte, Originale, Konten oder Freigaben werden migriert oder übers
 | Herstellerlinks | `manufacturer_link_discovery_v11` | `services/manufacturerLinkService.js` |
 | Fortschritt | `documentation_inputs_v3` | `services/documentationProgressService.js` |
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v30` | `services/productDocumentVerificationService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v33` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v5` | `services/documentationMaterialPolicy.js` |
 | Geräte-PDF | `6` | `services/geraetelistenService.js`; Kapitelbezug-Prüfwert im erzeugten PDF |

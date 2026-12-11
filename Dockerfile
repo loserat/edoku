@@ -7,7 +7,7 @@ RUN npm ci --omit=dev
 FROM node:22-alpine AS runtime
 WORKDIR /app
 # Python bleibt für Vollsicherung und Rückweg erhalten; Compiler nur im Build.
-RUN apk add --no-cache python3
+RUN apk add --no-cache python3 poppler-utils tesseract-ocr-data-eng font-dejavu
 ENV NODE_ENV=production
 COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node . .

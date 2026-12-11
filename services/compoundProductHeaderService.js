@@ -4,17 +4,19 @@ const key=s=>String(s||'').normalize('NFKC').toUpperCase().replace(/\s/g,'');
 function identify({html,pageUrl,sourceUrl,model,manufacturer,storedArticleNumber,storedProductGtin},{text,linked}){
  if(key(manufacturer)!=='DEHN')return null;
  const compound=String(model).match(/^(.+?)(?:\s+-\s*|\s+)(\d(?:\s*\d){5})$/);
- if(!compound)return null;
- const wantedModel=compound[1].trim(),sku=key(compound[2]);
+ const wantedModel=compound?compound[1].trim():String(model).trim();
+ const pairs=[...html.matchAll(/<div\b[^>]*>\s*Art[.]?[-\s]*Nr[.]?\s*:?\s*(\d{6})\s*<\/div\s*>\s*<div\b[^>]*>([^<>]{1,80})<\/div\s*>/gi)];
+ const selected=compound?pairs.filter(m=>m[1]===key(compound[2])):pairs.filter(m=>key(text(m[2]).trim())===key(wantedModel));
+ if(!selected.length)return null;
+ const sku=compound?key(compound[2]):selected[0][1];
  const fail=reason=>({matched:false,reason,sourceGtins:[],via:'compound_order_header'});
  if(storedProductGtin)return fail('stored_product_gtin_conflict');
  if(storedArticleNumber&&key(storedArticleNumber)!==sku)return fail('stored_article_number_conflict');
  let page,pdf;try{page=new URL(pageUrl);pdf=new URL(sourceUrl);}catch{return null;}
  if(page.protocol!=='https:'||pdf.protocol!=='https:'||!/(^|\.)dehn\.de$/.test(page.hostname)||!/^\/[a-z]{2}-[a-z]{2}\/store\/f\/\d+\/[^/]+$/i.test(page.pathname)
   ||[page,pdf].some(u=>u.username||u.password||u.port)||!new RegExp('/'+sku+'_[A-Z]{2}-[a-z]{2}\\.pdf$').test(pdf.pathname)||!linked(html,pageUrl,sourceUrl).linked)return null;
- const pairs=[...html.matchAll(/<div\b[^>]*>\s*Art[.]?[-\s]*Nr[.]?\s*:?\s*(\d{6})\s*<\/div\s*>\s*<div\b[^>]*>([^<>]{1,80})<\/div\s*>/gi)].filter(m=>m[1]===sku);
- if(pairs.length!==1)return pairs.length?fail('ambiguous_article_table'):null;
- const ownModel=text(pairs[0][2]).trim();
+ if(selected.length!==1)return fail('ambiguous_article_table');
+ const ownModel=text(selected[0][2]).trim();
  if(key(ownModel)!==key(wantedModel))return fail('stored_article_model_conflict');
  return {matched:true,sourceGtins:[],pageModel:ownModel,documentModel:ownModel,pageArticleNumber:sku,via:'compound_order_header'};
 }

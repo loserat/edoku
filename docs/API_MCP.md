@@ -1,5 +1,9 @@
 # API und MCP
 
+## PDF-Produktköpfe ab 0.8.31
+
+Produktprüfung V33 und Datenblattart V4 erweitern die bestehenden Prüfwege ohne neue Parameter, Rechte oder Freigabewerkzeuge. Eigene Erstseitenköpfe und Bestelltabellen bleiben an vollständige Artikelkennungen gebunden. Die begrenzte lokale Bilderkennung darf ausschließlich den grafischen Herausgeber bestätigen. PDF-eigene Artikel-/Variantenprüfung und manuelle Quellen-/Dateieinzelprüfung bleiben erforderlich. [Prüfregeln](PRODUKTPRUEFUNG.md).
+
 ## Zusätzliche Hersteller-PDF-Quellen (0.8.30)
 
 HTTP-API 3.40.0 und MCP 3.41.0 ergänzen `metadata.sourceKind=manufacturer_copy` beim vorhandenen Produktprüf-/Vorschlagsweg. Normale Herstellerlinks bleiben der Standard. Externe Herstellerkopien benötigen eigene PDF-Belege und eine zusätzliche manuelle Quellenbestätigung unter „Dateien prüfen“; Kataloge und Händler-Webausdrucke sind ausgeschlossen. Die API stellt keine Quellen- oder Dateifreigabe bereit. Herkunft, tatsächlicher Downloadort und fehlende Herstellerverlinkung bleiben sichtbar. Einzelheiten und Grenzen: [Produktprüfung](PRODUKTPRUEFUNG.md#zusätzliche-pdf-quellen-v30).

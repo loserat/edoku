@@ -3,10 +3,10 @@
 const normalize=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[:.()_-]/g,' ').replace(/\s+/g,' ').trim();
 const code=s=>String(s||'').normalize('NFKC').toUpperCase().replace(/\s/g,'');
 const labels={
- sku:['artikelnummer','artikel nr','art nr','art no','article number','article no','item number','item no','order number','order no','bestellnummer','bestell nr','sku','mpn','part number','part no'],
+ sku:['artikelnummer','artikel nr','art nr','art no','artikel','article number','article no','item number','item no','order number','order no','bestellnummer','bestell nr','product no','product number','sku','mpn','part number','part no'],
  model:['typ','type','modell','model','model number','model no','modellcode'],
  gtin:['gtin','ean','ean 13','barcode'],manufacturer:['hersteller','manufacturer','brand','marke'],
- description:['beschreibung','bezeichnung','description','product description','produktbeschreibung'],documentLink:['download','downloads','document','dokument'],compatibility:['kompatibilität','compatibility','compatible with','passend für'],accessory:['compatible accessory','passendes zubehör','accessory'],incompatibility:['not compatible with','nicht kompatibel mit'],incompatibleAccessory:['incompatible accessory','nicht geeignetes zubehör'],
+ description:['beschreibung','bezeichnung','description','product description','produktbeschreibung'],moduleWidth:['mb'],packing:['verp einh','verp einh.','pu'],weight:['gew inkl verp','weight'],documentLink:['download','downloads','document','dokument'],compatibility:['kompatibilität','compatibility','compatible with','passend für'],accessory:['compatible accessory','passendes zubehör','accessory'],incompatibility:['not compatible with','nicht kompatibel mit'],incompatibleAccessory:['incompatible accessory','nicht geeignetes zubehör'],
  color:['farbe','colour','color'],width:['breite','width'],height:['höhe','height'],length:['länge','length'],
  voltage:['spannung','voltage','rated voltage','nennspannung'],power:['leistung','power','rated power'],
  ip:['schutzart','ip rating','degree of protection'],temperature:['farbtemperatur','colour temperature','color temperature']
@@ -16,7 +16,7 @@ const identity=new Set(['sku','model','gtin']);
 const field=s=>names.get(normalize(s));
 const section=s=>/^(?:technical data|technische daten|abmessungen|dimensions|zubehör|accessories|packaging|verpackung|installation|montage|drawing|zeichnung)\s*:?$/i.test(s.trim());
 function evidence(values,page,strategy){
- const attributes=Object.fromEntries(Object.entries(values).filter(([k])=>!identity.has(k)&&!['manufacturer','documentLink'].includes(k)));
+ const attributes=Object.fromEntries(Object.entries(values).filter(([k])=>!identity.has(k)&&!['manufacturer','documentLink','packing','weight'].includes(k)));
  return {page,strategy,manufacturerValue:values.manufacturer||null,identity:Object.fromEntries(Object.entries(values).filter(([k])=>identity.has(k))),attributes,
   text:Object.entries(values).map(([k,v])=>`${k}: ${v}`).join('\n'),variantText:Object.entries(attributes).map(([k,v])=>`${k}: ${v}`).join('\n')};
 }
@@ -53,7 +53,10 @@ function findArticleEvidence(pages,wanted,{allowIdentityOnly=false}={}){
     if(keys.length<2||keys.length>16||keys.some(k=>!k)||new Set(keys).size!==keys.length||!keys.some(k=>identity.has(k)))continue;
     if(rows.length-i-1>60){limited=true;continue;}
     const matches=[];
-    for(let j=i+1;j<Math.min(rows.length,i+61);j++){
+    let start=i+1;
+    const units=rows[start]?.cells||[];
+    if(units.length&&units.length<keys.length&&units.every(c=>/^\[(?:St[.]?|kg|pcs[.]?)\]$/i.test(c.text.trim())&&header.some((h,n)=>['packing','weight'].includes(keys[n])&&Math.abs(h.x-c.x)<=3)))start++;
+    for(let j=start;j<Math.min(rows.length,i+61);j++){
      const cells=rows[j].cells;if(!cells.length)continue;
      if(cells.length!==keys.length||cells.some((c,index)=>Math.abs(c.x-header[index].x)>Math.max(8,((header[index+1]?.x??header[index].x+100)-header[index].x)/2))||cells.every(c=>field(c.text)))break;
      const values=Object.fromEntries(keys.map((k,index)=>[k,cells[index].text.trim()]));
