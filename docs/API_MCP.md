@@ -1,5 +1,10 @@
 # API und MCP
 
+## Zusätzliche Hersteller-PDF-Quellen (0.8.30)
+
+HTTP-API 3.40.0 und MCP 3.41.0 ergänzen `metadata.sourceKind=manufacturer_copy` beim vorhandenen Produktprüf-/Vorschlagsweg. Normale Herstellerlinks bleiben der Standard. Externe Herstellerkopien benötigen eigene PDF-Belege und eine zusätzliche manuelle Quellenbestätigung unter „Dateien prüfen“; Kataloge und Händler-Webausdrucke sind ausgeschlossen. Die API stellt keine Quellen- oder Dateifreigabe bereit. Herkunft, tatsächlicher Downloadort und fehlende Herstellerverlinkung bleiben sichtbar. Einzelheiten und Grenzen: [Produktprüfung](PRODUKTPRUEFUNG.md#zusätzliche-pdf-quellen-v30).
+
+
 ## Quellenprüfung ab 0.8.29
 
 Die Produktprüfung V29 erkennt eigene Bibliothekskarten mit „Technical Data“ und ältere seitengebundene Dokument-/Modellköpfe. Eine veröffentlichte Modellliste muss vollständig mit dem Original übereinstimmen; eigene Artikelzeilen bleiben zusätzlich erforderlich. Der vollständige Leser erhält breite Diagrammzeilen innerhalb der unveränderten Gesamtgrenzen von 64 Seiten, 90.000 Textzeichen und 1.200 Tabellenzellen; gekürzte Auswertungen bleiben gesperrt.

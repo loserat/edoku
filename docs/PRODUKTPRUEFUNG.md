@@ -1,5 +1,18 @@
 # Herstellerunterlagen prüfen
 
+## Zusätzliche PDF-Quellen V30
+
+Größere Aufträge unterstützen bis zu 1.000 Dateivorschläge statt bisher 100 über sämtliche Entscheidungsstände. Speicher-, Antwortgrößen- und Einzelprüfungsgrenzen bleiben erhalten; Wiederholungen erzeugen weiterhin keine Dubletten.
+
+Standard bleibt `sourceKind=manufacturer` (auch ohne Angabe): Hersteller-Produktseite und deren Original-Link. Wenn eine echte Herstellerfassung nur über einen Händler oder anderen öffentlichen Dokumentserver erreichbar ist, ausdrücklich `sourceKind=manufacturer_copy` verwenden. `manufacturerPageUrl` bleibt eine registrierte Herstellerreferenz; `sourceUrl` ist der tatsächliche externe PDF-Download. Dieser Weg behauptet **keine Herstellerverlinkung** und registriert keinen fremden Host als Hersteller.
+
+Edoku lädt die tatsächlichen Bytes über denselben begrenzten HTTPS-Downloader mit Prüfung öffentlicher Adressen und aller Weiterleitungen. Es verlangt einen lesbaren Herausgeberbeleg im PDF und eigene Artikel-/Variantenbelege. Typ, Bestellnummer und Produkt-GTIN eines eigenen Einzelproduktkopfes dürfen keine Nachbarwerte ersetzen. Gespeicherte Kennungen müssen zusätzlich passen. Eine bloße Produktnennung oder ein Händlerfeld „Hersteller: …“ ist kein Herausgeberbeleg. „Catalog Description“ bezeichnet ein Produktfeld, keine Katalogseite; echte Katalogkennzeichnungen bleiben gesperrt.
+
+Unterstützt werden ausschließlich Datenblätter, ohne Kombination mit `browserSource`, `libraryDocumentId` oder `compatibilitySource`. Der Client kann keine erfolgreiche Prüfung, PDF-Textbelege oder einen Quellenstatus vorgeben. Die Prüfung gibt `sourceAssurance=external_manufacturer_copy`, `sourceLinkConfirmed=false`, die tatsächliche `sourceOrigin` und `manualSourceReviewRequired=true` zurück. Die Herkunft ist technisch nicht unabhängig als Herstellerveröffentlichung bestätigt.
+
+Die fertige PDF bleibt unter „Dateien prüfen“ offen. Zusätzlich zur Dateisichtung muss der Benutzer die externe Quelle und Herstellerfassung je Datei bestätigen. API/MCP können das nicht übernehmen. Bei Freigabe werden die gespeicherten Originalbytes erneut geprüft; geänderte URLs, Zielbezüge oder Prüfsummen erfordern eine neue reguläre Prüfung. Revisionen älterer Kopien sind fachlich zu vergleichen. Fehlende Logos im PDF-Text, unveröffentlichte Unterlagen, dynamische Blob-Downloads und tatsächliche Variantenkonflikte können weiterhin eine andere Quelle oder Benutzerhilfe erfordern.
+
+
 ## Artikelköpfe und Bibliotheksdatenblätter V29
 
 Die Produktprüfung V29 erkennt eigene Bibliothekskarten mit „Technical Data“ und ältere seitengebundene Dokument-/Modellköpfe. Eine veröffentlichte Modellliste muss vollständig mit dem Original übereinstimmen; eigene Artikelzeilen bleiben zusätzlich erforderlich. Der vollständige Leser erhält breite Diagrammzeilen innerhalb der unveränderten Gesamtgrenzen von 64 Seiten, 90.000 Textzeichen und 1.200 Tabellenzellen; gekürzte Auswertungen bleiben gesperrt.

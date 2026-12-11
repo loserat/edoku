@@ -1,5 +1,16 @@
 # Versionierung
 
+## 0.8.30 – Herstellerdatenblätter aus zusätzlichen Quellen
+
+Größere Aufträge unterstützen bis zu 1.000 Dateivorschläge statt bisher 100 über sämtliche Entscheidungsstände. Speicher-, Antwortgrößen- und Einzelprüfungsgrenzen bleiben erhalten; Wiederholungen erzeugen weiterhin keine Dubletten.
+
+API und MCP unterscheiden jetzt ausdrücklich den normalen Herstellerlink von `sourceKind=manufacturer_copy`: einer Herstellerfassung aus einer zusätzlichen Downloadquelle, etwa Reichelt. Edoku prüft den lesbaren Herausgeber, eigene Artikel-/Variantenbelege und vorhandene Bestellnummern/Produkt-GTIN im tatsächlichen PDF. Es behauptet dabei keine Veröffentlichung auf der Herstellerseite. Einzelproduktköpfe müssen Typ, Bestellnummer und gültige GTIN selbst zusammen belegen; fremde Zeilen oder bloße Dateinamen reichen nicht.
+
+Die fertige PDF erscheint unter „Dateien prüfen“ mit sichtbarer externer Herkunft und zusätzlicher Quellenbestätigung. Die Freigabe prüft genau den gesichteten gespeicherten Dateiinhalt erneut. Kataloge, Händler-Webausdrucke, unklare Herausgeber und widersprüchliche Varianten bleiben gesperrt. Der normale Hersteller-/Browser-/Bibliotheksweg wird nicht automatisch gelockert. Einzelne Sperren beenden keine unabhängigen Rechercheaufgaben.
+
+Keine Datenmigration und keine Änderung bestehender Geräte, Originale, Konten oder Freigaben. App 0.8.30, HTTP-API 3.40.0, MCP 3.41.0, Produktprüfung V30, Datenblattart V3; Herstellerlinks V11, Materialregel V5, Aufgabenvertrag 2.14 und Schnittstellenumfang bleiben erhalten. Lokale Aktivierung und Online-Veröffentlichung werden getrennt geprüft.
+
+
 ## 0.8.29 – Bibliotheksdatenblätter und eindeutige Artikelköpfe
 
 Die Produktprüfung V29 erkennt eigene Bibliothekskarten mit „Technical Data“ und ältere seitengebundene Dokument-/Modellköpfe. Eine veröffentlichte Modellliste muss vollständig mit dem Original übereinstimmen; eigene Artikelzeilen bleiben zusätzlich erforderlich. Der vollständige Leser erhält breite Diagrammzeilen innerhalb der unveränderten Gesamtgrenzen von 64 Seiten, 90.000 Textzeichen und 1.200 Tabellenzellen; gekürzte Auswertungen bleiben gesperrt.
@@ -11,9 +22,9 @@ Keine Gerätewerte, Originale, Konten oder Freigaben werden migriert oder übers
 
 | Bereich | Version | Quelle |
 | --- | --- | --- |
-| Anwendung | `0.8.29` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
-| HTTP-API | `3.39.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
-| MCP-Server | `3.40.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
+| Anwendung | `0.8.30` | `package.json`; beide Wurzeleinträge in `package-lock.json` |
+| HTTP-API | `3.40.0` | `services/interfaceVersions.js`, verwendet von OpenAPI |
+| MCP-Server | `3.41.0` | `services/interfaceVersions.js`, verwendet vom MCP-Server |
 | Schnittstellenumfang | 72 REST-Operationen / 61 Werkzeuge + `/mcp` | erzeugtes `docs/api/manifest.json` |
 | Aufgabenvertrag | `2.14` | `services/documentationWorkflowService.js` |
 | Ausführung | `autonomous_workflow_v3` | `services/autonomousWorkflowService.js` |
@@ -23,7 +34,7 @@ Keine Gerätewerte, Originale, Konten oder Freigaben werden migriert oder übers
 | Herstellerlinks | `manufacturer_link_discovery_v11` | `services/manufacturerLinkService.js` |
 | Fortschritt | `documentation_inputs_v3` | `services/documentationProgressService.js` |
 | Browserbeleg | `browser_capture_v1` / Herkunft: Clientbeobachtung | `services/browserSourceService.js` |
-| Produktprüfung | `manufacturer_pdf_article_variant_v29` | `services/productDocumentVerificationService.js` |
+| Produktprüfung | `manufacturer_pdf_article_variant_v30` | `services/productDocumentVerificationService.js` |
 | Brandschutzpflichten | `firestop_documents_v2` | `services/firestopDocumentationService.js` |
 | Materialauswahl | `documentation_material_exclusions_v5` | `services/documentationMaterialPolicy.js` |
 | Geräte-PDF | `6` | `services/geraetelistenService.js`; Kapitelbezug-Prüfwert im erzeugten PDF |

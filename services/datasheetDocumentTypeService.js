@@ -1,5 +1,5 @@
-const POLICY = 'manufacturer_datasheet_only_v2';
-const catalogueWord = /\b(?:(?:(?:produkt|gesamt|haupt|system|liefer|hersteller|technischer)[ -]*)?katalog(?:e|ausz(?:ug|üge)|seiten)?|(?:(?:product|technical)[ -]*)?catalog(?:ue)?s?(?:\s+(?:extract|pages))?)(?=\b|\d{4}(?:\b|_))(?!\s*(?:no\.?|number|nummer)\b)/i;
+const POLICY = 'manufacturer_datasheet_only_v3';
+const catalogueWord = /\b(?:(?:(?:produkt|gesamt|haupt|system|liefer|hersteller|technischer)[ -]*)?katalog(?:e|ausz(?:ug|üge)|seiten)?|(?:(?:product|technical)[ -]*)?catalog(?:ue)?s?(?:\s+(?:extract|pages))?)(?=\b|\d{4}(?:\b|_))(?!\s*(?:no\.?|number|nummer|description|beschreibung)\b)/i;
 const sheetWord = /\b(?:(?:produkt|technisches?)\s*[- ]?)?datenblatt\b|\b(?:product\s+|technical\s+)?data[ -]*sheet\b|\b(?:technische\s+daten|technical\s+data)\b/i;
 const normalize = value => String(value || '').normalize('NFKC').replace(/[‐‑‒–—−]/g, '-').replace(/\s+/g, ' ').trim();
 function catalogueLabel(value) { return catalogueWord.test(normalize(value)); }

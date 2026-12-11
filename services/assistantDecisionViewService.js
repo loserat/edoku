@@ -22,7 +22,8 @@ function candidateDecisionView(group, row) {
 }
 
 function documentDecisionView(review) {
-  const browser = review.productVerification?.sourceAssurance === 'client_browser_observation';
+  const external = review.productVerification?.sourceAssurance === 'external_manufacturer_copy';
+  const browser = external || review.productVerification?.sourceAssurance === 'client_browser_observation';
   const pending = review.state === 'pending';
   const technical = review.productVerification && review.productVerification.state !== 'matched';
   return {
@@ -32,8 +33,8 @@ function documentDecisionView(review) {
       : technical ? 'Die technische Artikel- oder Quellenprüfung ist noch nicht bestätigt. Eine Sichtung ersetzt diese Prüfung nicht.'
       : browser ? 'Der Artikel passt zum PDF. Herkunft nicht unabhängig bestätigt; sie muss von dir geprüft werden.'
       : 'Prüfe die PDF und ihre Zuordnung, bevor du diese Datei freigibst.',
-    checks: browser ? ['Herstellerseite und PDF-Link vergleichen', 'PDF und Artikelzuordnung prüfen'] : ['PDF und Artikelzuordnung prüfen'],
-    browser, technical, pending
+    checks: external ? ['Externe Downloadquelle und Herstellerfassung prüfen', 'PDF und Artikelzuordnung prüfen'] : browser ? ['Herstellerseite und PDF-Link vergleichen', 'PDF und Artikelzuordnung prüfen'] : ['PDF und Artikelzuordnung prüfen'],
+    browser, external, technical, pending
   };
 }
 

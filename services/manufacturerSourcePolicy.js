@@ -105,7 +105,7 @@ function confirmedAlias(manufacturer,model,documentModel,extra={}){return aliasF
 function publisherNames(manufacturer,extra={}){
  const name=key(manufacturer),configured=configuredProfile(manufacturer,extra),verified=verifiedPublishers[publisherKey(manufacturer)];
  const names=configured?configured.names:(verified?.names||[]);
- return [...new Set([manufacturer,...names,...(publisherSpellings[publisherKey(manufacturer)]||[]),...(({rm:['R&M','Reichle & De-Massari'],abbstotz:['ABB'],abbstriebeljohn:['ABB','STRIEBEL & JOHN'],striebeljohn:['STRIEBEL & JOHN','ABB'],berker:['Berker','Hager']})[name]||[])])];
+ return [...new Set([manufacturer,...names,...(publisherSpellings[publisherKey(manufacturer)]||[]),...(!configured&&publisherKey(manufacturer)==='buschjaeger'?['ABB']:[]),...(({rm:['R&M','Reichle & De-Massari'],abbstotz:['ABB'],abbstriebeljohn:['ABB','STRIEBEL & JOHN'],striebeljohn:['STRIEBEL & JOHN','ABB'],berker:['Berker','Hager']})[name]||[])])];
 }
 function trustSnapshot(manufacturer,urls,extra={}){return urls.slice(0,8).map(url=>({url,trusted:trustedPage(manufacturer,url,extra)}));}
 function registryRetry(record,target,extra={}){

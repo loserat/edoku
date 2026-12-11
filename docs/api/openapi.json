@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "edoku Integrations-API",
-    "version": "3.39.0",
+    "version": "3.40.0",
     "description": "Mandantenbezogen zugängliche Projektdaten mit tatsächlichem Benutzerakteur, belegte Chatantworten, interne Projekttextentwürfe mit Exportstandard intern, versionierte Kapitelentwürfe mit verpflichtender GUI-Einzelfreigabe und dauerhafte PDF-/ZIP-Aufträge. Projektänderungen benötigen If-Match und SQLite; Chatantworten/Ablösungen die zuletzt gelesene Auftragsversion. Anlage und Kapitelvorbereitung benötigen Idempotency-Key. Ein technischer Export ersetzt keine fachliche Freigabe."
   },
   "servers": [
@@ -38896,6 +38896,14 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "sourceKind": {
+                                "description": "manufacturer: veröffentlichter Herstellerlink (Standard). manufacturer_copy: PDF-Kopie aus Zusatzquelle; eigene Produktbelege und manuelle Quellenprüfung erforderlich.",
+                                "type": "string",
+                                "enum": [
+                                  "manufacturer",
+                                  "manufacturer_copy"
+                                ]
+                              },
                               "libraryDocumentId": {
                                 "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
                                 "type": "string",
@@ -39022,7 +39030,7 @@
                                 "additionalProperties": false
                               },
                               "manufacturerPageUrl": {
-                                "description": "Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.",
+                                "description": "Offizielle Hersteller-/Systemseite. Standard: veröffentlicht genau das PDF. manufacturer_copy: Herstellerreferenz ohne behauptete PDF-Verlinkung.",
                                 "type": "string",
                                 "maxLength": 2000,
                                 "format": "uri"
@@ -43684,6 +43692,14 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "sourceKind": {
+                                    "description": "manufacturer: veröffentlichter Herstellerlink (Standard). manufacturer_copy: PDF-Kopie aus Zusatzquelle; eigene Produktbelege und manuelle Quellenprüfung erforderlich.",
+                                    "type": "string",
+                                    "enum": [
+                                      "manufacturer",
+                                      "manufacturer_copy"
+                                    ]
+                                  },
                                   "libraryDocumentId": {
                                     "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
                                     "type": "string",
@@ -43810,7 +43826,7 @@
                                     "additionalProperties": false
                                   },
                                   "manufacturerPageUrl": {
-                                    "description": "Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.",
+                                    "description": "Offizielle Hersteller-/Systemseite. Standard: veröffentlicht genau das PDF. manufacturer_copy: Herstellerreferenz ohne behauptete PDF-Verlinkung.",
                                     "type": "string",
                                     "maxLength": 2000,
                                     "format": "uri"
@@ -47863,6 +47879,14 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "sourceKind": {
+                                "description": "manufacturer: veröffentlichter Herstellerlink (Standard). manufacturer_copy: PDF-Kopie aus Zusatzquelle; eigene Produktbelege und manuelle Quellenprüfung erforderlich.",
+                                "type": "string",
+                                "enum": [
+                                  "manufacturer",
+                                  "manufacturer_copy"
+                                ]
+                              },
                               "libraryDocumentId": {
                                 "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
                                 "type": "string",
@@ -47989,7 +48013,7 @@
                                 "additionalProperties": false
                               },
                               "manufacturerPageUrl": {
-                                "description": "Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.",
+                                "description": "Offizielle Hersteller-/Systemseite. Standard: veröffentlicht genau das PDF. manufacturer_copy: Herstellerreferenz ohne behauptete PDF-Verlinkung.",
                                 "type": "string",
                                 "maxLength": 2000,
                                 "format": "uri"
@@ -50009,7 +50033,7 @@
                 "type": "object",
                 "properties": {
                   "manufacturerPageUrl": {
-                    "description": "Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.",
+                    "description": "Offizielle Hersteller-/Systemseite. Standard: veröffentlicht genau das PDF. manufacturer_copy: Herstellerreferenz ohne behauptete PDF-Verlinkung.",
                     "type": "string",
                     "maxLength": 2000,
                     "format": "uri"
@@ -50185,6 +50209,14 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "sourceKind": {
+                          "description": "manufacturer: veröffentlichter Herstellerlink (Standard). manufacturer_copy: PDF-Kopie aus Zusatzquelle; eigene Produktbelege und manuelle Quellenprüfung erforderlich.",
+                          "type": "string",
+                          "enum": [
+                            "manufacturer",
+                            "manufacturer_copy"
+                          ]
+                        },
                         "libraryDocumentId": {
                           "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
                           "type": "string",
@@ -50311,7 +50343,7 @@
                           "additionalProperties": false
                         },
                         "manufacturerPageUrl": {
-                          "description": "Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.",
+                          "description": "Offizielle Hersteller-/Systemseite. Standard: veröffentlicht genau das PDF. manufacturer_copy: Herstellerreferenz ohne behauptete PDF-Verlinkung.",
                           "type": "string",
                           "maxLength": 2000,
                           "format": "uri"
@@ -51397,6 +51429,14 @@
                   "metadata": {
                     "type": "object",
                     "properties": {
+                      "sourceKind": {
+                        "description": "manufacturer: veröffentlichter Herstellerlink (Standard). manufacturer_copy: PDF-Kopie aus Zusatzquelle; eigene Produktbelege und manuelle Quellenprüfung erforderlich.",
+                        "type": "string",
+                        "enum": [
+                          "manufacturer",
+                          "manufacturer_copy"
+                        ]
+                      },
                       "libraryDocumentId": {
                         "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
                         "type": "string",
@@ -51525,7 +51565,7 @@
                         "additionalProperties": false
                       },
                       "manufacturerPageUrl": {
-                        "description": "Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.",
+                        "description": "Offizielle Hersteller-/Systemseite. Standard: veröffentlicht genau das PDF. manufacturer_copy: Herstellerreferenz ohne behauptete PDF-Verlinkung.",
                         "type": "string",
                         "maxLength": 2000,
                         "format": "uri"
@@ -52722,6 +52762,14 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "sourceKind": {
+                          "description": "manufacturer: veröffentlichter Herstellerlink (Standard). manufacturer_copy: PDF-Kopie aus Zusatzquelle; eigene Produktbelege und manuelle Quellenprüfung erforderlich.",
+                          "type": "string",
+                          "enum": [
+                            "manufacturer",
+                            "manufacturer_copy"
+                          ]
+                        },
                         "libraryDocumentId": {
                           "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
                           "type": "string",
@@ -52848,7 +52896,7 @@
                           "additionalProperties": false
                         },
                         "manufacturerPageUrl": {
-                          "description": "Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.",
+                          "description": "Offizielle Hersteller-/Systemseite. Standard: veröffentlicht genau das PDF. manufacturer_copy: Herstellerreferenz ohne behauptete PDF-Verlinkung.",
                           "type": "string",
                           "maxLength": 2000,
                           "format": "uri"
@@ -53899,6 +53947,14 @@
                       "$schema": "https://json-schema.org/draft/2020-12/schema",
                       "type": "object",
                       "properties": {
+                        "sourceKind": {
+                          "description": "manufacturer: veröffentlichter Herstellerlink (Standard). manufacturer_copy: PDF-Kopie aus Zusatzquelle; eigene Produktbelege und manuelle Quellenprüfung erforderlich.",
+                          "type": "string",
+                          "enum": [
+                            "manufacturer",
+                            "manufacturer_copy"
+                          ]
+                        },
                         "libraryDocumentId": {
                           "description": "Veröffentlichte Datenblatt-ID der eigenen Bibliothekskarte; keine Artikelnummer.",
                           "type": "string",
@@ -54027,7 +54083,7 @@
                           "additionalProperties": false
                         },
                         "manufacturerPageUrl": {
-                          "description": "Offizielle Produkt- oder Brandschutzsystemseite des Herstellers, die exakt das angegebene PDF verlinkt. Für neue Datenblätter/Anleitungen verpflichtend.",
+                          "description": "Offizielle Hersteller-/Systemseite. Standard: veröffentlicht genau das PDF. manufacturer_copy: Herstellerreferenz ohne behauptete PDF-Verlinkung.",
                           "type": "string",
                           "maxLength": 2000,
                           "format": "uri"

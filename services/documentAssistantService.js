@@ -258,6 +258,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     const parent = job(userId, jobId), data = parse(documentInput, metadata);
     if(data.catalogueId&&data.category!=='Datenblätter')throw fault('Katalogprüfung gilt ausschließlich für Datenblätter.',400,'CATALOGUE_CATEGORY_REQUIRED');
     if(data.libraryDocumentId&&data.category!=='Datenblätter')throw fault('Bibliotheks-Datenblätter benötigen die Kategorie Datenblätter.',400,'LIBRARY_CATEGORY_REQUIRED');
+    if(data.sourceKind==='manufacturer_copy'&&data.category!=='Datenblätter')throw fault('Zusatzquellen gelten nur für Herstellerdatenblätter.',400,'COPY_CATEGORY_REQUIRED');
     if(data.browserSource&&!verificationService.technical(data.category))throw fault('Browser-Quellenbelege gelten nur für technische Produktunterlagen.',400,'BROWSER_CATEGORY_REQUIRED');
     require('./fireProtectionPolicy').assertDocumentBinding(data, fault);
     if (data.supersedes.length && !data.expectedJobVersion) throw fault("Ablösungen benötigen die zuletzt gelesene Auftragsversion.", 428, "PRECONDITION_REQUIRED");
@@ -327,7 +328,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
       if(checked.report.state!=='matched')throw verificationService.blocked(checked.report);
       data.productVerification=checked.report;
     }
-    if (db.prepare("SELECT count(*) n FROM document_proposals WHERE job_id=?").get(jobId).n >= 100) throw fault("Höchstens 100 Dateivorschläge pro Auftrag.", 409, "PROPOSAL_LIMIT");
+    if (db.prepare("SELECT count(*) n FROM document_proposals WHERE job_id=?").get(jobId).n >= 1000) throw fault("Höchstens 1.000 Dateivorschläge pro Auftrag.", 409, "PROPOSAL_LIMIT");
     await checkStorage(userId, upload.buffer.length);
     const proposalId = "doc_" + crypto.randomBytes(12).toString("hex");
     const row = { id: proposalId, job_id: jobId, mime_type: mime };
@@ -399,6 +400,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
     store.assertProjectRevision(root, userId, parent.project_id, revision);
     const { bytes } = await content(userId, jobId, proposalId);
     const savedMetadata=JSON.parse(row.metadata);
+    if(savedMetadata.sourceKind==='manufacturer_copy'&&browserSourceReviewed!=='on')throw fault('Bitte zusätzlich die externe Quelle und die Herstellerfassung dieser PDF selbst prüfen und bestätigen.',409,'COPY_SOURCE_REVIEW_REQUIRED');
     if(savedMetadata.browserSource&&browserSourceReviewed!=='on')throw fault('Bitte zusätzlich die beobachtete Browserquelle und den Original-Link für diese Datei prüfen und bestätigen.',409,'BROWSER_SOURCE_REVIEW_REQUIRED');
     assertProtocolPdf(values.category,row.mime_type);
     if(protocolKind({category:values.category}))values.matrixDocumentId=resolveProtocolTarget(await readJson(dataFilesForProject(root,userId,parent.project_id).dokumentenmatrix,[]),values);
@@ -461,7 +463,7 @@ function createDocumentAssistantService(root, { db = connection(), checkStorage 
           ...(preparedContent ? { matrixDocumentId: preparedContent.documentId } : {}),
           relativePath: path.relative(root, target).split(path.sep).join("/"), mimeType: row.mime_type,
           size: row.bytes, kapitel: defaults.kapitel || "", sortierung: defaults.sortierung ?? null, export: true, uploadedAt: now(),
-          assistantProvenance: { jobId, proposalId, sha256: row.sha256, ...JSON.parse(row.metadata), ...(reviewProductVerification?{reviewProductVerification}:{}), ...(savedMetadata.browserSource?{browserSourceReview:{by:actorId,at:now(),receipt:savedMetadata.productVerification?.source?.receipt}}:{}), approvedBy: actorId, approvedAt: now() } });
+          assistantProvenance: { jobId, proposalId, sha256: row.sha256, ...JSON.parse(row.metadata), ...(reviewProductVerification?{reviewProductVerification}:{}), ...(savedMetadata.sourceKind==='manufacturer_copy'?{externalSourceReview:{by:actorId,at:now(),url:savedMetadata.sourceUrl,sha256:row.sha256}}:{}), ...(savedMetadata.browserSource?{browserSourceReview:{by:actorId,at:now(),receipt:savedMetadata.productVerification?.source?.receipt}}:{}), approvedBy: actorId, approvedAt: now() } });
         await writeJson(files.anhaenge, attachments);
       }
       await upsertProjectFromData(root, userId, parent.project_id);
